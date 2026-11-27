@@ -27,6 +27,8 @@ export class RemitoImpresoComponent implements OnInit {
       (remito: RemitoModel) => {
         this.remito = remito;
         this.remitoLoaded = true;
+        // El de venta se confundia con una entrega comun: el encabezado grande debe distinguirlo.
+        this.printService.tituloRemito = this.esVenta ? 'VENTA' : null;
         this.checkDataReady();
       });
     this.configuracionRemitoService.getConfiguracion().subscribe(

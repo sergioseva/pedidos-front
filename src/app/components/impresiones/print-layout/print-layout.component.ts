@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfigService } from '../../../providers/config.service';
 import { ConfiguracionService } from '../../../providers/configuracion.service';
+import { PrintRemitoService } from '../../../providers/print-remito.service';
 
 @Component({
   selector: 'app-print-layout',
@@ -17,11 +18,12 @@ export class PrintLayoutComponent implements OnInit {
   showLogo: boolean = false;
   /** El pie ("esta nota es requisito para retirar") solo corresponde a la nota de pedido. */
   isPedido = false;
-  titulo = 'NOTA DE PEDIDO';
+  private seccion = 'pedido';
 
   constructor(private config: ConfigService,
               private router: Router,
-              private configuracionService: ConfiguracionService) {
+              private configuracionService: ConfiguracionService,
+              private printService: PrintRemitoService) {
     this.nombre = config.nombre;
     this.direccion = config.direccion;
     this.telefono = config.telefono;
@@ -34,13 +36,13 @@ export class PrintLayoutComponent implements OnInit {
     // caia en el default y se imprimia un recibo de pago titulado "NOTA DE PEDIDO".
     const url = this.router.url;
     if (url.indexOf('printestadocuenta') !== -1) {
-      this.titulo = 'DETALLE DE CONSIGNACION';
+      this.seccion = 'estadocuenta';
     } else if (url.indexOf('printrecibo') !== -1) {
-      this.titulo = 'RECIBO DE PAGO';
+      this.seccion = 'recibo';
     } else if (url.indexOf('printremito') !== -1) {
-      this.titulo = 'REMITO';
+      this.seccion = 'remito';
     } else {
-      this.titulo = 'NOTA DE PEDIDO';
+      this.seccion = 'pedido';
       this.isPedido = true;
     }
     this.configuracionService.getConfiguracion().subscribe(
@@ -51,6 +53,19 @@ export class PrintLayoutComponent implements OnInit {
         this.showLogo = c.hasLogo;
       }
     );
+  }
+
+  /**
+   * El remito de venta se completa recien cuando `RemitoImpresoComponent` carga el remito,
+   * despues de este `ngOnInit`: por eso es un getter y no un valor fijado una sola vez.
+   */
+  get titulo(): string {
+    switch (this.seccion) {
+      case 'estadocuenta': return 'DETALLE DE CONSIGNACION';
+      case 'recibo': return 'RECIBO DE PAGO';
+      case 'remito': return this.printService.tituloRemito || 'REMITO';
+      default: return 'NOTA DE PEDIDO';
+    }
   }
 
   onLogoError() {

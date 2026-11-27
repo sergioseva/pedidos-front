@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
 import { mockConfigService, mockRouter, mockConfiguracionService } from '../../../testing/test-helpers';
 import { of } from 'rxjs';
 import { ConfiguracionModel } from '../../../models/configuracion.model';
+import { PrintRemitoService } from '../../../providers/print-remito.service';
 
 describe('PrintLayoutComponent', () => {
   let component: PrintLayoutComponent;
@@ -83,6 +84,18 @@ describe('PrintLayoutComponent', () => {
       const c = conUrl('/print/printremito/1');
       expect(c.titulo).toBe('REMITO');
       expect(c.isPedido).toBeFalse();
+    });
+
+    /**
+     * El remito de venta se confundia con una entrega comun porque el encabezado grande decia
+     * "REMITO" para los cuatro tipos por igual. RemitoImpresoComponent completa este valor en
+     * PrintRemitoService recien al cargar el remito, de ahi que el titulo sea un getter.
+     */
+    it('overrides the big header to VENTA when the remito component reports a sale', () => {
+      const c = conUrl('/print/printremito/1');
+      const printService = TestBed.inject(PrintRemitoService);
+      printService.tituloRemito = 'VENTA';
+      expect(c.titulo).toBe('VENTA');
     });
 
     it('titles a consignment detail without the pedido footer', () => {

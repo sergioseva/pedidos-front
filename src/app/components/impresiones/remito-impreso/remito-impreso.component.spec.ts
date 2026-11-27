@@ -6,7 +6,7 @@ import { PrintRemitoService } from '../../../providers/print-remito.service';
 import { ConfiguracionRemitoService } from '../../../providers/configuracion-remito.service';
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
-import { RemitoModel } from '../../../models/remito.model';
+import { RemitoModel, TIPO_VENTA_CONSIGNACION } from '../../../models/remito.model';
 
 describe('RemitoImpresoComponent', () => {
   let component: RemitoImpresoComponent;
@@ -57,5 +57,43 @@ describe('RemitoImpresoComponent', () => {
 
   it('should call onDataReady when both loads complete', () => {
     expect(printService.onDataReady).toHaveBeenCalled();
+  });
+
+  it('should not set a titulo override for a non-venta remito', () => {
+    expect(printService.tituloRemito).toBeNull();
+  });
+});
+
+describe('RemitoImpresoComponent - remito de venta', () => {
+  let printService: any;
+
+  beforeEach(waitForAsync(() => {
+    const mockRemito = new RemitoModel();
+    mockRemito.re_remito_k = 1;
+    mockRemito.re_tipo = TIPO_VENTA_CONSIGNACION;
+
+    printService = {
+      onDataReady: jasmine.createSpy('onDataReady'),
+      isPrinting: true
+    };
+
+    TestBed.configureTestingModule({
+      declarations: [RemitoImpresoComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: ActivatedRoute, useValue: { snapshot: { params: { remitoId: 1 } } } },
+        { provide: RemitosService, useValue: { getRemito: jasmine.createSpy().and.returnValue(of(mockRemito)) } },
+        { provide: PrintRemitoService, useValue: printService },
+        { provide: ConfiguracionRemitoService, useValue: {
+          getConfiguracion: jasmine.createSpy().and.returnValue(of({ remitente: 'Test Sender' }))
+        }}
+      ]
+    }).compileComponents();
+  }));
+
+  it('sets the titulo override so the big header reads VENTA, not REMITO', () => {
+    const fixture = TestBed.createComponent(RemitoImpresoComponent);
+    fixture.detectChanges();
+    expect(printService.tituloRemito).toBe('VENTA');
   });
 });

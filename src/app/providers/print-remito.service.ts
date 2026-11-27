@@ -7,10 +7,18 @@ import { Router } from '@angular/router';
 export class PrintRemitoService {
   isPrinting = false;
 
+  /**
+   * Encabezado grande del remito de venta: `PrintLayoutComponent` no conoce el tipo del remito
+   * (la ruta solo lleva el id), asi que `RemitoImpresoComponent` lo completa aca una vez que
+   * carga el remito. Null deja el encabezado generico "REMITO" para los demas tipos.
+   */
+  tituloRemito: string = null;
+
   constructor(private router: Router) { }
 
   imprimirRemito(remitoId: number) {
     this.isPrinting = true;
+    this.tituloRemito = null;
     this.router.navigate(['/',
     { outlets: {
       'print': ['print', 'printremito', remitoId]
