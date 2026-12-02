@@ -1,0 +1,98 @@
+<div class="section-title" style="margin-top: 1rem;">
+    <i class="fa fa-calculator"></i> Cierre de Caja
+</div>
+
+<div class="alert alert-info" style="margin-bottom: 1rem;">
+    <i class="fa fa-info-circle" style="margin-right: 0.375rem;"></i>
+    El sistema ya calculó cuánto debería haber. Contá la plata real en estos cuatro lugares y
+    cargala acá: la diferencia es para investigar, no significa que falte plata hasta que se revise.
+</div>
+
+<div class="search-row">
+    <div class="row align-items-center">
+        <div class="col-auto">
+            <button class="btn btn-action-secondary btn-sm" (click)="cambiarMes(-1)">
+                <i class="fa fa-chevron-left"></i>
+            </button>
+        </div>
+        <div class="col-auto" style="font-weight: 600; min-width: 160px; text-align: center;">
+            {{labelMes}}
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-action-secondary btn-sm" (click)="cambiarMes(1)">
+                <i class="fa fa-chevron-right"></i>
+            </button>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-action-secondary btn-sm" (click)="irAHoy()">
+                <i class="fa fa-calendar" style="margin-right: 0.25rem;"></i> Hoy
+            </button>
+        </div>
+        <div class="col-auto" *ngIf="cierre && !cierre.guardado">
+            <span class="badge badge-warning">Todavía no se cargó nada para este mes</span>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 1rem;" *ngIf="!loading">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label>Efectivo</label>
+                    <input type="number" step="0.01" class="form-control" [(ngModel)]="efectivo">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label>Banco Francés</label>
+                    <input type="number" step="0.01" class="form-control" [(ngModel)]="banco">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label>Mercado Pago</label>
+                    <input type="number" step="0.01" class="form-control" [(ngModel)]="mercadopago">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label>Dólares (convertidos a pesos)</label>
+                    <input type="number" step="0.01" class="form-control" [(ngModel)]="dolares">
+                </div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Observaciones</label>
+            <textarea class="form-control" rows="2" placeholder="Observaciones" [(ngModel)]="observaciones"></textarea>
+        </div>
+        <button class="btn btn-action" [disabled]="guardando" (click)="guardar()">
+            <i class="fa fa-save" style="margin-right: 0.25rem;"></i> {{ guardando ? 'Guardando...' : 'Guardar cierre' }}
+        </button>
+    </div>
+</div>
+
+<div style="display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.5rem 0;" *ngIf="cierre">
+    <div class="summary-box" style="flex: 1; min-width: 200px; text-align: center;">
+        Total contado: {{formatPrecio(totalContado)}}
+    </div>
+    <div class="summary-box" style="flex: 1; min-width: 200px; text-align: center;">
+        Total calculado: {{formatPrecio(cierre.saldoTeorico)}}
+    </div>
+    <div class="summary-box" style="flex: 1; min-width: 200px; text-align: center;"
+         [style.background]="diferencia < 0 ? '#F6DEDA' : (diferencia > 0 ? '#DCEEE3' : null)"
+         [style.color]="diferencia < 0 ? '#B4463A' : (diferencia > 0 ? '#3C7A5B' : null)">
+        <strong>{{ diferencia < 0 ? 'Falta' : (diferencia > 0 ? 'Sobra' : 'Diferencia') }}
+        {{formatPrecio(diferencia < 0 ? -diferencia : diferencia)}}</strong>
+    </div>
+</div>
+
+<div *ngIf="loading" class="alert alert-info text-center mt-3 animated fadeIn faster">
+    <h4 class="alert-heading"><i class="fa fa-search" style="margin-right: 0.375rem;"></i>Calculando</h4>
+    <p><i class="fa fa-spinner fa-spin fa-2x"></i></p>
+</div>
+
+<div *ngIf="error" class="alert alert-danger text-center mt-3 animated fadeIn faster">
+    <h4 class="alert-heading"><i class="fa fa-times-circle" style="margin-right: 0.375rem;"></i>Error general</h4>
+    <p class="mb-0">{{errMessage}}</p>
+</div>

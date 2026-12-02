@@ -279,12 +279,12 @@ export class RemitosService {
    */
   asignarDatos(destinatario: DistribuidoraModel | ComercioModel, observaciones: string) {
     const remito = this.remitosSource.getValue();
+    remito.re_comercio_cm = null;
+    remito.re_distribuidora_ed = null;
     if (remito.esConsignacion) {
       remito.re_comercio_cm = destinatario as ComercioModel;
-      remito.re_distribuidora_ed = null;
     } else {
       remito.re_distribuidora_ed = destinatario as DistribuidoraModel;
-      remito.re_comercio_cm = null;
     }
     remito.re_observaciones = observaciones;
     remito.re_fecha = new Date();

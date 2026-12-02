@@ -7,6 +7,8 @@ import { VentaItemModel } from '../../models/venta.item';
 import { ClienteModel } from '../../models/cliente.model';
 import { VentasService } from '../../providers/ventas.service';
 import { ClientesServiceService } from '../../providers/clientes-service.service';
+import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
+import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuenta-proveedor.model';
 
 /**
  * The till. Everything here is built around a barcode reader, which behaves as a keyboard that
@@ -34,6 +36,9 @@ export class VentaComponent implements OnInit, AfterViewInit {
   clientes: any[] = [];
   clienteSeleccionado: any = null;
 
+  /** Para el selector opcional de cuenta de proveedor en cada linea. */
+  cuentasProveedor: (CuentaProveedorModel & { descripcion: string })[] = [];
+
   // Quick-add cliente, same inline panel the pedido screen uses.
   showNuevoCliente = false;
   nuevoCliente: ClienteModel = new ClienteModel();
@@ -53,6 +58,7 @@ export class VentaComponent implements OnInit, AfterViewInit {
 
   constructor(private vs: VentasService,
               private cs: ClientesServiceService,
+              private cuentaProveedorService: CuentaProveedorService,
               private modalService: BsModalService,
               private cdr: ChangeDetectorRef) { }
 
@@ -69,6 +75,27 @@ export class VentaComponent implements OnInit, AfterViewInit {
         this.clientes = [];
         this.cdr.markForCheck();
       });
+
+    // ng-select necesita una propiedad plana para bindLabel, igual que en RemitoComponent.
+    this.cuentaProveedorService.getCuentasProveedor().subscribe(
+      (cuentas: CuentaProveedorModel[]) => {
+        this.cuentasProveedor = cuentas.map((c: any) => ({ ...c, descripcion: etiquetaCuentaProveedor(c) }));
+        this.cdr.markForCheck();
+      },
+      () => {
+        this.cuentasProveedor = [];
+        this.cdr.markForCheck();
+      });
+  }
+
+  /** Al elegir la cuenta se completa el margen con su default; el operador lo puede cambiar. */
+  onCuentaProveedorChange(item: VentaItemModel): void {
+    if (!item.cuentaProveedor) {
+      item.margenPct = null;
+      return;
+    }
+    const cuenta = this.cuentasProveedor.find(c => c.id === (item.cuentaProveedor as any).id);
+    item.margenPct = cuenta ? cuenta.margen : null;
   }
 
   ngAfterViewInit(): void {

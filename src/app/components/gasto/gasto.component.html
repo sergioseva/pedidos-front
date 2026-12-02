@@ -1,0 +1,77 @@
+<div class="auth-wrapper">
+    <div class="col-sm-9 col-md-7 col-lg-6 mx-auto">
+        <div class="card" style="margin-top: 2rem; margin-bottom: 2rem;">
+            <div class="card-header">
+                <div class="card-icon-header">
+                    <i class="fa fa-money"></i>
+                    <span>{{headerText}}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <form [formGroup]="forma" (ngSubmit)="onSubmit()" #registroForm="ngForm">
+
+                    <div class="form-group">
+                        <label>Fecha</label>
+                        <input type="date" class="form-control" formControlName="fecha"
+                            [ngClass]="{ 'is-invalid': !forma.controls['fecha'].valid && forma.controls['fecha'].touched }">
+                        <div *ngIf="forma.get('fecha').errors?.required && forma.controls['fecha'].touched"
+                            class="small text-error">
+                            La fecha es necesaria.
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Categoria</label>
+                        <select class="form-control" formControlName="categoria"
+                            [ngClass]="{ 'is-invalid': !forma.controls['categoria'].valid && forma.controls['categoria'].touched }">
+                            <option [ngValue]="null" disabled>Seleccione una categoria</option>
+                            <option *ngFor="let c of categorias" [value]="c.valor">{{c.etiqueta}}</option>
+                        </select>
+                        <div *ngIf="forma.get('categoria').errors?.required && forma.controls['categoria'].touched"
+                            class="small text-error">
+                            La categoria es necesaria.
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Monto</label>
+                        <input type="number" min="0.01" step="0.01"
+                            class="form-control"
+                            placeholder="Ej: 50000"
+                            formControlName="monto"
+                            [ngClass]="{ 'is-invalid': !forma.controls['monto'].valid && forma.controls['monto'].touched }">
+                        <div *ngIf="!forma.controls['monto'].valid && forma.controls['monto'].touched"
+                            class="small text-error">
+                            El monto tiene que ser mayor a cero.
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Detalle</label>
+                        <input type="text" class="form-control" placeholder="Ej: Sueldo de Marta" formControlName="detalle">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="recurrente" formControlName="recurrente">
+                            <label class="custom-control-label" for="recurrente">Gasto fijo (se repite todos los meses)</label>
+                        </div>
+                    </div>
+
+                    <div class="row" style="margin-top: 1.5rem;">
+                        <div class="col-6">
+                            <button [disabled]="!forma.valid || guardando" class="btn btn-action btn-block" type="submit">
+                                <i class="fa fa-save" style="margin-right: 0.25rem;"></i> {{ guardando ? 'Guardando...' : 'Guardar' }}
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-action-secondary btn-block" type="button" [routerLink]="['/gastos']">
+                                <i class="fa fa-times" style="margin-right: 0.25rem;"></i> Cancelar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

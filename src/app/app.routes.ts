@@ -31,6 +31,16 @@ import { ConsultaPedidosDistribuidoraComponent } from './components/consulta-ped
 import { ComerciosComponent } from './components/comercios/comercios.component';
 import { ComercioComponent } from './components/comercio/comercio.component';
 import { EstadoCuentaConsignacionComponent } from './components/estado-cuenta-consignacion/estado-cuenta-consignacion.component';
+import { CuentasProveedorComponent } from './components/cuentas-proveedor/cuentas-proveedor.component';
+import { CuentaProveedorComponent } from './components/cuenta-proveedor/cuenta-proveedor.component';
+import { GastosComponent } from './components/gastos/gastos.component';
+import { GastoComponent } from './components/gasto/gasto.component';
+import { SociosComponent } from './components/socios/socios.component';
+import { MovimientoSocioComponent } from './components/movimiento-socio/movimiento-socio.component';
+import { ResultadoMensualComponent } from './components/resultado-mensual/resultado-mensual.component';
+import { CierreCajaComponent } from './components/cierre-caja/cierre-caja.component';
+import { FacturasProveedorComponent } from './components/facturas-proveedor/facturas-proveedor.component';
+import { FacturasPendientesComponent } from './components/facturas-pendientes/facturas-pendientes.component';
 import { TIPO_CONSIGNACION, TIPO_DEVOLUCION } from './models/remito.model';
 
 
@@ -54,10 +64,21 @@ export const ROUTES: Routes = [
     { path: 'remito-consignacion', component: RemitoComponent, canActivate: [AuthGuard], data: { tipo: TIPO_CONSIGNACION } },
     { path: 'remitos-consignacion', component: RemitosComponent, canActivate: [AuthGuard], data: { tipo: TIPO_CONSIGNACION } },
     { path: 'consignaciones-actuales', component: EstadoCuentaConsignacionComponent, canActivate: [AuthGuard] },
+    // Gastos reales del negocio: mismo nivel de sensibilidad que los reportes de ventas.
+    { path: 'gastos', component: GastosComponent, canActivate: [AdminGuard] },
+    { path: 'gasto/:id', component: GastoComponent, canActivate: [AdminGuard] },
+    { path: 'socios', component: SociosComponent, canActivate: [AdminGuard] },
+    { path: 'movimiento-socio', component: MovimientoSocioComponent, canActivate: [AdminGuard] },
+    { path: 'resultado-mensual', component: ResultadoMensualComponent, canActivate: [AdminGuard] },
+    { path: 'cierre-caja', component: CierreCajaComponent, canActivate: [AdminGuard] },
     { path: 'distribuidoras', component: DistribuidorasComponent, canActivate: [AdminGuard] },
     { path: 'distribuidora/:id', component: DistribuidoraComponent, canActivate: [AdminGuard] },
     { path: 'comercios', component: ComerciosComponent, canActivate: [AdminGuard] },
     { path: 'comercio/:id', component: ComercioComponent, canActivate: [AdminGuard] },
+    { path: 'cuentas-proveedor', component: CuentasProveedorComponent, canActivate: [AdminGuard] },
+    { path: 'cuenta-proveedor/:id', component: CuentaProveedorComponent, canActivate: [AdminGuard] },
+    { path: 'facturas-proveedor', component: FacturasProveedorComponent, canActivate: [AdminGuard] },
+    { path: 'facturas-pendientes', component: FacturasPendientesComponent, canActivate: [AdminGuard] },
     { path: 'configuracion-remito', component: ConfiguracionRemitoComponent, canActivate: [AuthGuard] },
     { path: 'configuracion', component: ConfiguracionComponent, canActivate: [AdminGuard] },
     { path: 'usuarios', component: UsuariosComponent, canActivate: [AdminGuard] },

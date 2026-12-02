@@ -68,11 +68,13 @@ export class RemitosComponent implements OnInit {
   }
 
   get tituloSeccion(): string {
-    return this.esConsignacion ? 'Consulta de Remitos de Consignacion' : 'Consulta de Remitos de Devolucion';
+    if (this.esConsignacion) { return 'Consulta de Remitos de Consignacion'; }
+    return 'Consulta de Remitos de Devolucion';
   }
 
   get labelDestinatario(): string {
-    return this.esConsignacion ? 'Negocio' : 'Distribuidora';
+    if (this.esConsignacion) { return 'Negocio'; }
+    return 'Distribuidora';
   }
 
   /**
@@ -83,8 +85,10 @@ export class RemitosComponent implements OnInit {
     if (!remito) {
       return '';
     }
-    const dest = this.esConsignacion ? remito.re_comercio_cm : remito.re_distribuidora_ed;
-    return dest ? dest.descripcion : '';
+    if (this.esConsignacion) {
+      return remito.re_comercio_cm ? remito.re_comercio_cm.descripcion : '';
+    }
+    return remito.re_distribuidora_ed ? remito.re_distribuidora_ed.descripcion : '';
   }
 
   formatPrecio(value: number): string {
@@ -95,15 +99,15 @@ export class RemitosComponent implements OnInit {
     return remito.re_tipo === TIPO_VENTA_CONSIGNACION;
   }
 
-  /** Un remito de venta sin recibo es plata que el comercio todavia debe. */
+  /** Un remito de venta sin recibo es plata pendiente a cobrar. */
   estaImpago(remito: any): boolean {
     return this.esVenta(remito) && !remito.recibo;
   }
 
   /**
-   * En una venta lo que se cobra no es el precio de tapa sino el neto, ya descontada la comision.
-   * Mostrar los dos solo tiene sentido cuando difieren: si el negocio no tiene comision cargada,
-   * repetir el mismo numero dos veces es ruido.
+   * En una venta lo que se cobra no es el precio de tapa sino el neto, ya descontado la comision
+   * del comercio congelada. Mostrar los dos solo tiene sentido cuando difieren: sin comision
+   * cargada, repetir el mismo numero es ruido.
    */
   tieneComision(remito: any): boolean {
     return this.esVenta(remito) && !!remito.re_comision;
@@ -113,9 +117,15 @@ export class RemitosComponent implements OnInit {
     return this.formatPrecio(this.netoAPagar(remito));
   }
 
+  /** Lo que se cobra al comercio. */
   netoAPagar(remito: any): number {
     const tapa = ((remito && remito.items) || []).reduce((acc, i) => acc + i.ri_cantidad * (i.ri_precio || 0), 0);
-    return tapa * (100 - (remito.re_comision || 0)) / 100;
+    const porcentaje = remito.re_comision || 0;
+    return tapa * (100 - porcentaje) / 100;
+  }
+
+  get accionPago(): string {
+    return 'Cobrar';
   }
 
   abrirCobro(remito: any, template: TemplateRef<any>) {
@@ -155,7 +165,7 @@ export class RemitosComponent implements OnInit {
       (err) => {
         this.cobrando = false;
         Swal.fire({
-          title: 'Cobro',
+          title: this.accionPago,
           text: (err.error && err.error.message) || 'Error al registrar el pago',
           icon: 'error'
         });
@@ -178,8 +188,10 @@ export class RemitosComponent implements OnInit {
 
   claseTipo(remito: any): string {
     switch (remito.re_tipo) {
-      case TIPO_RETIRO: return 'badge-warning';
-      case TIPO_VENTA_CONSIGNACION: return 'badge-success';
+      case TIPO_RETIRO:
+        return 'badge-warning';
+      case TIPO_VENTA_CONSIGNACION:
+        return 'badge-success';
       default: return 'badge-primary';
     }
   }
@@ -198,17 +210,17 @@ export class RemitosComponent implements OnInit {
   }
 
   /**
-   * Sin tipo elegido pide los tres movimientos del comercio; con uno elegido, solo ese. El filtro
-   * de tipo va al backend porque ya sabe filtrarlo, mientras que el de negocio se aplica sobre lo
-   * que ya vino: alcanza y responde al instante.
+   * Sin tipo elegido pide los tres movimientos del comercio; con uno elegido, solo ese. El
+   * filtro de tipo va al backend porque ya sabe filtrarlo, mientras que el de negocio se aplica
+   * sobre lo que ya vino: alcanza y responde al instante.
    */
   private get tiposAPedir(): string {
-    if (!this.esConsignacion) {
-      return TIPO_DEVOLUCION;
+    if (this.esConsignacion) {
+      return this.tipoFiltro
+        ? this.tipoFiltro
+        : [TIPO_CONSIGNACION, TIPO_RETIRO, TIPO_VENTA_CONSIGNACION].join(',');
     }
-    return this.tipoFiltro
-      ? this.tipoFiltro
-      : [TIPO_CONSIGNACION, TIPO_RETIRO, TIPO_VENTA_CONSIGNACION].join(',');
+    return TIPO_DEVOLUCION;
   }
 
   onTipoFiltroChange() {
@@ -273,7 +285,8 @@ export class RemitosComponent implements OnInit {
 
   /** La columna del destinatario cambia de nombre con el tipo; el resto se ordena igual. */
   get columnaDestinatario(): string {
-    return this.esConsignacion ? 're_comercio_cm.descripcion' : 're_distribuidora_ed.descripcion';
+    if (this.esConsignacion) { return 're_comercio_cm.descripcion'; }
+    return 're_distribuidora_ed.descripcion';
   }
 
   toggleSort(column: string) {

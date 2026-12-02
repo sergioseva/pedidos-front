@@ -2,7 +2,8 @@ import { Component, OnInit, OnDestroy, TemplateRef, ApplicationRef } from '@angu
 import { ActivatedRoute } from '@angular/router';
 import { Observable, Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
-import { RemitoModel, TIPO_CONSIGNACION, TIPO_DEVOLUCION } from 'src/app/models/remito.model';
+import { RemitoModel, TIPO_CONSIGNACION, TIPO_DEVOLUCION }
+  from 'src/app/models/remito.model';
 import { RemitosService } from 'src/app/providers/remitos.service';
 import { RemitoItemModel } from '../../models/remito-item.model';
 import { DistribuidoraModel } from '../../models/distribuidora.model';
@@ -25,7 +26,7 @@ export class RemitoComponent implements OnInit, OnDestroy {
 
   forma: FormGroup;
   remito: RemitoModel;
-  /** DEVOLUCION o CONSIGNACION, fijado por la ruta. Decide destinatario, textos e impresion. */
+  /** DEVOLUCION o CONSIGNACION, fijado por la ruta. */
   tipo = TIPO_DEVOLUCION;
   esConsignacion = false;
   /** Distribuidoras o comercios segun el tipo; la vista no necesita saber cual de los dos es. */
@@ -75,13 +76,15 @@ export class RemitoComponent implements OnInit, OnDestroy {
     this.buildForm();
   }
 
-  /** Etiquetas que cambian entre los dos tipos, para no repetir el condicional en la plantilla. */
+  /** Etiquetas que cambian entre los tipos, para no repetir el condicional en la plantilla. */
   get tituloSeccion(): string {
-    return this.esConsignacion ? 'Remito de Consignacion' : 'Remito de Devolucion';
+    if (this.esConsignacion) { return 'Remito de Consignacion'; }
+    return 'Remito de Devolucion';
   }
 
   get labelDestinatario(): string {
-    return this.esConsignacion ? 'Seleccione el negocio destino' : 'Seleccione la distribuidora';
+    if (this.esConsignacion) { return 'Seleccione el negocio destino'; }
+    return 'Seleccione la distribuidora';
   }
 
   private buildForm() {

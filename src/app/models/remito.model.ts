@@ -42,10 +42,12 @@ export class RemitoModel {
         return esDeComercio(this.re_tipo);
     }
 
-    /** Nombre del destinatario, sea distribuidora o comercio, para mostrar sin ramificar en cada vista. */
+    /** Nombre del destinatario, sea distribuidora o comercio. */
     get destinatario(): string {
-        const dest = this.esConsignacion ? this.re_comercio_cm : this.re_distribuidora_ed;
-        return dest ? dest.descripcion : '';
+        if (this.esConsignacion) {
+            return this.re_comercio_cm ? this.re_comercio_cm.descripcion : '';
+        }
+        return this.re_distribuidora_ed ? this.re_distribuidora_ed.descripcion : '';
     }
 
     addItem(item: RemitoItemModel) {

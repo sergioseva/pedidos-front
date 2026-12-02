@@ -15,6 +15,7 @@ registerLocaleData(localeAr);
 import { VentaComponent } from './venta.component';
 import { VentasService } from '../../providers/ventas.service';
 import { ClientesServiceService } from '../../providers/clientes-service.service';
+import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
 
 const LIBRO = {
   isbn: '9789871051014',
@@ -29,6 +30,7 @@ describe('VentaComponent', () => {
   let fixture: ComponentFixture<VentaComponent>;
   let ventasService: any;
   let clientesService: any;
+  let cuentaProveedorService: any;
   let modalService: any;
 
   beforeEach(waitForAsync(() => {
@@ -44,6 +46,9 @@ describe('VentaComponent', () => {
     modalService = {
       show: jasmine.createSpy('show').and.returnValue({ hide: jasmine.createSpy('hide') })
     };
+    cuentaProveedorService = {
+      getCuentasProveedor: jasmine.createSpy('getCuentasProveedor').and.returnValue(of([]))
+    };
 
     TestBed.configureTestingModule({
       declarations: [VentaComponent],
@@ -52,6 +57,7 @@ describe('VentaComponent', () => {
       providers: [
         { provide: VentasService, useValue: ventasService },
         { provide: ClientesServiceService, useValue: clientesService },
+        { provide: CuentaProveedorService, useValue: cuentaProveedorService },
         { provide: BsModalService, useValue: modalService }
       ]
     }).compileComponents();

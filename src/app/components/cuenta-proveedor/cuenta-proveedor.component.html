@@ -1,0 +1,80 @@
+<div class="auth-wrapper">
+    <div class="col-sm-9 col-md-7 col-lg-6 mx-auto">
+        <div class="card" style="margin-top: 2rem; margin-bottom: 2rem;">
+            <div class="card-header">
+                <div class="card-icon-header">
+                    <i class="fa fa-truck"></i>
+                    <span>{{headerText}}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <form [formGroup]="forma" (ngSubmit)="onSubmit()" #registroForm="ngForm">
+
+                    <div class="form-group">
+                        <label>Distribuidora</label>
+                        <ng-select [items]="distribuidoras"
+                            bindLabel="descripcion"
+                            formControlName="distribuidora"
+                            [(ngModel)]="cuenta.distribuidora"
+                            placeholder="Seleccione la distribuidora">
+                        </ng-select>
+                        <div *ngIf="forma.get('distribuidora').errors?.required && forma.controls['distribuidora'].touched"
+                            class="small text-error">
+                            La distribuidora es necesaria.
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Titular</label>
+                        <select class="form-control" formControlName="titular">
+                            <option [ngValue]="null">Cuenta compartida (sin distinguir)</option>
+                            <option value="SERGIO">Sergio</option>
+                            <option value="NATALIA">Natalia</option>
+                        </select>
+                        <div class="small" style="color: #8C7A6A; margin-top: 0.25rem;">
+                            Solo hace falta cuando la distribuidora factura con un margen distinto segun a nombre
+                            de quien va la factura (por ejemplo, Catapulta).
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Nuestro margen (%)</label>
+                        <input type="number" min="0" max="100" step="0.5"
+                            class="form-control"
+                            placeholder="Ej: 40"
+                            formControlName="margen"
+                            [ngClass]="{ 'is-invalid': !forma.controls['margen'].valid && forma.controls['margen'].touched }">
+                        <div class="small" style="color: #8C7A6A; margin-top: 0.25rem;">
+                            Porcentaje que la libreria se queda de cada venta. El resto es lo que le debemos a la
+                            distribuidora.
+                        </div>
+                        <div *ngIf="!forma.controls['margen'].valid && forma.controls['margen'].touched"
+                            class="small text-error">
+                            El margen debe estar entre 0 y 100.
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="activa" formControlName="activa">
+                            <label class="custom-control-label" for="activa">Cuenta activa</label>
+                        </div>
+                    </div>
+
+                    <div class="row" style="margin-top: 1.5rem;">
+                        <div class="col-6">
+                            <button [disabled]="!forma.valid || guardando" class="btn btn-action btn-block" type="submit">
+                                <i class="fa fa-save" style="margin-right: 0.25rem;"></i> {{ guardando ? 'Guardando...' : 'Guardar' }}
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-action-secondary btn-block" type="button" [routerLink]="['/cuentas-proveedor']">
+                                <i class="fa fa-times" style="margin-right: 0.25rem;"></i> Cancelar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,86 @@
+<div class="auth-wrapper">
+    <div class="col-sm-9 col-md-7 col-lg-6 mx-auto">
+        <div class="card" style="margin-top: 2rem; margin-bottom: 2rem;">
+            <div class="card-header">
+                <div class="card-icon-header">
+                    <i class="fa fa-handshake-o"></i>
+                    <span>Nuevo Movimiento de Socio</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <form [formGroup]="forma" (ngSubmit)="onSubmit()" #registroForm="ngForm">
+
+                    <div class="form-group">
+                        <label>Fecha</label>
+                        <input type="date" class="form-control" formControlName="fecha"
+                            [ngClass]="{ 'is-invalid': !forma.controls['fecha'].valid && forma.controls['fecha'].touched }">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Socio</label>
+                        <select class="form-control" formControlName="socio"
+                            [ngClass]="{ 'is-invalid': !forma.controls['socio'].valid && forma.controls['socio'].touched }">
+                            <option [ngValue]="null" disabled>Seleccione un socio</option>
+                            <option *ngFor="let s of socios" [value]="s.valor">{{s.etiqueta}}</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tipo de movimiento</label>
+                        <select class="form-control" formControlName="tipo"
+                            [ngClass]="{ 'is-invalid': !forma.controls['tipo'].valid && forma.controls['tipo'].touched }">
+                            <option [ngValue]="null" disabled>Seleccione un tipo</option>
+                            <option *ngFor="let t of tipos" [value]="t.valor">{{t.etiqueta}}</option>
+                        </select>
+                        <div class="small" style="color: #8C7A6A; margin-top: 0.25rem;">
+                            Retiro: el socio saca caja para uso propio. Aporte: pone plata en el negocio.
+                            Pago por cuenta de otro socio: paga con plata propia algo que le corresponde a
+                            otro socio. Compensacion: cierra un retiro anterior.
+                        </div>
+                    </div>
+
+                    <div class="form-group" *ngIf="esPagoPorCuentaDe">
+                        <label>¿A nombre de quién?</label>
+                        <select class="form-control" formControlName="contraparte">
+                            <option [ngValue]="null">Sin especificar</option>
+                            <option *ngFor="let s of socios" [value]="s.valor">{{s.etiqueta}}</option>
+                        </select>
+                        <div class="small" style="color: #8C7A6A; margin-top: 0.25rem;">
+                            Solo a modo de referencia: no mueve el saldo de ese socio.
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Monto</label>
+                        <input type="number" min="0.01" step="0.01"
+                            class="form-control"
+                            placeholder="Ej: 500000"
+                            formControlName="monto"
+                            [ngClass]="{ 'is-invalid': !forma.controls['monto'].valid && forma.controls['monto'].touched }">
+                        <div class="small" style="color: #8C7A6A; margin-top: 0.25rem;">
+                            Siempre un numero positivo: el sistema decide el signo segun el tipo.
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Detalle</label>
+                        <input type="text" class="form-control" placeholder="Ej: Retiro de la caja" formControlName="detalle">
+                    </div>
+
+                    <div class="row" style="margin-top: 1.5rem;">
+                        <div class="col-6">
+                            <button [disabled]="!forma.valid || guardando" class="btn btn-action btn-block" type="submit">
+                                <i class="fa fa-save" style="margin-right: 0.25rem;"></i> {{ guardando ? 'Guardando...' : 'Guardar' }}
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-action-secondary btn-block" type="button" [routerLink]="['/socios']">
+                                <i class="fa fa-times" style="margin-right: 0.25rem;"></i> Cancelar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,125 @@
+<div class="section-title" style="margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+    <span><i class="fa fa-money"></i> Gastos de {{labelMes}}</span>
+    <button class="btn btn-action btn-sm" [routerLink]="['/gasto', 'nuevo']">
+        <i class="fa fa-plus" style="margin-right: 0.25rem;"></i> Nuevo Gasto
+    </button>
+</div>
+
+<div class="alert alert-info" style="margin-bottom: 1rem;">
+    <i class="fa fa-info-circle" style="margin-right: 0.375rem;"></i>
+    Solo gastos reales del negocio. Lo que un socio retira para uso propio no va aca.
+</div>
+
+<div class="search-row">
+    <div class="row align-items-center">
+        <div class="col-auto">
+            <button class="btn btn-action-secondary btn-sm" (click)="cambiarMes(-1)">
+                <i class="fa fa-chevron-left"></i>
+            </button>
+        </div>
+        <div class="col-auto" style="font-weight: 600; min-width: 160px; text-align: center;">
+            {{labelMes}}
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-action-secondary btn-sm" (click)="cambiarMes(1)">
+                <i class="fa fa-chevron-right"></i>
+            </button>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-action-secondary btn-sm" (click)="irAHoy()">
+                <i class="fa fa-calendar" style="margin-right: 0.25rem;"></i> Hoy
+            </button>
+        </div>
+    </div>
+</div>
+
+<div style="display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0;">
+    <div class="summary-box" style="flex: 1; min-width: 200px; text-align: center;">
+        Total del mes: {{formatPrecio(totalActual)}}
+    </div>
+    <div class="summary-box" style="flex: 1; min-width: 200px; text-align: center;">
+        Mes anterior: {{formatPrecio(totalAnterior)}}
+    </div>
+    <div class="summary-box" style="flex: 1; min-width: 200px; text-align: center;"
+         [style.color]="totalActual > totalAnterior ? '#B4463A' : '#3C7A5B'">
+        Diferencia: {{formatPrecio(totalActual - totalAnterior)}}
+    </div>
+</div>
+
+<div *ngIf="filasCategoria.length > 0" class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+        <div class="card-icon-header">
+            <i class="fa fa-bar-chart"></i>
+            <span>Por categoria</span>
+        </div>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        <table class="table" style="margin-bottom: 0;">
+            <thead>
+                <tr>
+                    <th scope="col">Categoria</th>
+                    <th scope="col" class="text-right">Mes anterior</th>
+                    <th scope="col" class="text-right">Este mes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let fila of filasCategoria">
+                    <td>{{fila.etiqueta}}</td>
+                    <td class="text-right text-muted">{{formatPrecio(fila.anterior)}}</td>
+                    <td class="text-right" style="font-weight: 600;">{{formatPrecio(fila.actual)}}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Categoria</th>
+            <th scope="col">Detalle</th>
+            <th scope="col" class="text-right">Monto</th>
+            <th scope="col"></th>
+            <th scope="col"></th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr *ngFor="let gasto of gastosDelMes; let i = index">
+            <td>{{gasto.fecha | date:'dd/MM/yyyy':'-0300':'es-AR'}}</td>
+            <td>{{etiquetaDe(gasto.categoria)}}</td>
+            <td>{{gasto.detalle}}</td>
+            <td class="text-right">{{formatPrecio(gasto.monto)}}</td>
+            <td>
+                <span *ngIf="gasto.recurrente" class="badge badge-secondary" title="Gasto fijo, se repite todos los meses">
+                    fijo
+                </span>
+            </td>
+            <td>
+                <div class="table-actions">
+                    <button title="Modificar" [routerLink]="['/gasto', gasto.id]" type="button" class="btn btn-icon">
+                        <i class="fa fa-pencil"></i>
+                    </button>
+                    <button title="Eliminar" (click)="borrarGasto(gasto, i)" type="button" class="btn btn-icon btn-icon-danger">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<div *ngIf="loading" class="alert alert-info text-center mt-3 animated fadeIn faster">
+    <h4 class="alert-heading"><i class="fa fa-search" style="margin-right: 0.375rem;"></i>Buscando</h4>
+    <p><i class="fa fa-spinner fa-spin fa-2x"></i></p>
+</div>
+
+<div *ngIf="!loading && !error && gastosDelMes?.length === 0" style="text-align: center; padding: 2rem 1rem; color: #8C7A6A;">
+    <i class="fa fa-money" style="font-size: 2rem; margin-bottom: 0.5rem; display: block; opacity: 0.4;"></i>
+    No hay gastos cargados para {{labelMes}}.
+</div>
+
+<div *ngIf="error" class="alert alert-danger text-center mt-3 animated fadeIn faster">
+    <h4 class="alert-heading"><i class="fa fa-times-circle" style="margin-right: 0.375rem;"></i>Error general</h4>
+    <p class="mb-0">{{errMessage}}</p>
+</div>

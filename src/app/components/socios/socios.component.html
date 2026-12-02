@@ -1,0 +1,91 @@
+<div class="section-title" style="margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+    <span><i class="fa fa-handshake-o"></i> Cuenta Corriente de Socios</span>
+    <button class="btn btn-action btn-sm" [routerLink]="['/movimiento-socio']">
+        <i class="fa fa-plus" style="margin-right: 0.25rem;"></i> Nuevo Movimiento
+    </button>
+</div>
+
+<div class="alert alert-info" style="margin-bottom: 1rem;">
+    <i class="fa fa-info-circle" style="margin-right: 0.375rem;"></i>
+    Reemplaza "Pagar Gabriel / Mis adelantos". Cada retiro, aporte o pago queda anotado acá, sin
+    mezclarse con los gastos del negocio.
+</div>
+
+<div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+    <div *ngFor="let socio of socios" class="card" style="flex: 1; min-width: 200px; margin: 0;">
+        <div class="card-body" style="text-align: center;">
+            <div style="font-size: 0.9rem; font-weight: 600; color: #5C4A3A;">{{socio.etiqueta}}</div>
+            <div style="font-size: 1.5rem; font-weight: 700; margin-top: 0.25rem;"
+                 [style.color]="saldoDe(socio.valor) < 0 ? '#B4463A' : (saldoDe(socio.valor) > 0 ? '#3C7A5B' : '#2B2620')">
+                {{formatPrecio(saldoDe(socio.valor))}}
+            </div>
+            <div class="small" style="color: #8C7A6A; margin-top: 0.25rem;">
+                <span *ngIf="saldoDe(socio.valor) < 0">Retiró de más</span>
+                <span *ngIf="saldoDe(socio.valor) > 0">El negocio le debe</span>
+                <span *ngIf="saldoDe(socio.valor) === 0">Sin saldo pendiente</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="search-row">
+    <div class="row align-items-center">
+        <div class="col-md-4">
+            <select class="form-control" [(ngModel)]="socioFiltro" (ngModelChange)="cargarMovimientos()">
+                <option value="">Todos los socios</option>
+                <option *ngFor="let s of socios" [value]="s.valor">{{s.etiqueta}}</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<table class="table" style="margin-top: 1rem;">
+    <thead>
+        <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Socio</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Detalle</th>
+            <th scope="col" class="text-right">Monto</th>
+            <th scope="col"></th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr *ngFor="let m of movimientos; let i = index">
+            <td>{{m.fecha | date:'dd/MM/yyyy':'-0300':'es-AR'}}</td>
+            <td>
+                {{etiquetaDeSocio(m.socio)}}
+                <span *ngIf="m.contraparte" class="small" style="color: #8C7A6A;">
+                    (a nombre de {{etiquetaDeSocio(m.contraparte)}})
+                </span>
+            </td>
+            <td>{{etiquetaDeTipo(m.tipo)}}</td>
+            <td>{{m.detalle}}</td>
+            <td class="text-right" [style.color]="m.monto < 0 ? '#B4463A' : '#3C7A5B'" style="font-weight: 600;">
+                {{formatPrecio(m.monto)}}
+            </td>
+            <td>
+                <div class="table-actions">
+                    <button title="Eliminar" (click)="borrarMovimiento(m, i)" type="button" class="btn btn-icon btn-icon-danger">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<div *ngIf="loading" class="alert alert-info text-center mt-3 animated fadeIn faster">
+    <h4 class="alert-heading"><i class="fa fa-search" style="margin-right: 0.375rem;"></i>Buscando</h4>
+    <p><i class="fa fa-spinner fa-spin fa-2x"></i></p>
+</div>
+
+<div *ngIf="!loading && !error && movimientos?.length === 0" style="text-align: center; padding: 2rem 1rem; color: #8C7A6A;">
+    <i class="fa fa-handshake-o" style="font-size: 2rem; margin-bottom: 0.5rem; display: block; opacity: 0.4;"></i>
+    No hay movimientos cargados.
+</div>
+
+<div *ngIf="error" class="alert alert-danger text-center mt-3 animated fadeIn faster">
+    <h4 class="alert-heading"><i class="fa fa-times-circle" style="margin-right: 0.375rem;"></i>Error general</h4>
+    <p class="mb-0">{{errMessage}}</p>
+</div>

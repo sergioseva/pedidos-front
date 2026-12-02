@@ -98,7 +98,7 @@
                 </th>
                 <th width="40%" scope="col">Items</th>
                 <th width="10%" scope="col" class="text-right">Total</th>
-                <th *ngIf="esConsignacion" width="14%" scope="col">Cobro</th>
+                <th *ngIf="esConsignacion" width="14%" scope="col">{{accionPago}}</th>
             </tr>
         </thead>
         <tbody>
@@ -132,7 +132,7 @@
                         <span *ngIf="remito.recibo" class="badge badge-success">
                             Pagado
                         </span>
-                        <button *ngIf="remito.recibo" title="Reimprimir recibo"
+                        <button *ngIf="remito.recibo" title="Reimprimir comprobante"
                                 (click)="imprimirRecibo(remito.re_remito_k)"
                                 type="button" class="btn btn-icon">
                             <i class="fa fa-print"></i>
@@ -140,7 +140,7 @@
                         <button *ngIf="!remito.recibo"
                                 class="btn btn-action btn-sm"
                                 (click)="abrirCobro(remito, cobroModal)">
-                            <i class="fa fa-money" style="margin-right: 0.25rem;"></i> Cobrar
+                            <i class="fa fa-money" style="margin-right: 0.25rem;"></i> {{accionPago}}
                         </button>
                     </ng-container>
                 </td>
@@ -170,7 +170,7 @@
     <ng-template #cobroModal>
         <div class="modal-header" style="background: #DCFCE7; border-bottom: 2px solid #16A34A;">
             <h5 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
-                <i class="fa fa-money" style="color: #15803D;"></i> Registrar pago
+                <i class="fa fa-money" style="color: #15803D;"></i> Registrar el cobro
             </h5>
             <button type="button" class="close" (click)="cerrarModal()"><span>&times;</span></button>
         </div>
@@ -198,7 +198,7 @@
             </button>
             <button class="btn btn-action" [disabled]="cobrando" (click)="confirmarCobro()">
                 <i class="fa fa-check" style="margin-right: 0.25rem;"></i>
-                {{ cobrando ? 'Procesando...' : 'Confirmar pago' }}
+                {{ cobrando ? 'Procesando...' : 'Confirmar cobro' }}
             </button>
         </div>
     </ng-template>

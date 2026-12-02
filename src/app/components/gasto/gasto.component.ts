@@ -1,0 +1,97 @@
+import { Component, OnInit } from '@angular/core';
+import { GastoModel, CATEGORIAS_GASTO } from '../../models/gasto.model';
+import { FormGroup, FormControl, Validators } from '@angular/forms';
+import { Router, ActivatedRoute } from '@angular/router';
+import { GastoService } from '../../providers/gasto.service';
+import { DatePipe } from '@angular/common';
+import Swal from 'sweetalert2';
+import { Observable } from 'rxjs';
+
+@Component({
+  selector: 'app-gasto',
+  templateUrl: './gasto.component.html',
+  styleUrls: ['./gasto.component.css']
+})
+export class GastoComponent implements OnInit {
+  gasto: GastoModel;
+  categorias = CATEGORIAS_GASTO;
+  forma: FormGroup;
+  guardando = false;
+  id: any;
+  headerText = 'Nuevo Gasto';
+
+  constructor(private router: Router,
+              private route: ActivatedRoute,
+              private gastoService: GastoService,
+              private datePipe: DatePipe) {
+    this.gasto = new GastoModel();
+    this.gasto.fecha = new Date();
+    this.buildForm();
+  }
+
+  ngOnInit() {
+    this.retrieveData();
+  }
+
+  private retrieveData(): void {
+    this.route.params
+      .subscribe(parametros => {
+        this.id = parametros['id'];
+        if (this.id !== 'nuevo') {
+          this.gastoService.getGasto(this.id)
+            .subscribe((gasto: any) => {
+              this.gasto = gasto;
+              this.headerText = gasto.detalle || 'Gasto';
+              this.forma.patchValue({
+                ...gasto,
+                fecha: this.datePipe.transform(gasto.fecha, 'yyyy-MM-dd')
+              });
+            });
+        }
+      });
+  }
+
+  private buildForm() {
+    this.forma = new FormGroup({
+      'fecha': new FormControl(this.datePipe.transform(this.gasto.fecha, 'yyyy-MM-dd'), Validators.required),
+      'categoria': new FormControl(this.gasto.categoria, Validators.required),
+      'monto': new FormControl(this.gasto.monto, [Validators.required, Validators.min(0.01)]),
+      'detalle': new FormControl(this.gasto.detalle),
+      'recurrente': new FormControl(this.gasto.recurrente || false)
+    });
+  }
+
+  /** Un envio a la vez, igual que en los otros formularios de alta: sin esto, dos clics duplican el gasto. */
+  onSubmit() {
+    if (this.guardando) {
+      return;
+    }
+    this.guardando = true;
+    this.gasto = this.forma.value;
+    let peticion: Observable<any>;
+
+    if (this.id !== 'nuevo') {
+      peticion = this.gastoService.updateGasto(this.id, this.gasto);
+    } else {
+      peticion = this.gastoService.insertGasto(this.gasto);
+    }
+
+    peticion.subscribe(() => {
+      this.guardando = false;
+      Swal.fire({
+        title: 'Gasto',
+        text: 'Se procesó correctamente',
+        icon: 'success'
+      });
+      this.router.navigate(['/gastos']);
+    },
+    (err) => {
+      this.guardando = false;
+      Swal.fire({
+        title: 'Gasto',
+        text: (err.error && err.error.message) || 'Error al procesar la operacion',
+        icon: 'error'
+      });
+    });
+  }
+}

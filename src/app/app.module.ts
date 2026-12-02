@@ -58,6 +58,16 @@ import { ConsultaPedidosDistribuidoraComponent } from './components/consulta-ped
 import { ComerciosComponent } from './components/comercios/comercios.component';
 import { ComercioComponent } from './components/comercio/comercio.component';
 import { EstadoCuentaConsignacionComponent } from './components/estado-cuenta-consignacion/estado-cuenta-consignacion.component';
+import { CuentasProveedorComponent } from './components/cuentas-proveedor/cuentas-proveedor.component';
+import { CuentaProveedorComponent } from './components/cuenta-proveedor/cuenta-proveedor.component';
+import { GastosComponent } from './components/gastos/gastos.component';
+import { GastoComponent } from './components/gasto/gasto.component';
+import { SociosComponent } from './components/socios/socios.component';
+import { MovimientoSocioComponent } from './components/movimiento-socio/movimiento-socio.component';
+import { ResultadoMensualComponent } from './components/resultado-mensual/resultado-mensual.component';
+import { CierreCajaComponent } from './components/cierre-caja/cierre-caja.component';
+import { FacturasProveedorComponent } from './components/facturas-proveedor/facturas-proveedor.component';
+import { FacturasPendientesComponent } from './components/facturas-pendientes/facturas-pendientes.component';
 
 export function load(http: HttpClient, config: ConfigService): (() => Promise<boolean>) {
   return (): Promise<boolean> => {
@@ -130,6 +140,16 @@ export function load(http: HttpClient, config: ConfigService): (() => Promise<bo
     EstadoCuentaConsignacionComponent,
     ReciboImpresoComponent,
     EstadoCuentaImpresoComponent,
+    CuentasProveedorComponent,
+    CuentaProveedorComponent,
+    GastosComponent,
+    GastoComponent,
+    SociosComponent,
+    MovimientoSocioComponent,
+    ResultadoMensualComponent,
+    CierreCajaComponent,
+    FacturasProveedorComponent,
+    FacturasPendientesComponent,
   ],
 
   imports: [

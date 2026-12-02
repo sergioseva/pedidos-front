@@ -1,0 +1,81 @@
+<div class="section-title" style="margin-top: 1rem;">
+    <i class="fa fa-line-chart"></i> Resultado del Mes
+</div>
+
+<div class="alert alert-info" style="margin-bottom: 1rem;">
+    <i class="fa fa-info-circle" style="margin-right: 0.375rem;"></i>
+    Ventas de mostrador a precio completo, más lo que efectivamente ganamos en consignación
+    (nunca el precio completo del libro consignado), menos los gastos del mes. Los retiros y
+    aportes de socios no entran acá: son movimiento de patrimonio, no resultado del negocio.
+</div>
+
+<div class="search-row">
+    <div class="row align-items-center">
+        <div class="col-auto">
+            <button class="btn btn-action-secondary btn-sm" (click)="cambiarMes(-1)">
+                <i class="fa fa-chevron-left"></i>
+            </button>
+        </div>
+        <div class="col-auto" style="font-weight: 600; min-width: 160px; text-align: center;">
+            {{labelMes}}
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-action-secondary btn-sm" (click)="cambiarMes(1)">
+                <i class="fa fa-chevron-right"></i>
+            </button>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-action-secondary btn-sm" (click)="irAHoy()">
+                <i class="fa fa-calendar" style="margin-right: 0.25rem;"></i> Hoy
+            </button>
+        </div>
+    </div>
+</div>
+
+<div *ngIf="resultado" class="card" style="margin-top: 1rem;">
+    <div class="card-body" style="padding: 0;">
+        <table class="table" style="margin-bottom: 0;">
+            <tbody>
+                <tr>
+                    <td>Ventas de mostrador</td>
+                    <td class="text-right">{{formatPrecio(resultado.ventasMostrador)}}</td>
+                </tr>
+                <tr>
+                    <td>
+                        Ganancia en consignación a comercios
+                        <span class="small" style="color: #8C7A6A;">(neto, ya descontada su comisión)</span>
+                    </td>
+                    <td class="text-right">{{formatPrecio(resultado.ingresoComercioConsignacion)}}</td>
+                </tr>
+                <tr>
+                    <td>
+                        Nuestro margen en consignación de proveedores
+                        <span class="small" style="color: #8C7A6A;">(nunca el precio de tapa)</span>
+                    </td>
+                    <td class="text-right">{{formatPrecio(resultado.margenProveedorConsignacion)}}</td>
+                </tr>
+                <tr>
+                    <td>Gastos del mes</td>
+                    <td class="text-right" style="color: #B4463A;">− {{formatPrecio(resultado.gastos)}}</td>
+                </tr>
+                <tr style="font-weight: 700; border-top: 2px solid #C8BFB2;">
+                    <td>Resultado del mes</td>
+                    <td class="text-right"
+                        [style.color]="resultado.resultadoNeto < 0 ? '#B4463A' : '#3C7A5B'">
+                        {{formatPrecio(resultado.resultadoNeto)}}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div *ngIf="loading" class="alert alert-info text-center mt-3 animated fadeIn faster">
+    <h4 class="alert-heading"><i class="fa fa-search" style="margin-right: 0.375rem;"></i>Calculando</h4>
+    <p><i class="fa fa-spinner fa-spin fa-2x"></i></p>
+</div>
+
+<div *ngIf="error" class="alert alert-danger text-center mt-3 animated fadeIn faster">
+    <h4 class="alert-heading"><i class="fa fa-times-circle" style="margin-right: 0.375rem;"></i>Error general</h4>
+    <p class="mb-0">{{errMessage}}</p>
+</div>

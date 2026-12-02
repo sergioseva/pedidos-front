@@ -1,0 +1,126 @@
+import { Component, OnInit } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import Swal from 'sweetalert2';
+import { CierreCajaService } from '../../providers/cierre-caja.service';
+import { CierreCajaModel, CierreCajaRequestModel } from '../../models/cierre-caja.model';
+
+@Component({
+  selector: 'app-cierre-caja',
+  templateUrl: './cierre-caja.component.html',
+  styleUrls: ['./cierre-caja.component.css']
+})
+export class CierreCajaComponent implements OnInit {
+  /** Primer dia del mes que se esta cerrando. */
+  mesActual = this.primerDiaDelMes(new Date());
+  cierre: CierreCajaModel;
+  /** Lo que se esta tipeando, separado del ultimo cierre leido para no pisarlo mientras carga. */
+  efectivo: number = null;
+  banco: number = null;
+  mercadopago: number = null;
+  dolares: number = null;
+  observaciones = '';
+  loading = false;
+  guardando = false;
+  error = false;
+  errMessage: string;
+
+  constructor(private cierreCajaService: CierreCajaService,
+              private datePipe: DatePipe) { }
+
+  ngOnInit() {
+    this.cargar();
+  }
+
+  get labelMes(): string {
+    const etiqueta = this.datePipe.transform(this.mesActual, 'MMMM yyyy', undefined, 'es-AR') || '';
+    return etiqueta.charAt(0).toUpperCase() + etiqueta.slice(1);
+  }
+
+  private primerDiaDelMes(fecha: Date): Date {
+    return new Date(fecha.getFullYear(), fecha.getMonth(), 1);
+  }
+
+  cambiarMes(delta: number) {
+    this.mesActual = new Date(this.mesActual.getFullYear(), this.mesActual.getMonth() + delta, 1);
+    this.cargar();
+  }
+
+  irAHoy() {
+    this.mesActual = this.primerDiaDelMes(new Date());
+    this.cargar();
+  }
+
+  cargar() {
+    this.loading = true;
+    const mes = this.datePipe.transform(this.mesActual, 'yyyy-MM-dd');
+    this.cierreCajaService.getCierreCaja(mes).subscribe(
+      (cierre) => {
+        this.cierre = cierre;
+        this.efectivo = cierre.efectivo ?? null;
+        this.banco = cierre.banco ?? null;
+        this.mercadopago = cierre.mercadopago ?? null;
+        this.dolares = cierre.dolares ?? null;
+        this.observaciones = cierre.observaciones || '';
+        this.loading = false;
+        this.error = false;
+      },
+      (err) => {
+        this.loading = false;
+        this.error = true;
+        this.errMessage = (err.error && err.error.message) || 'Error al consultar el cierre de caja';
+      });
+  }
+
+  /** Lo contado con lo que ya se tipeo, para que el total y la diferencia respondan en vivo. */
+  get totalContado(): number {
+    return (this.efectivo || 0) + (this.banco || 0) + (this.mercadopago || 0) + (this.dolares || 0);
+  }
+
+  get diferencia(): number {
+    if (!this.cierre) {
+      return 0;
+    }
+    return this.totalContado - this.cierre.saldoTeorico;
+  }
+
+  guardar() {
+    if (this.guardando) {
+      return;
+    }
+    this.guardando = true;
+    const request: CierreCajaRequestModel = {
+      mes: this.datePipe.transform(this.mesActual, 'yyyy-MM-dd'),
+      efectivo: this.efectivo,
+      banco: this.banco,
+      mercadopago: this.mercadopago,
+      dolares: this.dolares,
+      observaciones: this.observaciones
+    };
+
+    this.cierreCajaService.guardarCierreCaja(request).subscribe(
+      (cierre) => {
+        this.guardando = false;
+        this.cierre = cierre;
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: 'Cierre de caja guardado',
+          showConfirmButton: false,
+          timer: 2000
+        });
+      },
+      (err) => {
+        this.guardando = false;
+        Swal.fire({
+          title: 'Cierre de caja',
+          text: (err.error && err.error.message) || 'Error al guardar el cierre',
+          icon: 'error'
+        });
+      });
+  }
+
+  formatPrecio(value: number): string {
+    return '$ ' + Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(value || 0);
+  }
+}

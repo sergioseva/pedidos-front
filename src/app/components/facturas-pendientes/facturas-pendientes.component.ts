@@ -1,0 +1,119 @@
+import { Component, OnInit } from '@angular/core';
+import Swal from 'sweetalert2';
+import { FacturaService } from '../../providers/factura.service';
+import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
+import { PendienteFacturarModel, FacturaModel } from '../../models/factura.model';
+import { ResumenCuentaProveedorModel, etiquetaResumenCuentaProveedor } from '../../models/cuenta-proveedor.model';
+
+interface PendienteFila extends PendienteFacturarModel {
+  seleccionado: boolean;
+}
+
+@Component({
+  selector: 'app-facturas-pendientes',
+  templateUrl: './facturas-pendientes.component.html',
+  styleUrls: ['./facturas-pendientes.component.css']
+})
+export class FacturasPendientesComponent implements OnInit {
+  resumen: (ResumenCuentaProveedorModel & { descripcion: string })[] = [];
+  cuentaSeleccionada: (ResumenCuentaProveedorModel & { descripcion: string }) = null;
+  pendientes: PendienteFila[] = [];
+  facturasDisponibles: FacturaModel[] = [];
+  facturaElegida: number = null;
+  loading = false;
+  asignando = false;
+  error = false;
+  errMessage: string;
+
+  constructor(private facturaService: FacturaService,
+              private cuentaProveedorService: CuentaProveedorService) { }
+
+  ngOnInit() {
+    this.cargarResumen();
+  }
+
+  cargarResumen() {
+    this.cuentaProveedorService.getPendienteDeFacturar().subscribe(
+      (resumen) => {
+        this.resumen = resumen.map(c => ({ ...c, descripcion: etiquetaResumenCuentaProveedor(c) }));
+      },
+      (err) => this.manejarError(err, 'Error al consultar el resumen de cuentas de proveedor'));
+  }
+
+  elegirCuenta(cuenta: ResumenCuentaProveedorModel & { descripcion: string }) {
+    this.cuentaSeleccionada = cuenta;
+    this.facturaElegida = null;
+    this.cargarPendientes();
+    this.cargarFacturasDisponibles();
+  }
+
+  private cargarPendientes() {
+    this.loading = true;
+    this.facturaService.pendientesDeFacturar(this.cuentaSeleccionada.id).subscribe(
+      (items) => {
+        this.pendientes = items.map(i => ({ ...i, seleccionado: false }));
+        this.loading = false;
+        this.error = false;
+      },
+      (err) => this.manejarError(err, 'Error al consultar lo pendiente de facturar'));
+  }
+
+  private cargarFacturasDisponibles() {
+    this.facturaService.buscar(this.cuentaSeleccionada.id).subscribe(
+      (facturas) => this.facturasDisponibles = facturas.filter(f => !f.pagada),
+      () => this.facturasDisponibles = []);
+  }
+
+  private manejarError(err: any, fallback: string) {
+    this.loading = false;
+    this.error = true;
+    this.errMessage = (err.error && err.error.message) || fallback;
+  }
+
+  volver() {
+    this.cuentaSeleccionada = null;
+    this.pendientes = [];
+  }
+
+  toggleTodos(checked: boolean) {
+    this.pendientes.forEach(p => p.seleccionado = checked);
+  }
+
+  get algunoSeleccionado(): boolean {
+    return this.pendientes.some(p => p.seleccionado);
+  }
+
+  get totalSeleccionado(): number {
+    return this.pendientes.filter(p => p.seleccionado).reduce((acc, p) => acc + p.montoAFacturar, 0);
+  }
+
+  asignar() {
+    const items = this.pendientes.filter(p => p.seleccionado);
+    if (!items.length || !this.facturaElegida || this.asignando) {
+      return;
+    }
+    this.asignando = true;
+    const payload = items.map(i => ({ ventaItemId: i.ventaItemId, margenPct: i.margenPct }));
+    this.facturaService.asignar(this.facturaElegida, payload).subscribe(
+      () => {
+        this.asignando = false;
+        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Items asignados a la factura',
+                    showConfirmButton: false, timer: 2000 });
+        this.cargarPendientes();
+        this.cargarResumen();
+        this.facturaElegida = null;
+      },
+      (err) => {
+        this.asignando = false;
+        Swal.fire({
+          title: 'Asignar factura',
+          text: (err.error && err.error.message) || 'Error al asignar la factura',
+          icon: 'error'
+        });
+      });
+  }
+
+  formatPrecio(value: number): string {
+    return '$ ' + Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(value || 0);
+  }
+}
