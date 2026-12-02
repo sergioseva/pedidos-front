@@ -39,6 +39,18 @@
                         </div>
                     </div>
 
+                    <div class="form-group" *ngIf="esMovimientoDeCaja">
+                        <label>Medio de pago</label>
+                        <select class="form-control" formControlName="medioPago"
+                            [ngClass]="{ 'is-invalid': !forma.controls['medioPago'].value && forma.controls['medioPago'].touched }">
+                            <option [ngValue]="null" disabled>Seleccione un medio de pago</option>
+                            <option *ngFor="let m of mediosPago" [value]="m.valor">{{m.etiqueta}}</option>
+                        </select>
+                        <div class="small" style="color: #8C7A6A; margin-top: 0.25rem;">
+                            Por donde entro o salio la plata, para que se sume a la caja del medio correcto.
+                        </div>
+                    </div>
+
                     <div class="form-group" *ngIf="esPagoPorCuentaDe">
                         <label>¿A nombre de quién?</label>
                         <select class="form-control" formControlName="contraparte">
@@ -69,7 +81,8 @@
 
                     <div class="row" style="margin-top: 1.5rem;">
                         <div class="col-6">
-                            <button [disabled]="!forma.valid || guardando" class="btn btn-action btn-block" type="submit">
+                            <button [disabled]="!forma.valid || guardando || (esMovimientoDeCaja && !forma.controls['medioPago'].value)"
+                                class="btn btn-action btn-block" type="submit">
                                 <i class="fa fa-save" style="margin-right: 0.25rem;"></i> {{ guardando ? 'Guardando...' : 'Guardar' }}
                             </button>
                         </div>

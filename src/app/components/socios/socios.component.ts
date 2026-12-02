@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { MovimientoSocioService } from '../../providers/movimiento-socio.service';
 import { MovimientoSocioModel, SaldoSocioModel, SOCIOS, etiquetaSocio, etiquetaTipoMovimiento }
   from '../../models/movimiento-socio.model';
+import { etiquetaMedioPago } from '../../models/medio-pago.model';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -50,6 +51,10 @@ export class SociosComponent implements OnInit {
 
   etiquetaDeTipo(tipo: string): string {
     return etiquetaTipoMovimiento(tipo);
+  }
+
+  etiquetaDeMedio(medioPago: string): string {
+    return etiquetaMedioPago(medioPago);
   }
 
   saldoDe(socio: string): number {

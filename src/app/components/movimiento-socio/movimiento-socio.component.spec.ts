@@ -41,7 +41,7 @@ describe('MovimientoSocioComponent', () => {
   });
 
   it('should post a new movimiento', () => {
-    component.forma.patchValue({ socio: 'SERGIO', tipo: 'RETIRO', monto: 50000 });
+    component.forma.patchValue({ socio: 'SERGIO', tipo: 'RETIRO', monto: 50000, medioPago: 'EFECTIVO' });
 
     component.onSubmit();
 
@@ -59,7 +59,9 @@ describe('MovimientoSocioComponent', () => {
 
   /** La contraparte es solo informativa de ese tipo: en cualquier otro no tiene que viajar. */
   it('should drop the contraparte when the tipo is not pago por cuenta de otro socio', () => {
-    component.forma.patchValue({ socio: 'SERGIO', tipo: 'RETIRO', monto: 50000, contraparte: 'NATALIA' });
+    component.forma.patchValue({
+      socio: 'SERGIO', tipo: 'RETIRO', monto: 50000, contraparte: 'NATALIA', medioPago: 'EFECTIVO'
+    });
 
     component.onSubmit();
 
@@ -76,12 +78,41 @@ describe('MovimientoSocioComponent', () => {
     expect(movimientoSocioService.insertMovimiento.calls.mostRecent().args[0].contraparte).toBe('NATALIA');
   });
 
+  /** Retiro y aporte son los dos tipos que mueven la caja: son los unicos que piden medio de pago. */
+  it('should require medioPago for retiro and aporte but not for the other tipos', () => {
+    expect(component.esMovimientoDeCaja).toBe(false);
+
+    component.forma.patchValue({ tipo: 'RETIRO' });
+    expect(component.esMovimientoDeCaja).toBe(true);
+
+    component.forma.patchValue({ tipo: 'COMPENSACION' });
+    expect(component.esMovimientoDeCaja).toBe(false);
+  });
+
+  it('should not submit a retiro or aporte without medioPago', () => {
+    component.forma.patchValue({ socio: 'SERGIO', tipo: 'RETIRO', monto: 50000 });
+
+    component.onSubmit();
+
+    expect(movimientoSocioService.insertMovimiento).not.toHaveBeenCalled();
+  });
+
+  it('should drop medioPago when the tipo does not move the caja', () => {
+    component.forma.patchValue({
+      socio: 'GABRIEL', tipo: 'PAGO_POR_CUENTA_DE', monto: 15000, contraparte: 'NATALIA', medioPago: 'EFECTIVO'
+    });
+
+    component.onSubmit();
+
+    expect(movimientoSocioService.insertMovimiento.calls.mostRecent().args[0].medioPago).toBeNull();
+  });
+
   describe('doble envio', () => {
     /** Mismo bug documentado para los demas formularios de alta: dos clics duplican el movimiento. */
     it('should not post twice while the first request is still in flight', () => {
       const enVuelo = new Subject<any>();
       movimientoSocioService.insertMovimiento.and.returnValue(enVuelo.asObservable());
-      component.forma.patchValue({ socio: 'SERGIO', tipo: 'APORTE', monto: 1000 });
+      component.forma.patchValue({ socio: 'SERGIO', tipo: 'APORTE', monto: 1000, medioPago: 'EFECTIVO' });
 
       component.onSubmit();
       component.onSubmit();

@@ -278,10 +278,7 @@
         <div class="form-group" *ngIf="registrarPago">
             <label>Medio de pago</label>
             <select class="form-control" [(ngModel)]="medioPago">
-                <option>Efectivo</option>
-                <option>Transferencia</option>
-                <option>Cheque</option>
-                <option>Otro</option>
+                <option *ngFor="let m of mediosPago" [ngValue]="m.valor">{{ m.etiqueta }}</option>
             </select>
         </div>
 

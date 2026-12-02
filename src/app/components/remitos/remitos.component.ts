@@ -9,6 +9,7 @@ import { RemitoModel, TIPO_CONSIGNACION, TIPO_DEVOLUCION, TIPO_RETIRO,
 import { PrintRemitoService } from 'src/app/providers/print-remito.service';
 import { ComercioService } from 'src/app/providers/comercio.service';
 import { ComercioModel } from '../../models/comercio.model';
+import { MEDIOS_PAGO, MEDIO_EFECTIVO } from '../../models/medio-pago.model';
 
 @Component({
   selector: 'app-remitos',
@@ -53,7 +54,8 @@ export class RemitosComponent implements OnInit {
   /** Vista de "sin pagar de siempre", sin limite de periodo: ver {@link verSinPagar}. */
   modoSinPagar = false;
   remitoACobrar: any;
-  medioPago = 'Efectivo';
+  mediosPago = MEDIOS_PAGO;
+  medioPago = MEDIO_EFECTIVO;
   cobrando = false;
   modalRef: BsModalRef;
 
@@ -130,7 +132,7 @@ export class RemitosComponent implements OnInit {
 
   abrirCobro(remito: any, template: TemplateRef<any>) {
     this.remitoACobrar = remito;
-    this.medioPago = 'Efectivo';
+    this.medioPago = MEDIO_EFECTIVO;
     this.modalRef = this.modalService.show(template, { backdrop: 'static', keyboard: false });
   }
 

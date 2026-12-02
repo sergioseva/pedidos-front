@@ -68,6 +68,7 @@ import { ResultadoMensualComponent } from './components/resultado-mensual/result
 import { CierreCajaComponent } from './components/cierre-caja/cierre-caja.component';
 import { FacturasProveedorComponent } from './components/facturas-proveedor/facturas-proveedor.component';
 import { FacturasPendientesComponent } from './components/facturas-pendientes/facturas-pendientes.component';
+import { CajaComponent } from './components/caja/caja.component';
 
 export function load(http: HttpClient, config: ConfigService): (() => Promise<boolean>) {
   return (): Promise<boolean> => {
@@ -150,6 +151,7 @@ export function load(http: HttpClient, config: ConfigService): (() => Promise<bo
     CierreCajaComponent,
     FacturasProveedorComponent,
     FacturasPendientesComponent,
+    CajaComponent,
   ],
 
   imports: [

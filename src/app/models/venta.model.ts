@@ -11,6 +11,8 @@ export class VentaModel {
     total = 0;
     observaciones: string;
     cliente: ClienteModel;
+    /** Uno de MEDIOS_PAGO. Obligatorio: el backend rechaza la venta sin esto. */
+    medioPago: string = null;
     items: VentaItemModel[] = new Array();
 
     addItem(item: VentaItemModel) {

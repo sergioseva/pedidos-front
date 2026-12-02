@@ -5,6 +5,7 @@ import Swal from 'sweetalert2';
 import { VentasService } from '../../providers/ventas.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
 import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuenta-proveedor.model';
+import { etiquetaMedioPago } from '../../models/medio-pago.model';
 
 /**
  * Sales reporting for the owner. Deliberately tables, not charts: the per-day table answers
@@ -176,6 +177,10 @@ export class VentasComponent implements OnInit {
    */
   compararCuentaProveedor(a: any, b: any): boolean {
     return a && b ? a.id === b.id : a === b;
+  }
+
+  etiquetaMedioPago(medioPago: string): string {
+    return etiquetaMedioPago(medioPago);
   }
 
   isExpandida(venta: any): boolean {

@@ -96,6 +96,7 @@
                     <th style="cursor: pointer;" (click)="toggleSort('id')">#</th>
                     <th style="cursor: pointer;" (click)="toggleSort('fecha')">Fecha</th>
                     <th style="cursor: pointer;" (click)="toggleSort('cliente.nombre')">Cliente</th>
+                    <th>Medio de pago</th>
                     <th class="text-right">Unidades</th>
                     <th style="cursor: pointer;" class="text-right" (click)="toggleSort('total')">Total</th>
                     <th style="width: 48px;"></th>
@@ -111,6 +112,7 @@
                         </td>
                         <td>{{ v.fecha | date:'short':'-0300':'es-AR' }}</td>
                         <td>{{ v.cliente?.nombre ?? '—' }}</td>
+                        <td>{{ etiquetaMedioPago(v.medioPago) || '—' }}</td>
                         <td class="text-right">{{ unidades(v) }}</td>
                         <td class="text-right">$ {{ v.total | number:'1.0-0':'es-AR' }}</td>
                         <td class="table-actions" (click)="$event.stopPropagation()">
@@ -120,7 +122,7 @@
                         </td>
                     </tr>
                     <tr *ngIf="isExpandida(v)">
-                        <td colspan="6" style="background: var(--bg-soft, #FAF7F2); padding: 0.75rem 1rem;">
+                        <td colspan="7" style="background: var(--bg-soft, #FAF7F2); padding: 0.75rem 1rem;">
                             <p class="text-hint" style="margin-bottom: 0.5rem;" *ngIf="v.observaciones">
                                 {{ v.observaciones }}
                             </p>

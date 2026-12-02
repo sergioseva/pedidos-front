@@ -43,6 +43,8 @@ export class MovimientoSocioModel {
   monto: number;
   detalle: string;
   contraparte: string;
+  /** Solo en RETIRO y APORTE: son los dos tipos que mueven la caja del negocio. */
+  medioPago: string;
 }
 
 /** El saldo de un socio: positivo si el negocio le debe, negativo si retiro de mas. */

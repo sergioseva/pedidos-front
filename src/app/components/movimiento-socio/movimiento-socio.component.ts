@@ -4,7 +4,9 @@ import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
 import { MovimientoSocioService } from '../../providers/movimiento-socio.service';
-import { MovimientoSocioModel, SOCIOS, TIPOS_MOVIMIENTO, TIPO_PAGO_POR_CUENTA_DE } from '../../models/movimiento-socio.model';
+import { MovimientoSocioModel, SOCIOS, TIPOS_MOVIMIENTO, TIPO_PAGO_POR_CUENTA_DE, TIPO_RETIRO, TIPO_APORTE }
+  from '../../models/movimiento-socio.model';
+import { MEDIOS_PAGO } from '../../models/medio-pago.model';
 
 /**
  * Solo alta: no hay pantalla de edicion porque no hay UPDATE en el backend (ver la nota de clase
@@ -18,6 +20,7 @@ import { MovimientoSocioModel, SOCIOS, TIPOS_MOVIMIENTO, TIPO_PAGO_POR_CUENTA_DE
 export class MovimientoSocioComponent {
   socios = SOCIOS;
   tipos = TIPOS_MOVIMIENTO;
+  mediosPago = MEDIOS_PAGO;
   tipoPagoPorCuentaDe = TIPO_PAGO_POR_CUENTA_DE;
   forma: FormGroup;
   guardando = false;
@@ -31,6 +34,7 @@ export class MovimientoSocioComponent {
       'tipo': new FormControl(null, Validators.required),
       'monto': new FormControl(null, [Validators.required, Validators.min(0.01)]),
       'contraparte': new FormControl(null),
+      'medioPago': new FormControl(null),
       'detalle': new FormControl('')
     });
   }
@@ -39,15 +43,24 @@ export class MovimientoSocioComponent {
     return this.forma.controls['tipo'].value === this.tipoPagoPorCuentaDe;
   }
 
+  /** Retiro y aporte son los dos tipos que mueven la caja del negocio: son los unicos que piden medio de pago. */
+  get esMovimientoDeCaja(): boolean {
+    const tipo = this.forma.controls['tipo'].value;
+    return tipo === TIPO_RETIRO || tipo === TIPO_APORTE;
+  }
+
   /** Un envio a la vez, igual que en los otros formularios de alta. */
   onSubmit() {
-    if (this.guardando) {
+    if (this.guardando || (this.esMovimientoDeCaja && !this.forma.controls['medioPago'].value)) {
       return;
     }
     this.guardando = true;
     const movimiento: MovimientoSocioModel = this.forma.value;
     if (!this.esPagoPorCuentaDe) {
       movimiento.contraparte = null;
+    }
+    if (!this.esMovimientoDeCaja) {
+      movimiento.medioPago = null;
     }
 
     this.movimientoSocioService.insertMovimiento(movimiento).subscribe(() => {

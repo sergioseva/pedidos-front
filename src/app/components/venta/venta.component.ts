@@ -9,6 +9,7 @@ import { VentasService } from '../../providers/ventas.service';
 import { ClientesServiceService } from '../../providers/clientes-service.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
 import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuenta-proveedor.model';
+import { MEDIOS_PAGO } from '../../models/medio-pago.model';
 
 /**
  * The till. Everything here is built around a barcode reader, which behaves as a keyboard that
@@ -38,6 +39,8 @@ export class VentaComponent implements OnInit, AfterViewInit {
 
   /** Para el selector opcional de cuenta de proveedor en cada linea. */
   cuentasProveedor: (CuentaProveedorModel & { descripcion: string })[] = [];
+
+  mediosPago = MEDIOS_PAGO;
 
   // Quick-add cliente, same inline panel the pedido screen uses.
   showNuevoCliente = false;
@@ -262,7 +265,7 @@ export class VentaComponent implements OnInit, AfterViewInit {
   }
 
   finalizar(): void {
-    if (!this.venta.items.length || this.guardando) {
+    if (!this.venta.items.length || !this.venta.medioPago || this.guardando) {
       return;
     }
     this.venta.cliente = this.clienteSeleccionado ?? null;

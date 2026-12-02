@@ -7,6 +7,7 @@ import { ComercioModel } from 'src/app/models/comercio.model';
 import { ConsignacionEstadoCuentaModel } from 'src/app/models/consignacion-estado-cuenta.model';
 import { LiquidacionModel, LiquidacionResultadoModel } from 'src/app/models/liquidacion.model';
 import { PrintRemitoService } from 'src/app/providers/print-remito.service';
+import { MEDIOS_PAGO, MEDIO_EFECTIVO } from 'src/app/models/medio-pago.model';
 
 /** Una fila del estado de cuenta mas lo que el operador marco todavia sin confirmar. */
 export interface FilaLiquidable extends ConsignacionEstadoCuentaModel {
@@ -52,7 +53,8 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
   grupoALiquidar: GrupoComercio;
   observaciones = '';
   registrarPago = false;
-  medioPago = 'Efectivo';
+  mediosPago = MEDIOS_PAGO;
+  medioPago = MEDIO_EFECTIVO;
   liquidando = false;
   descargando = false;
   actualizandoPrecios = false;
@@ -312,7 +314,7 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
     this.grupoALiquidar = grupo;
     this.observaciones = '';
     this.registrarPago = false;
-    this.medioPago = 'Efectivo';
+    this.medioPago = MEDIO_EFECTIVO;
     this.resultado = null;
     this.comercioLiquidado = null;
     this.modalRef = this.modalService.show(template, { class: 'modal-lg', backdrop: 'static', keyboard: false });

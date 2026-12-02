@@ -107,6 +107,13 @@
             <label class="text-hint">Observaciones (opcional)</label>
             <input type="text" class="form-control" [(ngModel)]="venta.observaciones">
         </div>
+        <div style="min-width: 220px;">
+            <label class="text-hint">Medio de pago <span class="text-error">*</span></label>
+            <select class="form-control" [(ngModel)]="venta.medioPago">
+                <option [ngValue]="null" disabled>Seleccione...</option>
+                <option *ngFor="let m of mediosPago" [ngValue]="m.valor">{{ m.etiqueta }}</option>
+            </select>
+        </div>
         <div style="margin-left: auto; text-align: right;">
             <div class="text-hint">Total</div>
             <div style="font-size: 1.75rem; font-weight: 700;">
@@ -157,7 +164,7 @@
     </div>
 
     <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-        <button class="btn btn-action" [disabled]="!venta.items.length || guardando" (click)="finalizar()">
+        <button class="btn btn-action" [disabled]="!venta.items.length || !venta.medioPago || guardando" (click)="finalizar()">
             <i class="fa fa-check" style="margin-right: 0.375rem;"></i>Finalizar venta
         </button>
         <button class="btn btn-action-secondary" [disabled]="!venta.items.length || guardando" (click)="nuevaVenta()">

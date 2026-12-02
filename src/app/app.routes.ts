@@ -41,6 +41,7 @@ import { ResultadoMensualComponent } from './components/resultado-mensual/result
 import { CierreCajaComponent } from './components/cierre-caja/cierre-caja.component';
 import { FacturasProveedorComponent } from './components/facturas-proveedor/facturas-proveedor.component';
 import { FacturasPendientesComponent } from './components/facturas-pendientes/facturas-pendientes.component';
+import { CajaComponent } from './components/caja/caja.component';
 import { TIPO_CONSIGNACION, TIPO_DEVOLUCION } from './models/remito.model';
 
 
@@ -64,6 +65,7 @@ export const ROUTES: Routes = [
     { path: 'remito-consignacion', component: RemitoComponent, canActivate: [AuthGuard], data: { tipo: TIPO_CONSIGNACION } },
     { path: 'remitos-consignacion', component: RemitosComponent, canActivate: [AuthGuard], data: { tipo: TIPO_CONSIGNACION } },
     { path: 'consignaciones-actuales', component: EstadoCuentaConsignacionComponent, canActivate: [AuthGuard] },
+    { path: 'caja', component: CajaComponent, canActivate: [AdminGuard] },
     // Gastos reales del negocio: mismo nivel de sensibilidad que los reportes de ventas.
     { path: 'gastos', component: GastosComponent, canActivate: [AdminGuard] },
     { path: 'gasto/:id', component: GastoComponent, canActivate: [AdminGuard] },

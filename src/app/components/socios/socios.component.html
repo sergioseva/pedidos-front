@@ -59,7 +59,10 @@
                     (a nombre de {{etiquetaDeSocio(m.contraparte)}})
                 </span>
             </td>
-            <td>{{etiquetaDeTipo(m.tipo)}}</td>
+            <td>
+                {{etiquetaDeTipo(m.tipo)}}
+                <span *ngIf="m.medioPago" class="small" style="color: #8C7A6A;">({{etiquetaDeMedio(m.medioPago)}})</span>
+            </td>
             <td>{{m.detalle}}</td>
             <td class="text-right" [style.color]="m.monto < 0 ? '#B4463A' : '#3C7A5B'" style="font-weight: 600;">
                 {{formatPrecio(m.monto)}}
