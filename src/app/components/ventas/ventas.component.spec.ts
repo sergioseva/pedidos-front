@@ -4,12 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe, registerLocaleData } from '@angular/common';
 import localeAr from '@angular/common/locales/es-AR';
 import { of, throwError } from 'rxjs';
-import { BsModalService } from 'ngx-bootstrap/modal';
 
 import Swal from 'sweetalert2';
 
 import { VentasComponent } from './ventas.component';
 import { VentasService } from '../../providers/ventas.service';
+import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
 
 registerLocaleData(localeAr);
 
@@ -37,7 +37,9 @@ describe('VentasComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: VentasService, useValue: ventasService },
-        { provide: BsModalService, useValue: { show: jasmine.createSpy('show') } },
+        { provide: CuentaProveedorService, useValue: {
+            getCuentasProveedor: jasmine.createSpy('getCuentasProveedor').and.returnValue(of([]))
+          } },
         DatePipe
       ]
     }).compileComponents();

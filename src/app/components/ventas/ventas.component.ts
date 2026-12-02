@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, TemplateRef } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import Swal from 'sweetalert2';
 
 import { VentasService } from '../../providers/ventas.service';
+import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
+import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuenta-proveedor.model';
 
 /**
  * Sales reporting for the owner. Deliberately tables, not charts: the per-day table answers
@@ -36,16 +37,23 @@ export class VentasComponent implements OnInit {
   sortColumn: string = null;
   sortDirection: 'asc' | 'desc' | null = null;
 
-  modalRef: BsModalRef;
-  ventaSeleccionada: any = null;
+  /** Ids de las ventas con el acordeon de libros abierto. */
+  private expandidas = new Set<number>();
+
+  /** Para el selector de proveedor en el detalle de una venta. */
+  cuentasProveedor: (CuentaProveedorModel & { descripcion: string })[] = [];
 
   constructor(private vs: VentasService,
-              private modalService: BsModalService,
+              private cuentaProveedorService: CuentaProveedorService,
               private datePipe: DatePipe,
               private cdr: ChangeDetectorRef) { }
 
   ngOnInit(): void {
     this.dateFilter('mes');
+    this.cuentaProveedorService.getCuentasProveedor().subscribe((cuentas: CuentaProveedorModel[]) => {
+      this.cuentasProveedor = cuentas.map((c: any) => ({ ...c, descripcion: etiquetaCuentaProveedor(c) }));
+      this.cdr.markForCheck();
+    });
   }
 
   /**
@@ -160,9 +168,29 @@ export class VentasComponent implements OnInit {
       });
   }
 
-  verDetalle(venta: any, template: TemplateRef<any>): void {
-    this.ventaSeleccionada = venta;
-    this.modalRef = this.modalService.show(template, { class: 'modal-lg' });
+  /**
+   * ng-select compara por referencia salvo que se le indique otra cosa. La cuenta que ya trae un
+   * item (de /ventas/search/findByAny) y las del desplegable (de /cuentasproveedor) son objetos
+   * distintos aunque representen la misma cuenta, asi que sin esto el combo mostraba "Stock
+   * propio" para items que en realidad ya tenian proveedor asignado y guardado.
+   */
+  compararCuentaProveedor(a: any, b: any): boolean {
+    return a && b ? a.id === b.id : a === b;
+  }
+
+  isExpandida(venta: any): boolean {
+    return this.expandidas.has(venta.id);
+  }
+
+  toggleExpandir(venta: any): void {
+    if (this.expandidas.has(venta.id)) {
+      this.expandidas.delete(venta.id);
+    } else {
+      this.expandidas.add(venta.id);
+      // Para poder revertir en pantalla si el cambio de proveedor falla en el servidor.
+      (venta.items ?? []).forEach((i: any) => i._proveedorAnterior = i.cuentaProveedor);
+    }
+    this.cdr.markForCheck();
   }
 
   /**
@@ -196,6 +224,32 @@ export class VentasComponent implements OnInit {
           });
         });
     });
+  }
+
+  /**
+   * Corrige la cuenta de proveedor de un item ya vendido. El margen vuelve al default de la
+   * cuenta nueva (o queda vacio si se vuelve a stock propio); si el operador lo marco distinto
+   * en la venta misma no corresponde aca, eso se corrige al asignar la factura.
+   */
+  cambiarProveedor(item: any): void {
+    const cuentaProveedorId = item.cuentaProveedor ? item.cuentaProveedor.id : null;
+    this.vs.actualizarProveedorItem(item.id, cuentaProveedorId).subscribe(
+      () => {
+        const cuenta = this.cuentasProveedor.find(c => c.id === cuentaProveedorId);
+        item.margenPct = cuenta ? cuenta.margen : null;
+        item._proveedorAnterior = item.cuentaProveedor;
+        this.cdr.markForCheck();
+      },
+      (err: any) => {
+        // El servidor lo rechazo (por ejemplo, ya esta facturado): se deja la pantalla como estaba.
+        item.cuentaProveedor = item._proveedorAnterior;
+        this.cdr.markForCheck();
+        Swal.fire({
+          title: 'Proveedor',
+          text: err?.error?.message ?? 'Error al cambiar el proveedor',
+          icon: 'error'
+        });
+      });
   }
 
   /**

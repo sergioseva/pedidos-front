@@ -49,6 +49,14 @@ export class VentasService {
     return this.chttp.delete(`${this.URLVentasService}/${id}`);
   }
 
+  /**
+   * Corrige la cuenta de proveedor de un item ya vendido. Null vuelve el item a stock propio.
+   * No es un update de la venta (no existe): es la unica excepcion, acotada a esta metadata.
+   */
+  actualizarProveedorItem(ventaItemId: number, cuentaProveedorId: number | null) {
+    return this.chttp.put(`${this.config.baseUrl}/ventaitems/${ventaItemId}/proveedor`, { cuentaProveedorId });
+  }
+
   /** Downloads the filtered ventas as an .xlsx blob (same filter the screen is showing). */
   descargarReporte(parametro: string, fechaDesde: string, fechaHasta: string) {
     const url = `${this.URLVentasService}/reporte`

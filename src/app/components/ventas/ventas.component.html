@@ -96,29 +96,74 @@
                     <th style="cursor: pointer;" (click)="toggleSort('id')">#</th>
                     <th style="cursor: pointer;" (click)="toggleSort('fecha')">Fecha</th>
                     <th style="cursor: pointer;" (click)="toggleSort('cliente.nombre')">Cliente</th>
-                    <th>Vendedor</th>
                     <th class="text-right">Unidades</th>
                     <th style="cursor: pointer;" class="text-right" (click)="toggleSort('total')">Total</th>
-                    <th style="width: 96px;"></th>
+                    <th style="width: 48px;"></th>
                 </tr>
             </thead>
             <tbody>
-                <tr *ngFor="let v of ventas">
-                    <td>{{ v.id }}</td>
-                    <td>{{ v.fecha | date:'short':'-0300':'es-AR' }}</td>
-                    <td>{{ v.cliente?.nombre ?? '—' }}</td>
-                    <td>{{ v.usuario ?? '—' }}</td>
-                    <td class="text-right">{{ unidades(v) }}</td>
-                    <td class="text-right">$ {{ v.total | number:'1.0-0':'es-AR' }}</td>
-                    <td class="table-actions">
-                        <button class="btn btn-icon" title="Ver detalle" (click)="verDetalle(v, detalleModal)">
-                            <i class="fa fa-eye"></i>
-                        </button>
-                        <button class="btn btn-icon-danger" title="Eliminar venta" (click)="eliminar(v)">
-                            <i class="fa fa-trash"></i>
-                        </button>
-                    </td>
-                </tr>
+                <ng-container *ngFor="let v of ventas">
+                    <tr style="cursor: pointer;" (click)="toggleExpandir(v)">
+                        <td>
+                            <i class="fa" [ngClass]="isExpandida(v) ? 'fa-caret-down' : 'fa-caret-right'"
+                               style="margin-right: 0.375rem; width: 0.7rem; display: inline-block;"></i>
+                            {{ v.id }}
+                        </td>
+                        <td>{{ v.fecha | date:'short':'-0300':'es-AR' }}</td>
+                        <td>{{ v.cliente?.nombre ?? '—' }}</td>
+                        <td class="text-right">{{ unidades(v) }}</td>
+                        <td class="text-right">$ {{ v.total | number:'1.0-0':'es-AR' }}</td>
+                        <td class="table-actions" (click)="$event.stopPropagation()">
+                            <button class="btn btn-icon-danger" title="Eliminar venta" (click)="eliminar(v)">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr *ngIf="isExpandida(v)">
+                        <td colspan="6" style="background: var(--bg-soft, #FAF7F2); padding: 0.75rem 1rem;">
+                            <p class="text-hint" style="margin-bottom: 0.5rem;" *ngIf="v.observaciones">
+                                {{ v.observaciones }}
+                            </p>
+                            <table class="table table-sm" style="margin-bottom: 0; background: transparent;">
+                                <thead>
+                                    <tr>
+                                        <th>ISBN</th>
+                                        <th>Libro</th>
+                                        <th class="text-right">Cant.</th>
+                                        <th class="text-right">Precio</th>
+                                        <th class="text-right">Subtotal</th>
+                                        <th style="width: 190px;">Proveedor</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr *ngFor="let i of v.items">
+                                        <td>{{ i.isbn }}</td>
+                                        <td>{{ i.libro }}</td>
+                                        <td class="text-right">{{ i.cantidad }}</td>
+                                        <td class="text-right">$ {{ i.precio | number:'1.0-2':'es-AR' }}</td>
+                                        <td class="text-right">$ {{ i.cantidad * i.precio | number:'1.0-2':'es-AR' }}</td>
+                                        <td>
+                                            <span *ngIf="i.factura" class="badge badge-success"
+                                                  title="Ya se le asigno una factura, no se puede cambiar">
+                                                Facturado
+                                            </span>
+                                            <ng-select *ngIf="!i.factura" [items]="cuentasProveedor"
+                                                       bindLabel="descripcion"
+                                                       [clearable]="true"
+                                                       [appendTo]="'body'"
+                                                       [compareWith]="compararCuentaProveedor"
+                                                       placeholder="Stock propio"
+                                                       [(ngModel)]="i.cuentaProveedor"
+                                                       (ngModelChange)="cambiarProveedor(i)"
+                                                       (click)="$event.stopPropagation()">
+                                            </ng-select>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+                </ng-container>
             </tbody>
         </table>
     </div>
@@ -129,38 +174,3 @@
         No se encontraron ventas para el periodo seleccionado.
     </div>
 </div>
-
-<ng-template #detalleModal>
-    <div class="modal-header">
-        <h5 class="modal-title">Venta #{{ ventaSeleccionada?.id }}</h5>
-        <button type="button" class="close" (click)="modalRef.hide()">&times;</button>
-    </div>
-    <div class="modal-body">
-        <p class="text-hint">
-            {{ ventaSeleccionada?.fecha | date:'medium':'-0300':'es-AR' }}
-            <span *ngIf="ventaSeleccionada?.cliente"> — {{ ventaSeleccionada?.cliente?.nombre }}</span>
-            <span *ngIf="ventaSeleccionada?.usuario"> — vendio {{ ventaSeleccionada?.usuario }}</span>
-        </p>
-        <table class="table table-sm">
-            <thead>
-                <tr>
-                    <th>ISBN</th><th>Libro</th>
-                    <th class="text-right">Cant.</th><th class="text-right">Precio</th><th class="text-right">Subtotal</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let i of ventaSeleccionada?.items">
-                    <td>{{ i.isbn }}</td>
-                    <td>{{ i.libro }}</td>
-                    <td class="text-right">{{ i.cantidad }}</td>
-                    <td class="text-right">$ {{ i.precio | number:'1.0-2':'es-AR' }}</td>
-                    <td class="text-right">$ {{ i.cantidad * i.precio | number:'1.0-2':'es-AR' }}</td>
-                </tr>
-            </tbody>
-        </table>
-        <div style="text-align: right; font-weight: 700; font-size: 1.25rem;">
-            Total: $ {{ ventaSeleccionada?.total | number:'1.0-2':'es-AR' }}
-        </div>
-        <p class="text-hint" *ngIf="ventaSeleccionada?.observaciones">{{ ventaSeleccionada?.observaciones }}</p>
-    </div>
-</ng-template>
