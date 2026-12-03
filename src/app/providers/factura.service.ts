@@ -34,6 +34,11 @@ export class FacturaService {
     return this.chttp.post(this.URLFacturasService, factura);
   }
 
+  /** Solo numero, fechas y monto: el backend rechaza tocar el tipo o el destinatario aca, y cualquier edicion si ya esta pagada. */
+  actualizarFactura(id: number, factura: { numero: string; fecha: string; vencimiento: string; monto: number }) {
+    return this.chttp.put(`${this.URLFacturasService}/${id}`, factura);
+  }
+
   /** Por que medio se pago: resta de la Caja por ese medio, igual que un retiro de socio. */
   marcarPagada(id: number, fechaPago: string, medioPago: string) {
     return this.chttp.post(`${this.URLFacturasService}/${id}/pagar?fechaPago=${fechaPago}&medioPago=${medioPago}`, {});

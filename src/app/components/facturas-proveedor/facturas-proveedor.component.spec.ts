@@ -24,6 +24,7 @@ describe('FacturasProveedorComponent', () => {
     facturaService = {
       buscar: jasmine.createSpy('buscar').and.returnValue(of(FACTURAS)),
       crearFactura: jasmine.createSpy('crearFactura').and.returnValue(of({})),
+      actualizarFactura: jasmine.createSpy('actualizarFactura').and.returnValue(of({})),
       marcarPagada: jasmine.createSpy('marcarPagada').and.returnValue(of({})),
       deleteFactura: jasmine.createSpy('deleteFactura').and.returnValue(of({}))
     };
@@ -137,6 +138,46 @@ describe('FacturasProveedorComponent', () => {
 
       expect(Swal.fire).toHaveBeenCalled();
       expect(component.guardando).toBeFalse();
+    });
+
+    /** El reclamo original: no se podia corregir el monto de una factura ya cargada. */
+    it('updates instead of creating when editandoId is set', () => {
+      component.editandoId = 10;
+      component.nueva = { tipo: 'COMPRA', cuentaProveedorId: null, distribuidoraId: 5, numero: 'FC-1', fecha: '2026-01-01', vencimiento: '', monto: 1500, notaCredito: false };
+      facturaService.buscar.calls.reset();
+
+      component.guardarFactura();
+
+      expect(facturaService.actualizarFactura).toHaveBeenCalledWith(10, component.nueva);
+      expect(facturaService.crearFactura).not.toHaveBeenCalled();
+      expect(component.editandoId).toBeNull();
+      expect(facturaService.buscar).toHaveBeenCalled();
+    });
+  });
+
+  describe('editarFactura', () => {
+    it('opens the panel pre-filled from the factura, in edit mode', () => {
+      const factura = {
+        id: 7, tipo: 'COMPRA', cuentaProveedor: null, distribuidora: { id: 5, descripcion: 'Luongo' },
+        numero: 'FC-9', fecha: new Date('2026-01-10'), vencimiento: new Date('2026-02-10'), monto: 800, notaCredito: false
+      };
+
+      component.editarFactura(factura as any);
+
+      expect(component.editandoId).toBe(7);
+      expect(component.showNuevaFactura).toBeTrue();
+      expect(component.nueva.tipo).toBe('COMPRA');
+      expect(component.nueva.distribuidoraId).toBe(5);
+      expect(component.nueva.numero).toBe('FC-9');
+      expect(component.nueva.monto).toBe(800);
+    });
+  });
+
+  describe('toggleNuevaFactura', () => {
+    it('drops editandoId when the panel is closed or reopened for a new factura', () => {
+      component.editandoId = 10;
+      component.toggleNuevaFactura();
+      expect(component.editandoId).toBeNull();
     });
   });
 

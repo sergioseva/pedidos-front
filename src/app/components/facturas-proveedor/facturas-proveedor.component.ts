@@ -33,6 +33,8 @@ export class FacturasProveedorComponent implements OnInit {
 
   showNuevaFactura = false;
   guardando = false;
+  /** Id de la factura que se esta editando, o null si el panel esta armando una nueva. */
+  editandoId: number = null;
   nueva = {
     tipo: null, cuentaProveedorId: null, distribuidoraId: null,
     numero: '', fecha: '', vencimiento: '', monto: null, notaCredito: false
@@ -89,6 +91,7 @@ export class FacturasProveedorComponent implements OnInit {
 
   toggleNuevaFactura() {
     this.showNuevaFactura = !this.showNuevaFactura;
+    this.editandoId = null;
     if (this.showNuevaFactura) {
       this.nueva = {
         tipo: this.tipoFiltro,
@@ -98,6 +101,26 @@ export class FacturasProveedorComponent implements OnInit {
         notaCredito: false
       };
     }
+  }
+
+  /**
+   * Abre el mismo panel que "Nueva Factura" pero para corregir numero, fechas o monto. El tipo y
+   * el destinatario se muestran pero no se pueden tocar: son estructurales, y el backend ni los
+   * recibe en la edicion.
+   */
+  editarFactura(factura: FacturaModel) {
+    this.editandoId = factura.id;
+    this.nueva = {
+      tipo: factura.tipo,
+      cuentaProveedorId: factura.cuentaProveedor ? factura.cuentaProveedor.id : null,
+      distribuidoraId: factura.distribuidora ? factura.distribuidora.id : null,
+      numero: factura.numero,
+      fecha: this.datePipe.transform(factura.fecha, 'yyyy-MM-dd'),
+      vencimiento: factura.vencimiento ? this.datePipe.transform(factura.vencimiento, 'yyyy-MM-dd') : '',
+      monto: factura.monto,
+      notaCredito: factura.notaCredito
+    };
+    this.showNuevaFactura = true;
   }
 
   get esConsignacion(): boolean {
@@ -126,10 +149,14 @@ export class FacturasProveedorComponent implements OnInit {
       return;
     }
     this.guardando = true;
-    this.facturaService.crearFactura(this.nueva as any).subscribe(
+    const peticion = this.editandoId
+      ? this.facturaService.actualizarFactura(this.editandoId, this.nueva)
+      : this.facturaService.crearFactura(this.nueva as any);
+    peticion.subscribe(
       () => {
         this.guardando = false;
         this.showNuevaFactura = false;
+        this.editandoId = null;
         this.cargar();
       },
       (err) => {
