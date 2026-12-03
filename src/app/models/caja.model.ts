@@ -25,8 +25,9 @@ export class MovimientoCajaModel {
 }
 
 /**
- * Lo que entro por un medio de pago en el periodo: ventas de mostrador, cobros de comercios en
- * consignacion y lo cargado a mano.
+ * Lo que entro y lo que salio por un medio de pago en el periodo: ventas de mostrador, cobros de
+ * comercios en consignacion, retiros/aportes de socios, lo cargado a mano, y facturas pagadas.
+ * facturas ya viene negativo (es plata que salio), igual que manual/socios cuando son un egreso.
  */
 export class ResumenCajaModel {
   medioPago: string;
@@ -34,6 +35,7 @@ export class ResumenCajaModel {
   consignacion: number;
   socios: number;
   manual: number;
+  facturas: number;
   total: number;
 }
 
@@ -41,12 +43,14 @@ export const ORIGEN_VENTA = 'VENTA';
 export const ORIGEN_CONSIGNACION = 'CONSIGNACION';
 export const ORIGEN_SOCIO = 'SOCIO';
 export const ORIGEN_MANUAL = 'MANUAL';
+export const ORIGEN_FACTURA = 'FACTURA';
 
 const ETIQUETAS_ORIGEN: { [key: string]: string } = {
   [ORIGEN_VENTA]: 'Venta',
   [ORIGEN_CONSIGNACION]: 'Cobro consignacion',
   [ORIGEN_SOCIO]: 'Socio',
-  [ORIGEN_MANUAL]: 'Manual'
+  [ORIGEN_MANUAL]: 'Manual',
+  [ORIGEN_FACTURA]: 'Factura'
 };
 
 export function etiquetaOrigenCaja(origen: string): string {

@@ -39,6 +39,15 @@ describe('DistribuidoraService', () => {
 
       expect(chttp.get).toHaveBeenCalledWith('http://test-api/distribuidoras');
     });
+
+    /** Para el desplegable de Cuenta de Proveedor, donde una distribuidora de compra en firme no corresponde. */
+    it('should add the filter when excluirCompraEnFirme is requested', () => {
+      chttp.get.and.returnValue(of([]));
+
+      service.getDistribuidoras(true).subscribe();
+
+      expect(chttp.get).toHaveBeenCalledWith('http://test-api/distribuidoras?excluirCompraEnFirme=true');
+    });
   });
 
   describe('getDistribuidora', () => {

@@ -28,7 +28,8 @@ describe('VentasComponent', () => {
       buscarVentas: jasmine.createSpy('buscarVentas').and.returnValue(of([])),
       eliminarVenta: jasmine.createSpy('eliminarVenta').and.returnValue(of({})),
       descargarReporte: jasmine.createSpy('descargarReporte').and.returnValue(
-        of(new Blob(['x'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })))
+        of(new Blob(['x'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))),
+      actualizarProveedorItem: jasmine.createSpy('actualizarProveedorItem').and.returnValue(of({}))
     };
 
     TestBed.configureTestingModule({
@@ -226,6 +227,72 @@ describe('VentasComponent', () => {
       expect(component.filtroActivo).toBe('hoy');
       component.onFechaChange();
       expect(component.filtroActivo).toBeNull();
+    });
+  });
+
+  describe('cambiarProveedor', () => {
+    it('saves the new account and resets the margin to its default', () => {
+      const cuenta = { id: 2, margen: 45, descripcion: 'Cuenta 2' };
+      (component as any).cuentasProveedor = [cuenta];
+      const item: any = { id: 10, cuentaProveedor: { id: 2 }, margenPct: 40, _proveedorAnterior: null };
+
+      component.cambiarProveedor(item);
+
+      expect(ventasService.actualizarProveedorItem).toHaveBeenCalledWith(10, 2);
+      expect(item.margenPct).toBe(45);
+    });
+
+    it('rolls back the account on screen when the server rejects it', () => {
+      ventasService.actualizarProveedorItem.and.returnValue(throwError(() => ({ error: { message: 'ya facturado' } })));
+      spyOn(Swal, 'fire');
+      const anterior = { id: 1 };
+      const item: any = { id: 10, cuentaProveedor: { id: 2 }, margenPct: 40, _proveedorAnterior: anterior };
+
+      component.cambiarProveedor(item);
+
+      expect(item.cuentaProveedor).toBe(anterior);
+      expect(Swal.fire).toHaveBeenCalled();
+    });
+  });
+
+  describe('cambiarMargen', () => {
+    /** El reclamo original: al cambiar de proveedor no habia forma de pisar el margen a mano. */
+    it('saves a hand-edited margin for the item\'s current provider', () => {
+      const item: any = { id: 10, cuentaProveedor: { id: 2 }, margenPct: 33, _margenAnterior: 45 };
+
+      component.cambiarMargen(item);
+
+      expect(ventasService.actualizarProveedorItem).toHaveBeenCalledWith(10, 2, 33);
+      expect(item._margenAnterior).toBe(33);
+    });
+
+    it('does nothing when the margin was not actually touched', () => {
+      ventasService.actualizarProveedorItem.calls.reset();
+      const item: any = { id: 10, cuentaProveedor: { id: 2 }, margenPct: 45, _margenAnterior: 45 };
+
+      component.cambiarMargen(item);
+
+      expect(ventasService.actualizarProveedorItem).not.toHaveBeenCalled();
+    });
+
+    it('rejects an out-of-range value without calling the server', () => {
+      const item: any = { id: 10, cuentaProveedor: { id: 2 }, margenPct: 150, _margenAnterior: 45 };
+
+      component.cambiarMargen(item);
+
+      expect(ventasService.actualizarProveedorItem).not.toHaveBeenCalled();
+      expect(item.margenPct).toBe(45);
+    });
+
+    it('rolls back on screen when the server rejects the new margin', () => {
+      ventasService.actualizarProveedorItem.and.returnValue(throwError(() => ({ error: { message: 'ya facturado' } })));
+      spyOn(Swal, 'fire');
+      const item: any = { id: 10, cuentaProveedor: { id: 2 }, margenPct: 33, _margenAnterior: 45 };
+
+      component.cambiarMargen(item);
+
+      expect(item.margenPct).toBe(45);
+      expect(Swal.fire).toHaveBeenCalled();
     });
   });
 

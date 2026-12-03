@@ -192,8 +192,11 @@ export class VentasComponent implements OnInit {
       this.expandidas.delete(venta.id);
     } else {
       this.expandidas.add(venta.id);
-      // Para poder revertir en pantalla si el cambio de proveedor falla en el servidor.
-      (venta.items ?? []).forEach((i: any) => i._proveedorAnterior = i.cuentaProveedor);
+      // Para poder revertir en pantalla si el cambio de proveedor o de margen falla en el servidor.
+      (venta.items ?? []).forEach((i: any) => {
+        i._proveedorAnterior = i.cuentaProveedor;
+        i._margenAnterior = i.margenPct;
+      });
     }
     this.cdr.markForCheck();
   }
@@ -243,6 +246,7 @@ export class VentasComponent implements OnInit {
         const cuenta = this.cuentasProveedor.find(c => c.id === cuentaProveedorId);
         item.margenPct = cuenta ? cuenta.margen : null;
         item._proveedorAnterior = item.cuentaProveedor;
+        item._margenAnterior = item.margenPct;
         this.cdr.markForCheck();
       },
       (err: any) => {
@@ -252,6 +256,38 @@ export class VentasComponent implements OnInit {
         Swal.fire({
           title: 'Proveedor',
           text: err?.error?.message ?? 'Error al cambiar el proveedor',
+          icon: 'error'
+        });
+      });
+  }
+
+  /**
+   * Corrige a mano el margen de un item ya asignado a una cuenta de proveedor, sin tocar la
+   * cuenta: el mismo proveedor factura distinto segun el libro, y recien al cambiar la cuenta se
+   * vuelve al default. Se guarda al perder el foco, como el resto de los campos editables por
+   * fila, y se revierte en pantalla si el servidor lo rechaza.
+   */
+  cambiarMargen(item: any): void {
+    if (item.margenPct === item._margenAnterior) {
+      return;
+    }
+    if (item.margenPct == null || item.margenPct < 0 || item.margenPct > 100) {
+      item.margenPct = item._margenAnterior;
+      this.cdr.markForCheck();
+      return;
+    }
+    const cuentaProveedorId = item.cuentaProveedor ? item.cuentaProveedor.id : null;
+    this.vs.actualizarProveedorItem(item.id, cuentaProveedorId, item.margenPct).subscribe(
+      () => {
+        item._margenAnterior = item.margenPct;
+        this.cdr.markForCheck();
+      },
+      (err: any) => {
+        item.margenPct = item._margenAnterior;
+        this.cdr.markForCheck();
+        Swal.fire({
+          title: 'Margen',
+          text: err?.error?.message ?? 'Error al cambiar el margen',
           icon: 'error'
         });
       });

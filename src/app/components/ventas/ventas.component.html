@@ -135,6 +135,7 @@
                                         <th class="text-right">Precio</th>
                                         <th class="text-right">Subtotal</th>
                                         <th style="width: 190px;">Proveedor</th>
+                                        <th style="width: 100px;">Margen %</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -159,6 +160,12 @@
                                                        (ngModelChange)="cambiarProveedor(i)"
                                                        (click)="$event.stopPropagation()">
                                             </ng-select>
+                                        </td>
+                                        <td (click)="$event.stopPropagation()">
+                                            <input *ngIf="i.cuentaProveedor && !i.factura" type="number"
+                                                   class="form-control form-control-sm" min="0" max="100" step="0.1"
+                                                   [(ngModel)]="i.margenPct" (blur)="cambiarMargen(i)">
+                                            <span *ngIf="!i.cuentaProveedor || i.factura">—</span>
                                         </td>
                                     </tr>
                                 </tbody>

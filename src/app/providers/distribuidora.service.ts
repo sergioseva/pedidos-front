@@ -22,8 +22,10 @@ export class DistribuidoraService {
       this.URLDistribuidorasService = `${config.baseUrl}/distribuidoras`;
 }
 
-getDistribuidoras(): Observable<DistribuidoraModel[]> {
-  const url = `${ this.URLDistribuidorasService }`;
+/** excluirCompraEnFirme es para el desplegable de Cuenta de Proveedor: ahi no tiene sentido una
+ *  distribuidora de la que se compra en firme. Las demas pantallas lo dejan sin pasar. */
+getDistribuidoras(excluirCompraEnFirme: boolean = false): Observable<DistribuidoraModel[]> {
+  const url = `${ this.URLDistribuidorasService }${excluirCompraEnFirme ? '?excluirCompraEnFirme=true' : ''}`;
 
   return this.chttp.get(url)
         .pipe(

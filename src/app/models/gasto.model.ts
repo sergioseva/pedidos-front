@@ -5,6 +5,7 @@ export const CATEGORIA_IMPUESTOS = 'IMPUESTOS';
 export const CATEGORIA_SERVICIOS = 'SERVICIOS';
 export const CATEGORIA_INSUMOS = 'INSUMOS';
 export const CATEGORIA_FLETES = 'FLETES';
+export const CATEGORIA_MERCADERIA = 'MERCADERIA';
 export const CATEGORIA_OTROS = 'OTROS';
 
 export const CATEGORIAS_GASTO: { valor: string; etiqueta: string }[] = [
@@ -14,6 +15,7 @@ export const CATEGORIAS_GASTO: { valor: string; etiqueta: string }[] = [
   { valor: CATEGORIA_SERVICIOS, etiqueta: 'Servicios' },
   { valor: CATEGORIA_INSUMOS, etiqueta: 'Insumos' },
   { valor: CATEGORIA_FLETES, etiqueta: 'Fletes' },
+  { valor: CATEGORIA_MERCADERIA, etiqueta: 'Mercadería' },
   { valor: CATEGORIA_OTROS, etiqueta: 'Otros' }
 ];
 

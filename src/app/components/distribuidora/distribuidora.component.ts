@@ -47,7 +47,8 @@ export class DistribuidoraComponent implements OnInit {
   private buildForm() {
     this.forma = new FormGroup({
       'descripcion': new FormControl(this.distribuidora.descripcion, Validators.required),
-      'nroCuenta': new FormControl(this.distribuidora.nroCuenta)
+      'nroCuenta': new FormControl(this.distribuidora.nroCuenta),
+      'compraEnFirme': new FormControl(this.distribuidora.compraEnFirme ?? false)
     });
   }
 

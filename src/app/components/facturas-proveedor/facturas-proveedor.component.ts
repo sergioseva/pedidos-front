@@ -3,8 +3,12 @@ import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
 import { FacturaService } from '../../providers/factura.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
-import { FacturaModel } from '../../models/factura.model';
+import { DistribuidoraService } from '../../providers/distribuidora.service';
+import { FacturaModel, TIPOS_FACTURA, TIPO_FACTURA_CONSIGNACION, TIPO_FACTURA_COMPRA, etiquetaTipoFactura }
+  from '../../models/factura.model';
 import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuenta-proveedor.model';
+import { DistribuidoraModel } from '../../models/distribuidora.model';
+import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
 
 @Component({
   selector: 'app-facturas-proveedor',
@@ -14,29 +18,48 @@ import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuen
 export class FacturasProveedorComponent implements OnInit {
   facturas: FacturaModel[] = [];
   cuentas: (CuentaProveedorModel & { descripcion: string })[] = [];
+  distribuidoras: DistribuidoraModel[] = [];
+  tipos = TIPOS_FACTURA;
+  tipoConsignacion = TIPO_FACTURA_CONSIGNACION;
+  tipoCompra = TIPO_FACTURA_COMPRA;
+  mediosPago = MEDIOS_PAGO;
+
+  tipoFiltro: string = null;
   cuentaFiltro: CuentaProveedorModel = null;
+  distribuidoraFiltro: DistribuidoraModel = null;
   loading = false;
   error = false;
   errMessage: string;
 
   showNuevaFactura = false;
   guardando = false;
-  nueva = { cuentaProveedorId: null, numero: '', fecha: '', vencimiento: '', monto: null };
+  nueva = {
+    tipo: null, cuentaProveedorId: null, distribuidoraId: null,
+    numero: '', fecha: '', vencimiento: '', monto: null, notaCredito: false
+  };
 
   constructor(private facturaService: FacturaService,
               private cuentaProveedorService: CuentaProveedorService,
+              private distribuidoraService: DistribuidoraService,
               private datePipe: DatePipe) { }
 
   ngOnInit() {
     this.cuentaProveedorService.getCuentasProveedor().subscribe((cuentas: CuentaProveedorModel[]) => {
       this.cuentas = cuentas.map((c: any) => ({ ...c, descripcion: etiquetaCuentaProveedor(c) }));
     });
+    this.distribuidoraService.getDistribuidoras().subscribe((distribuidoras: DistribuidoraModel[]) => {
+      this.distribuidoras = distribuidoras;
+    });
     this.cargar();
   }
 
   cargar() {
     this.loading = true;
-    this.facturaService.buscar(this.cuentaFiltro ? this.cuentaFiltro.id : null).subscribe(
+    this.facturaService.buscar(
+      this.cuentaFiltro ? this.cuentaFiltro.id : null,
+      this.distribuidoraFiltro ? this.distribuidoraFiltro.id : null,
+      this.tipoFiltro
+    ).subscribe(
       (facturas) => {
         this.facturas = facturas;
         this.loading = false;
@@ -49,18 +72,57 @@ export class FacturasProveedorComponent implements OnInit {
       });
   }
 
+  /**
+   * Deuda de lo que esta filtrado en pantalla: lo pendiente de pagar, menos las notas de credito
+   * (que reducen la deuda apenas se cargan, nunca estan "pendientes" ni "pagadas"). Se calcula
+   * sobre lo que ya trajo el filtro actual, asi que siempre coincide con la grilla de abajo.
+   */
+  get deudaTotal(): number {
+    const pendiente = this.facturas
+      .filter(f => !f.notaCredito && !f.pagada)
+      .reduce((total, f) => total + (f.monto ?? 0), 0);
+    const notasDeCredito = this.facturas
+      .filter(f => f.notaCredito)
+      .reduce((total, f) => total + (f.monto ?? 0), 0);
+    return pendiente - notasDeCredito;
+  }
+
   toggleNuevaFactura() {
     this.showNuevaFactura = !this.showNuevaFactura;
     if (this.showNuevaFactura) {
       this.nueva = {
+        tipo: this.tipoFiltro,
         cuentaProveedorId: this.cuentaFiltro ? this.cuentaFiltro.id : null,
-        numero: '', fecha: this.datePipe.transform(new Date(), 'yyyy-MM-dd'), vencimiento: '', monto: null
+        distribuidoraId: this.distribuidoraFiltro ? this.distribuidoraFiltro.id : null,
+        numero: '', fecha: this.datePipe.transform(new Date(), 'yyyy-MM-dd'), vencimiento: '', monto: null,
+        notaCredito: false
       };
     }
   }
 
+  get esConsignacion(): boolean {
+    return this.nueva.tipo === this.tipoConsignacion;
+  }
+
+  get esCompra(): boolean {
+    return this.nueva.tipo === this.tipoCompra;
+  }
+
+  /** Al cambiar el tipo, la referencia del tipo anterior no corresponde mas. */
+  onTipoChange() {
+    this.nueva.cuentaProveedorId = null;
+    this.nueva.distribuidoraId = null;
+  }
+
+  get puedeGuardar(): boolean {
+    if (!this.nueva.tipo || !this.nueva.numero || !this.nueva.monto || this.nueva.monto <= 0) {
+      return false;
+    }
+    return this.esConsignacion ? !!this.nueva.cuentaProveedorId : !!this.nueva.distribuidoraId;
+  }
+
   guardarFactura() {
-    if (!this.nueva.cuentaProveedorId || !this.nueva.numero || !this.nueva.monto || this.nueva.monto <= 0 || this.guardando) {
+    if (!this.puedeGuardar || this.guardando) {
       return;
     }
     this.guardando = true;
@@ -80,20 +142,42 @@ export class FacturasProveedorComponent implements OnInit {
       });
   }
 
+  /**
+   * Pide la fecha y despues el medio de pago, en dos pasos: asi se descuenta de la Caja por ese
+   * medio en particular, igual que un retiro de socio. Si es de COMPRA, al confirmar se registra
+   * tambien el gasto de mercaderia (mismo paso, en el backend).
+   */
   marcarPagada(factura: FacturaModel) {
     Swal.fire({
       title: 'Marcar como pagada',
+      text: factura.tipo === this.tipoCompra
+        ? 'Se va a registrar un gasto de "Mercadería" por el mismo monto.' : undefined,
       input: 'date',
       inputValue: this.datePipe.transform(new Date(), 'yyyy-MM-dd'),
       showCancelButton: true,
-      confirmButtonText: 'Confirmar'
-    }).then(resp => {
-      if (resp.value) {
-        this.facturaService.marcarPagada(factura.id, resp.value).subscribe(
+      confirmButtonText: 'Siguiente'
+    }).then(respFecha => {
+      if (!respFecha.value) {
+        return;
+      }
+      const fechaPago = respFecha.value;
+      Swal.fire({
+        title: '¿Con qué medio se pagó?',
+        text: 'Se descuenta de la Caja por ese medio.',
+        input: 'select',
+        inputOptions: this.mediosPago.reduce((opciones, m) => ({ ...opciones, [m.valor]: m.etiqueta }), {}),
+        inputPlaceholder: 'Seleccione...',
+        showCancelButton: true,
+        confirmButtonText: 'Confirmar'
+      }).then(respMedio => {
+        if (!respMedio.value) {
+          return;
+        }
+        this.facturaService.marcarPagada(factura.id, fechaPago, respMedio.value).subscribe(
           () => this.cargar(),
           () => Swal.fire({ title: 'Factura', text: 'Error al registrar el pago', icon: 'error' })
         );
-      }
+      });
     });
   }
 
@@ -111,7 +195,7 @@ export class FacturasProveedorComponent implements OnInit {
           (err) => {
             Swal.fire({
               title: 'Factura',
-              // El backend la rechaza si ya tiene libros asignados: borrarla perderia la asignacion.
+              // El backend la rechaza si ya tiene libros asignados, o si ya esta pagada.
               text: (err.error && err.error.message) || 'Error al borrar la factura',
               icon: 'error'
             });
@@ -121,7 +205,24 @@ export class FacturasProveedorComponent implements OnInit {
     });
   }
 
+  etiquetaDeTipo(tipo: string): string {
+    return etiquetaTipoFactura(tipo);
+  }
+
+  etiquetaDeMedio(medioPago: string): string {
+    return etiquetaMedioPago(medioPago);
+  }
+
+  /** El destinatario de la factura: cuenta de proveedor si es de consignacion, distribuidora si es de compra. */
+  destinatario(factura: FacturaModel): string {
+    if (factura.cuentaProveedor) {
+      return factura.cuentaProveedor.distribuidora?.descripcion
+        + (factura.cuentaProveedor.titular ? ' (' + factura.cuentaProveedor.titular + ')' : '');
+    }
+    return factura.distribuidora?.descripcion ?? '';
+  }
+
   formatPrecio(value: number): string {
-    return '$ ' + Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(value || 0);
+    return '$ ' + Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value || 0);
   }
 }

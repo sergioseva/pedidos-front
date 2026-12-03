@@ -80,6 +80,7 @@
                 <th class="text-right">Consignacion</th>
                 <th class="text-right">Socios</th>
                 <th class="text-right">Cargado a mano</th>
+                <th class="text-right">Facturas pagadas</th>
                 <th class="text-right">Total</th>
             </tr>
         </thead>
@@ -90,12 +91,14 @@
                 <td class="text-right">{{ formatPrecio(r.consignacion) }}</td>
                 <td class="text-right">{{ formatPrecio(r.socios) }}</td>
                 <td class="text-right">{{ formatPrecio(r.manual) }}</td>
+                <td class="text-right" [style.color]="r.facturas < 0 ? '#B4463A' : null">{{ formatPrecio(r.facturas) }}</td>
                 <td class="text-right" style="font-weight: 600;">{{ formatPrecio(r.total) }}</td>
             </tr>
         </tbody>
         <tfoot>
             <tr style="font-weight: 700; border-top: 2px solid #E8DED3;">
                 <td>Total</td>
+                <td class="text-right"></td>
                 <td class="text-right"></td>
                 <td class="text-right"></td>
                 <td class="text-right"></td>

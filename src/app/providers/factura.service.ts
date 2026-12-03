@@ -16,8 +16,12 @@ export class FacturaService {
     this.URLFacturasService = `${config.baseUrl}/facturas`;
   }
 
-  buscar(cuentaProveedorId: number = null): Observable<FacturaModel[]> {
-    const url = `${this.URLFacturasService}${cuentaProveedorId ? '?cuentaProveedorId=' + cuentaProveedorId : ''}`;
+  buscar(cuentaProveedorId: number = null, distribuidoraId: number = null, tipo: string = null): Observable<FacturaModel[]> {
+    const params: string[] = [];
+    if (tipo) { params.push('tipo=' + tipo); }
+    if (cuentaProveedorId) { params.push('cuentaProveedorId=' + cuentaProveedorId); }
+    if (distribuidoraId) { params.push('distribuidoraId=' + distribuidoraId); }
+    const url = `${this.URLFacturasService}${params.length ? '?' + params.join('&') : ''}`;
     return this.chttp.get(url).pipe(map((facturas: FacturaModel[]) => facturas));
   }
 
@@ -25,12 +29,14 @@ export class FacturaService {
     return this.chttp.get(`${this.URLFacturasService}/${id}`);
   }
 
-  crearFactura(factura: { cuentaProveedorId: number; numero: string; fecha: string; vencimiento: string; monto: number }) {
+  crearFactura(factura: { tipo: string; cuentaProveedorId?: number; distribuidoraId?: number;
+      numero: string; fecha: string; vencimiento: string; monto: number; notaCredito?: boolean }) {
     return this.chttp.post(this.URLFacturasService, factura);
   }
 
-  marcarPagada(id: number, fechaPago: string) {
-    return this.chttp.post(`${this.URLFacturasService}/${id}/pagar?fechaPago=${fechaPago}`, {});
+  /** Por que medio se pago: resta de la Caja por ese medio, igual que un retiro de socio. */
+  marcarPagada(id: number, fechaPago: string, medioPago: string) {
+    return this.chttp.post(`${this.URLFacturasService}/${id}/pagar?fechaPago=${fechaPago}&medioPago=${medioPago}`, {});
   }
 
   /** Solo el backend puede borrarla sin problema si todavia no tiene libros asignados. */

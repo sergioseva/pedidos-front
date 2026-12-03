@@ -53,8 +53,8 @@ export class VentasService {
    * Corrige la cuenta de proveedor de un item ya vendido. Null vuelve el item a stock propio.
    * No es un update de la venta (no existe): es la unica excepcion, acotada a esta metadata.
    */
-  actualizarProveedorItem(ventaItemId: number, cuentaProveedorId: number | null) {
-    return this.chttp.put(`${this.config.baseUrl}/ventaitems/${ventaItemId}/proveedor`, { cuentaProveedorId });
+  actualizarProveedorItem(ventaItemId: number, cuentaProveedorId: number | null, margenPct: number | null = null) {
+    return this.chttp.put(`${this.config.baseUrl}/ventaitems/${ventaItemId}/proveedor`, { cuentaProveedorId, margenPct });
   }
 
   /** Downloads the filtered ventas as an .xlsx blob (same filter the screen is showing). */

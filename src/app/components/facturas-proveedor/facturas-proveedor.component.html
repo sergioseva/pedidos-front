@@ -1,21 +1,47 @@
 <div class="section-title" style="margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-    <span><i class="fa fa-file-text-o"></i> Facturas de Proveedor</span>
+    <span><i class="fa fa-file-text-o"></i> Facturas</span>
     <button class="btn btn-action btn-sm" (click)="toggleNuevaFactura()">
         <i class="fa fa-plus" style="margin-right: 0.25rem;"></i> Nueva Factura
     </button>
 </div>
 
+<div class="card" style="margin-bottom: 1rem; padding: 1.25rem 1.5rem; background: var(--bg-soft, #FAF7F2);">
+    <div class="text-hint" style="font-size: 0.95rem;">Deuda total (de lo filtrado abajo)</div>
+    <div style="font-size: 2.25rem; font-weight: 700; line-height: 1.2;"
+         [style.color]="deudaTotal < 0 ? '#3C7A5B' : 'inherit'">
+        {{ formatPrecio(deudaTotal) }}
+    </div>
+    <div class="small" style="color: #8C7A6A;" *ngIf="deudaTotal < 0">
+        Las notas de crédito superan lo pendiente de pagar.
+    </div>
+</div>
+
 <div class="alert alert-info" style="margin-bottom: 1rem;">
     <i class="fa fa-info-circle" style="margin-right: 0.375rem;"></i>
-    La factura que manda la distribuidora por los libros que ya se vendieron. Se carga aca, con fecha de vencimiento,
-    y despues se le asignan los libros vendidos desde "Pendientes de Facturar".
+    Dos tipos de factura. <b>Consignación</b>: la distribuidora vende primero y factura despues; se carga aca y
+    despues se le asignan los libros vendidos desde "Pendientes de Facturar". <b>Compra en firme</b>: mercaderia
+    comprada para stock propio; no tiene libros para asignarle, y al pagarla se registra solo el gasto de
+    "Mercadería" por ese monto. Una <b>nota de crédito</b> (de cualquiera de los dos tipos) resta de la deuda
+    apenas se carga: no se paga ni tiene libros para asignar.
 </div>
 
 <div *ngIf="showNuevaFactura" style="border: 1.5px solid var(--primary); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; background: #FEF3C7;">
     <div class="row">
-        <div class="col-md-4 form-group">
+        <div class="col-md-3 form-group">
+            <label>Tipo <span class="text-error">*</span></label>
+            <select class="form-control" [(ngModel)]="nueva.tipo" (ngModelChange)="onTipoChange()">
+                <option [ngValue]="null" disabled>Seleccione...</option>
+                <option *ngFor="let t of tipos" [ngValue]="t.valor">{{ t.etiqueta }}</option>
+            </select>
+        </div>
+        <div class="col-md-3 form-group" *ngIf="esConsignacion">
             <label>Cuenta de Proveedor <span class="text-error">*</span></label>
             <ng-select [items]="cuentas" bindLabel="descripcion" [(ngModel)]="nueva.cuentaProveedorId" bindValue="id">
+            </ng-select>
+        </div>
+        <div class="col-md-3 form-group" *ngIf="esCompra">
+            <label>Distribuidora <span class="text-error">*</span></label>
+            <ng-select [items]="distribuidoras" bindLabel="descripcion" [(ngModel)]="nueva.distribuidoraId" bindValue="id">
             </ng-select>
         </div>
         <div class="col-md-2 form-group">
@@ -35,21 +61,41 @@
             <input type="number" class="form-control" min="0" step="0.01" [(ngModel)]="nueva.monto">
         </div>
     </div>
+    <div class="form-group">
+        <div class="custom-control custom-checkbox">
+            <input type="checkbox" class="custom-control-input" id="notaCredito" [(ngModel)]="nueva.notaCredito">
+            <label class="custom-control-label" for="notaCredito">Es una nota de crédito</label>
+        </div>
+        <div class="small" style="color: #8C7A6A; margin-top: 0.25rem;">
+            Resta de la deuda en vez de sumarla. No se paga ni se le asignan libros.
+        </div>
+    </div>
     <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
         <button class="btn btn-action-secondary btn-sm" (click)="toggleNuevaFactura()">Cancelar</button>
-        <button class="btn btn-action btn-sm"
-                [disabled]="!nueva.cuentaProveedorId || !nueva.numero || !nueva.monto || guardando"
-                (click)="guardarFactura()">
+        <button class="btn btn-action btn-sm" [disabled]="!puedeGuardar || guardando" (click)="guardarFactura()">
             <i class="fa fa-save" style="margin-right: 0.25rem;"></i> Guardar
         </button>
     </div>
 </div>
 
-<div class="search-row" style="margin-bottom: 1rem;">
+<div class="search-row" style="margin-bottom: 1rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+    <div style="max-width: 220px;">
+        <label class="text-hint">Tipo</label>
+        <select class="form-control" [(ngModel)]="tipoFiltro" (ngModelChange)="cargar()">
+            <option [ngValue]="null">Todas</option>
+            <option *ngFor="let t of tipos" [ngValue]="t.valor">{{ t.etiqueta }}</option>
+        </select>
+    </div>
     <div style="max-width: 320px;">
-        <label class="text-hint">Filtrar por cuenta de proveedor</label>
+        <label class="text-hint">Cuenta de proveedor</label>
         <ng-select [items]="cuentas" bindLabel="descripcion" placeholder="Todas las cuentas"
                    [(ngModel)]="cuentaFiltro" (ngModelChange)="cargar()">
+        </ng-select>
+    </div>
+    <div style="max-width: 320px;">
+        <label class="text-hint">Distribuidora</label>
+        <ng-select [items]="distribuidoras" bindLabel="descripcion" placeholder="Todas las distribuidoras"
+                   [(ngModel)]="distribuidoraFiltro" (ngModelChange)="cargar()">
         </ng-select>
     </div>
 </div>
@@ -57,33 +103,40 @@
 <table class="table">
     <thead>
         <tr>
-            <th scope="col">Cuenta</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Proveedor / Distribuidora</th>
             <th scope="col">Numero</th>
             <th scope="col">Fecha</th>
             <th scope="col">Vencimiento</th>
             <th scope="col" class="text-right">Monto</th>
             <th scope="col">Estado</th>
+            <th scope="col">Medio de pago</th>
             <th scope="col"></th>
         </tr>
     </thead>
     <tbody>
         <tr *ngFor="let factura of facturas">
-            <td>{{ factura.cuentaProveedor ? (factura.cuentaProveedor.distribuidora?.descripcion + (factura.cuentaProveedor.titular ? ' (' + factura.cuentaProveedor.titular + ')' : '')) : '' }}</td>
+            <td>{{ etiquetaDeTipo(factura.tipo) }}</td>
+            <td>{{ destinatario(factura) }}</td>
             <td>{{ factura.numero }}</td>
             <td>{{ factura.fecha | date:'dd/MM/yyyy':'-0300':'es-AR' }}</td>
             <td>{{ factura.vencimiento | date:'dd/MM/yyyy':'-0300':'es-AR' }}</td>
-            <td class="text-right">{{ formatPrecio(factura.monto) }}</td>
+            <td class="text-right" [style.color]="factura.notaCredito ? '#3C7A5B' : null">
+                {{ factura.notaCredito ? '− ' : '' }}{{ formatPrecio(factura.monto) }}
+            </td>
             <td>
-                <span class="badge" [ngClass]="factura.pagada ? 'badge-success' : 'badge-warning'">
+                <span *ngIf="factura.notaCredito" class="badge badge-info">Nota de crédito</span>
+                <span *ngIf="!factura.notaCredito" class="badge" [ngClass]="factura.pagada ? 'badge-success' : 'badge-warning'">
                     {{ factura.pagada ? 'Pagada' : 'Pendiente' }}
                 </span>
             </td>
+            <td>{{ factura.pagada ? etiquetaDeMedio(factura.medioPago) : '' }}</td>
             <td>
                 <div class="table-actions">
-                    <button *ngIf="!factura.pagada" class="btn btn-icon" title="Marcar como pagada" (click)="marcarPagada(factura)">
+                    <button *ngIf="!factura.pagada && !factura.notaCredito" class="btn btn-icon" title="Marcar como pagada" (click)="marcarPagada(factura)">
                         <i class="fa fa-check"></i>
                     </button>
-                    <button class="btn btn-icon btn-icon-danger" title="Borrar" (click)="borrarFactura(factura)">
+                    <button *ngIf="!factura.pagada" class="btn btn-icon btn-icon-danger" title="Borrar" (click)="borrarFactura(factura)">
                         <i class="fa fa-trash"></i>
                     </button>
                 </div>
