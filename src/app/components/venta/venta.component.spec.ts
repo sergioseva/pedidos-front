@@ -36,6 +36,7 @@ describe('VentaComponent', () => {
   beforeEach(waitForAsync(() => {
     ventasService = {
       buscarPorIsbn: jasmine.createSpy('buscarPorIsbn').and.returnValue(of(LIBRO)),
+      buscarPorTitulo: jasmine.createSpy('buscarPorTitulo').and.returnValue(of({ content: [LIBRO] })),
       crearVenta: jasmine.createSpy('crearVenta').and.returnValue(of({ id: 1, total: 100 }))
     };
     clientesService = {
@@ -305,5 +306,89 @@ describe('VentaComponent', () => {
       flush();
       expect(focusSpy).toHaveBeenCalled();
     }));
+  });
+
+  describe('buscar por titulo', () => {
+    /** El reclamo original: no habia forma de encontrar un libro sin el codigo de barras. */
+    it('toggles the panel and resets any previous search', fakeAsync(() => {
+      component.resultadosTitulo = [LIBRO];
+      component.tituloScan = 'algo viejo';
+
+      component.toggleBusquedaTitulo();
+      flush();
+
+      expect(component.showBusquedaTitulo).toBeTrue();
+      expect(component.tituloScan).toBe('');
+      expect(component.resultadosTitulo).toEqual([]);
+    }));
+
+    it('closes and refocuses the scan field on toggle off', fakeAsync(() => {
+      component.showBusquedaTitulo = true;
+      const focusSpy = spyOn(component.isbnInput.nativeElement, 'focus');
+
+      component.toggleBusquedaTitulo();
+      flush();
+
+      expect(component.showBusquedaTitulo).toBeFalse();
+      expect(focusSpy).toHaveBeenCalled();
+    }));
+
+    it('does nothing with a blank term', () => {
+      component.tituloScan = '   ';
+      component.buscarPorTitulo();
+      expect(ventasService.buscarPorTitulo).not.toHaveBeenCalled();
+    });
+
+    it('lists the results of the search', () => {
+      component.tituloScan = 'pan y manteca';
+      component.buscarPorTitulo();
+
+      expect(ventasService.buscarPorTitulo).toHaveBeenCalledWith('pan y manteca');
+      expect(component.resultadosTitulo).toEqual([LIBRO]);
+      expect(component.busquedaTituloRealizada).toBeTrue();
+    });
+
+    it('reports no results found without leaving the spinner up', () => {
+      ventasService.buscarPorTitulo.and.returnValue(of({ content: [] }));
+      component.tituloScan = 'inexistente';
+      component.buscarPorTitulo();
+
+      expect(component.resultadosTitulo).toEqual([]);
+      expect(component.busquedaTituloRealizada).toBeTrue();
+      expect(component.buscandoTitulo).toBeFalse();
+    });
+
+    it('clears the results and flag on a server error', () => {
+      ventasService.buscarPorTitulo.and.returnValue(throwError(() => ({ status: 500 })));
+      component.tituloScan = 'pan y manteca';
+      component.buscarPorTitulo();
+
+      expect(component.resultadosTitulo).toEqual([]);
+      expect(component.buscandoTitulo).toBeFalse();
+    });
+
+    describe('elegirResultadoTitulo', () => {
+      it('adds a new line and closes the panel', () => {
+        component.showBusquedaTitulo = true;
+        component.resultadosTitulo = [LIBRO];
+
+        component.elegirResultadoTitulo(LIBRO);
+
+        expect(component.venta.items.length).toBe(1);
+        expect(component.venta.items[0].isbn).toBe(LIBRO.isbn);
+        expect(component.showBusquedaTitulo).toBeFalse();
+        expect(component.resultadosTitulo).toEqual([]);
+      });
+
+      it('bumps the quantity instead of duplicating when the book is already on the ticket', () => {
+        component.isbnScan = LIBRO.isbn;
+        component.onScan();
+
+        component.elegirResultadoTitulo(LIBRO);
+
+        expect(component.venta.items.length).toBe(1);
+        expect(component.venta.items[0].cantidad).toBe(2);
+      });
+    });
   });
 });

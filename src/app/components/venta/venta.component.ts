@@ -25,6 +25,7 @@ import { MEDIOS_PAGO } from '../../models/medio-pago.model';
 export class VentaComponent implements OnInit, AfterViewInit {
 
   @ViewChild('isbnInput') isbnInput: ElementRef<HTMLInputElement>;
+  @ViewChild('tituloInput') tituloInput: ElementRef<HTMLInputElement>;
   @ViewChild('manualTemplate') manualTemplate: TemplateRef<any>;
 
   venta = new VentaModel();
@@ -58,6 +59,13 @@ export class VentaComponent implements OnInit, AfterViewInit {
   manualAutor = '';
   manualPrecio: number = null;
   manualCantidad = 1;
+
+  // Buscar por titulo: para cuando no hay codigo de barras a mano pero el libro esta en el catalogo.
+  showBusquedaTitulo = false;
+  tituloScan = '';
+  buscandoTitulo = false;
+  resultadosTitulo: any[] = [];
+  busquedaTituloRealizada = false;
 
   constructor(private vs: VentasService,
               private cs: ClientesServiceService,
@@ -135,15 +143,7 @@ export class VentaComponent implements OnInit, AfterViewInit {
     this.error = false;
     this.vs.buscarPorIsbn(isbn).subscribe(
       (libro: any) => {
-        const item = new VentaItemModel();
-        item.isbn = libro.isbn ? this.normalizarIsbn(libro.isbn) : isbn;
-        item.libro = libro.descripcion;
-        item.autor = libro.autor;
-        item.editorial = libro.editorial;
-        item.precio = libro.precio ?? 0;
-        item.cantidad = 1;
-        this.venta.addItem(item);
-        this.destacar(item.isbn);
+        this.agregarDesdeCatalogo(libro, isbn);
         this.buscando = false;
         this.resetScan();
       },
@@ -157,6 +157,84 @@ export class VentaComponent implements OnInit, AfterViewInit {
         }
         this.resetScan();
       });
+  }
+
+  /**
+   * Agrega un libro del catalogo al ticket, venga de un scan o de la busqueda por titulo: mismo
+   * chequeo de duplicado que un scan repetido (bump de cantidad, no una linea nueva), para que
+   * elegir un libro que ya esta en el ticket se comporte igual sea como sea que se lo encontro.
+   * isbnFallback es el ISBN tipeado en el scan cuando el catalogo no trae uno (caso raro, pero
+   * onScan ya lo manejaba).
+   */
+  private agregarDesdeCatalogo(libro: any, isbnFallback: string = null): void {
+    const isbn = libro.isbn ? this.normalizarIsbn(libro.isbn) : isbnFallback;
+    const existente = isbn ? this.venta.buscarPorIsbn(isbn) : null;
+    if (existente) {
+      existente.cantidad++;
+      this.venta.calcularTotal();
+      this.destacar(isbn);
+      return;
+    }
+    const item = new VentaItemModel();
+    item.isbn = isbn;
+    item.libro = libro.descripcion;
+    item.autor = libro.autor;
+    item.editorial = libro.editorial;
+    item.precio = libro.precio ?? 0;
+    item.cantidad = 1;
+    this.venta.addItem(item);
+    this.destacar(item.isbn);
+  }
+
+  /** Abre o cierra el panel de busqueda por titulo; la escaneadora sigue andando cuando se cierra. */
+  toggleBusquedaTitulo(): void {
+    this.showBusquedaTitulo = !this.showBusquedaTitulo;
+    this.tituloScan = '';
+    this.resultadosTitulo = [];
+    this.busquedaTituloRealizada = false;
+    if (this.showBusquedaTitulo) {
+      setTimeout(() => {
+        if (this.tituloInput) {
+          this.tituloInput.nativeElement.focus();
+        }
+      }, 0);
+    } else {
+      this.resetScan();
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** Para cuando no hay codigo de barras a mano pero el libro esta en el catalogo. */
+  buscarPorTitulo(): void {
+    const termino = this.tituloScan.trim();
+    if (!termino || this.buscandoTitulo) {
+      return;
+    }
+    this.buscandoTitulo = true;
+    this.busquedaTituloRealizada = false;
+    this.vs.buscarPorTitulo(termino).subscribe(
+      (pagina: any) => {
+        this.resultadosTitulo = pagina?.content ?? [];
+        this.buscandoTitulo = false;
+        this.busquedaTituloRealizada = true;
+        this.cdr.markForCheck();
+      },
+      () => {
+        this.buscandoTitulo = false;
+        this.busquedaTituloRealizada = true;
+        this.resultadosTitulo = [];
+        this.cdr.markForCheck();
+      });
+  }
+
+  /** Elegir un resultado lo agrega al ticket y cierra el panel, como si se hubiera escaneado. */
+  elegirResultadoTitulo(libro: any): void {
+    this.agregarDesdeCatalogo(libro);
+    this.showBusquedaTitulo = false;
+    this.tituloScan = '';
+    this.resultadosTitulo = [];
+    this.busquedaTituloRealizada = false;
+    this.resetScan();
   }
 
   /** The catalog is replaced on every import, so a book on the shelf may legitimately be missing. */

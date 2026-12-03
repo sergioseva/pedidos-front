@@ -22,6 +22,11 @@ export class VentasService {
     return this.chttp.get(`${this.URLCatalogosService}/isbn/${encodeURIComponent(isbn)}`);
   }
 
+  /** Para cuando no hay codigo de barras a mano: unos pocos resultados alcanzan, no un listado paginado completo. */
+  buscarPorTitulo(termino: string) {
+    return this.chttp.get(`${this.URLCatalogosService}/search/findByAny?parametro=${encodeURIComponent(termino)}&page=0&size=8`);
+  }
+
   crearVenta(venta: VentaModel) {
     return this.chttp.post(this.URLVentasService, venta);
   }
