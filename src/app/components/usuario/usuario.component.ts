@@ -18,10 +18,14 @@ export class UsuarioComponent implements OnInit {
   isNew = true;
   originalUsername = '';
   originalEmail = '';
-  roles = [
-    { codigo: 'ROLE_USER', role: 'Usuario' },
-    { codigo: 'ROLE_ADMIN', role: 'Admin' }
+  rolesDisponibles = [
+    { codigo: 'ROLE_USER', etiqueta: 'Usuario' },
+    { codigo: 'ROLE_ADMIN', etiqueta: 'Admin' },
+    { codigo: 'ROLE_CONTABLE', etiqueta: 'Contable' }
   ];
+  /** No es parte de 'forma': un grupo de checkboxes no se expresa bien como un solo FormControl. */
+  rolesSeleccionados: string[] = [];
+  rolesTocado = false;
 
   constructor(private router: Router,
               private route: ActivatedRoute,
@@ -51,11 +55,11 @@ export class UsuarioComponent implements OnInit {
               this.headerText = usuario.name;
               this.originalUsername = usuario.username;
               this.originalEmail = usuario.email;
+              this.rolesSeleccionados = usuario.roles ?? [];
               this.forma.patchValue({
                 name: usuario.name,
                 username: usuario.username,
-                email: usuario.email,
-                role: usuario.role
+                email: usuario.email
               });
             });
         }
@@ -75,13 +79,22 @@ export class UsuarioComponent implements OnInit {
       'username': new FormControl('', Validators.required, this.existeUsuario.bind(this)),
       'password': new FormControl('', Validators.required),
       'password2': new FormControl(),
-      'role': new FormControl('', Validators.required),
     });
 
     this.forma.controls['password2'].setValidators([
       Validators.required,
       this.noIgual.bind(this.forma)
     ]);
+  }
+
+  toggleRol(codigo: string): void {
+    this.rolesTocado = true;
+    const index = this.rolesSeleccionados.indexOf(codigo);
+    if (index === -1) {
+      this.rolesSeleccionados.push(codigo);
+    } else {
+      this.rolesSeleccionados.splice(index, 1);
+    }
   }
 
   noIgual(control: FormControl): { [s: string]: boolean } {
@@ -122,7 +135,8 @@ export class UsuarioComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.forma.invalid) { return; }
+    this.rolesTocado = true;
+    if (this.forma.invalid || this.rolesSeleccionados.length === 0) { return; }
 
     Swal.fire({
       allowOutsideClick: false,
@@ -132,7 +146,7 @@ export class UsuarioComponent implements OnInit {
     Swal.showLoading();
 
     if (this.isNew) {
-      const usuario = new UsuarioModel(this.forma.value);
+      const usuario = new UsuarioModel({ ...this.forma.value, roles: this.rolesSeleccionados });
       this.usuariosService.registrarUser(usuario).subscribe(
         resp => {
           Swal.close();
@@ -156,7 +170,7 @@ export class UsuarioComponent implements OnInit {
         name: this.forma.value.name,
         username: this.forma.value.username,
         email: this.forma.value.email,
-        role: this.forma.value.role
+        roles: this.rolesSeleccionados
       };
       if (this.forma.value.password) {
         data.password = this.forma.value.password;

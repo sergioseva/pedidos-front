@@ -7,5 +7,5 @@ export class UsuarioModel {
     password: string;
     username: string;
     name: string;
-    role: string;
+    roles: string[];
 }

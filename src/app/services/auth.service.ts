@@ -15,6 +15,8 @@ export class AuthService {
   private url = '/api';
   private loggedIn = new BehaviorSubject<boolean>(false); // {1}
   private adminSubject = new BehaviorSubject<boolean>(false);
+  /** Admin o contable: ve y usa el menu de Contabilidad sin ser necesariamente admin. */
+  private contabilidadSubject = new BehaviorSubject<boolean>(false);
   private userNameSubject = new BehaviorSubject<string>('');
 
   get isLoggedIn() {
@@ -23,6 +25,10 @@ export class AuthService {
 
   get isAdmin$() {
     return this.adminSubject.asObservable();
+  }
+
+  get tieneAccesoContabilidad$() {
+    return this.contabilidadSubject.asObservable();
   }
 
   get userName$() {
@@ -46,10 +52,7 @@ export class AuthService {
     if (savedName) {
       this.userNameSubject.next(savedName);
     }
-    const savedRole = localStorage.getItem('userRole');
-    if (savedRole === 'ROLE_ADMIN') {
-      this.adminSubject.next(true);
-    }
+    this.aplicarRoles(this.leerRolesGuardados());
     if (this.estaAutenticado()) {
       this.extractUserFromToken();
     }
@@ -58,10 +61,11 @@ export class AuthService {
 
   logout() {
     localStorage.removeItem('token');
-    localStorage.removeItem('userRole');
+    localStorage.removeItem('userRoles');
     localStorage.removeItem('userName');
     this.loggedIn.next(false);
     this.adminSubject.next(false);
+    this.contabilidadSubject.next(false);
     this.userNameSubject.next('');
   }
 
@@ -169,17 +173,37 @@ export class AuthService {
       localStorage.setItem('userName', name);
       this.userNameSubject.next(name);
 
-      const roles: string[] = decoded.roles || [];
-      const isAdmin = roles.includes('ROLE_ADMIN');
-      localStorage.setItem('userRole', isAdmin ? 'ROLE_ADMIN' : 'ROLE_USER');
-      this.adminSubject.next(isAdmin);
+      this.aplicarRoles(decoded.roles || []);
     } catch (e) {
       console.error('Error decoding token', e);
     }
   }
 
+  private leerRolesGuardados(): string[] {
+    try {
+      return JSON.parse(localStorage.getItem('userRoles')) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  private aplicarRoles(roles: string[]) {
+    localStorage.setItem('userRoles', JSON.stringify(roles));
+    this.adminSubject.next(roles.includes('ROLE_ADMIN'));
+    this.contabilidadSubject.next(roles.includes('ROLE_ADMIN') || roles.includes('ROLE_CONTABLE'));
+  }
+
   isAdmin(): boolean {
-    return localStorage.getItem('userRole') === 'ROLE_ADMIN';
+    return this.leerRolesGuardados().includes('ROLE_ADMIN');
+  }
+
+  isContable(): boolean {
+    return this.leerRolesGuardados().includes('ROLE_CONTABLE');
+  }
+
+  /** Para rutas y menus que un admin o un contable pueden ver, sin ser lo mismo que "es admin". */
+  tieneAccesoContabilidad(): boolean {
+    return this.isAdmin() || this.isContable();
   }
 
 }

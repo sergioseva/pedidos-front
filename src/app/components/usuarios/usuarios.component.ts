@@ -65,6 +65,14 @@ export class UsuariosComponent implements OnInit {
   }
 
   getRolLabel(role: string): string {
-    return role === 'ROLE_ADMIN' ? 'Admin' : 'Usuario';
+    if (role === 'ROLE_ADMIN') { return 'Admin'; }
+    if (role === 'ROLE_CONTABLE') { return 'Contable'; }
+    return 'Usuario';
+  }
+
+  getRolBadgeClass(role: string): string {
+    if (role === 'ROLE_ADMIN') { return 'badge-admin'; }
+    if (role === 'ROLE_CONTABLE') { return 'badge-contable'; }
+    return 'badge-user';
   }
 }

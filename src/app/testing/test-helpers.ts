@@ -20,11 +20,14 @@ export function mockConfigService() {
 export function mockAuthService(overrides: any = {}) {
   const loggedIn = new BehaviorSubject<boolean>(false);
   const adminSubject = new BehaviorSubject<boolean>(false);
+  const contabilidadSubject = new BehaviorSubject<boolean>(false);
   const userNameSubject = new BehaviorSubject<string>('');
 
   return {
     estaAutenticado: jasmine.createSpy('estaAutenticado').and.returnValue(true),
     isAdmin: jasmine.createSpy('isAdmin').and.returnValue(false),
+    isContable: jasmine.createSpy('isContable').and.returnValue(false),
+    tieneAccesoContabilidad: jasmine.createSpy('tieneAccesoContabilidad').and.returnValue(false),
     leerToken: jasmine.createSpy('leerToken').and.returnValue('test-token'),
     login: jasmine.createSpy('login').and.returnValue(of({ accessToken: 'token123' })),
     logout: jasmine.createSpy('logout'),
@@ -32,9 +35,11 @@ export function mockAuthService(overrides: any = {}) {
     nuevoUsuario: jasmine.createSpy('nuevoUsuario').and.returnValue(of({})),
     isLoggedIn: loggedIn.asObservable(),
     isAdmin$: adminSubject.asObservable(),
+    tieneAccesoContabilidad$: contabilidadSubject.asObservable(),
     userName$: userNameSubject.asObservable(),
     loggedIn,
     adminSubject,
+    contabilidadSubject,
     userNameSubject,
     ...overrides
   };

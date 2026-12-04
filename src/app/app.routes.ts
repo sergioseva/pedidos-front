@@ -25,6 +25,7 @@ import { ConfiguracionComponent } from './components/configuracion/configuracion
 import { UsuariosComponent } from './components/usuarios/usuarios.component';
 import { UsuarioComponent } from './components/usuario/usuario.component';
 import { AdminGuard } from './guards/admin.guard';
+import { ContabilidadGuard } from './guards/contabilidad.guard';
 import { VentaComponent } from './components/venta/venta.component';
 import { VentasComponent } from './components/ventas/ventas.component';
 import { ConsultaPedidosDistribuidoraComponent } from './components/consulta-pedidos-distribuidora/consulta-pedidos-distribuidora.component';
@@ -65,22 +66,27 @@ export const ROUTES: Routes = [
     { path: 'remito-consignacion', component: RemitoComponent, canActivate: [AuthGuard], data: { tipo: TIPO_CONSIGNACION } },
     { path: 'remitos-consignacion', component: RemitosComponent, canActivate: [AuthGuard], data: { tipo: TIPO_CONSIGNACION } },
     { path: 'consignaciones-actuales', component: EstadoCuentaConsignacionComponent, canActivate: [AuthGuard] },
-    { path: 'caja', component: CajaComponent, canActivate: [AdminGuard] },
+    // Menu de Contabilidad: un admin o un contable, via ContabilidadGuard (no AdminGuard).
+    { path: 'caja', component: CajaComponent, canActivate: [ContabilidadGuard] },
     // Gastos reales del negocio: mismo nivel de sensibilidad que los reportes de ventas.
-    { path: 'gastos', component: GastosComponent, canActivate: [AdminGuard] },
-    { path: 'gasto/:id', component: GastoComponent, canActivate: [AdminGuard] },
-    { path: 'socios', component: SociosComponent, canActivate: [AdminGuard] },
-    { path: 'movimiento-socio', component: MovimientoSocioComponent, canActivate: [AdminGuard] },
-    { path: 'resultado-mensual', component: ResultadoMensualComponent, canActivate: [AdminGuard] },
-    { path: 'cierre-caja', component: CierreCajaComponent, canActivate: [AdminGuard] },
+    { path: 'gastos', component: GastosComponent, canActivate: [ContabilidadGuard] },
+    { path: 'gasto/:id', component: GastoComponent, canActivate: [ContabilidadGuard] },
+    { path: 'socios', component: SociosComponent, canActivate: [ContabilidadGuard] },
+    { path: 'movimiento-socio', component: MovimientoSocioComponent, canActivate: [ContabilidadGuard] },
+    { path: 'resultado-mensual', component: ResultadoMensualComponent, canActivate: [ContabilidadGuard] },
+    { path: 'cierre-caja', component: CierreCajaComponent, canActivate: [ContabilidadGuard] },
+    // Facturas y Pendientes de Facturar quedan afuera de ContabilidadGuard a proposito: cargar una
+    // factura y asignarle lo pendiente es parte del trabajo normal de cualquier usuario, no solo
+    // de un admin o un contable.
+    { path: 'facturas-proveedor', component: FacturasProveedorComponent, canActivate: [AuthGuard] },
+    { path: 'facturas-pendientes', component: FacturasPendientesComponent, canActivate: [AuthGuard] },
+    // Menu de Configuracion: admin solo, ContabilidadGuard no alcanza para estas.
     { path: 'distribuidoras', component: DistribuidorasComponent, canActivate: [AdminGuard] },
     { path: 'distribuidora/:id', component: DistribuidoraComponent, canActivate: [AdminGuard] },
     { path: 'comercios', component: ComerciosComponent, canActivate: [AdminGuard] },
     { path: 'comercio/:id', component: ComercioComponent, canActivate: [AdminGuard] },
     { path: 'cuentas-proveedor', component: CuentasProveedorComponent, canActivate: [AdminGuard] },
     { path: 'cuenta-proveedor/:id', component: CuentaProveedorComponent, canActivate: [AdminGuard] },
-    { path: 'facturas-proveedor', component: FacturasProveedorComponent, canActivate: [AdminGuard] },
-    { path: 'facturas-pendientes', component: FacturasPendientesComponent, canActivate: [AdminGuard] },
     { path: 'configuracion-remito', component: ConfiguracionRemitoComponent, canActivate: [AuthGuard] },
     { path: 'configuracion', component: ConfiguracionComponent, canActivate: [AdminGuard] },
     { path: 'usuarios', component: UsuariosComponent, canActivate: [AdminGuard] },

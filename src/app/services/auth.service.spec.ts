@@ -126,61 +126,101 @@ describe('AuthService', () => {
   describe('logout', () => {
     it('should clear localStorage keys and reset subjects', () => {
       localStorage.setItem('token', 'some-token');
-      localStorage.setItem('userRole', 'ROLE_ADMIN');
+      localStorage.setItem('userRoles', JSON.stringify(['ROLE_ADMIN']));
       localStorage.setItem('userName', 'Test');
 
       let loggedInValue: boolean;
       let adminValue: boolean;
+      let contabilidadValue: boolean;
       let nameValue: string;
       service.isLoggedIn.subscribe(v => loggedInValue = v);
       service.isAdmin$.subscribe(v => adminValue = v);
+      service.tieneAccesoContabilidad$.subscribe(v => contabilidadValue = v);
       service.userName$.subscribe(v => nameValue = v);
 
       service.logout();
 
       expect(localStorage.getItem('token')).toBeNull();
-      expect(localStorage.getItem('userRole')).toBeNull();
+      expect(localStorage.getItem('userRoles')).toBeNull();
       expect(localStorage.getItem('userName')).toBeNull();
       expect(loggedInValue).toBe(false);
       expect(adminValue).toBe(false);
+      expect(contabilidadValue).toBe(false);
       expect(nameValue).toBe('');
     });
   });
 
   describe('isAdmin', () => {
-    it('should return true when userRole is ROLE_ADMIN', () => {
-      localStorage.setItem('userRole', 'ROLE_ADMIN');
+    it('should return true when userRoles includes ROLE_ADMIN', () => {
+      localStorage.setItem('userRoles', JSON.stringify(['ROLE_ADMIN']));
 
       expect(service.isAdmin()).toBe(true);
     });
 
-    it('should return false when userRole is ROLE_USER', () => {
-      localStorage.setItem('userRole', 'ROLE_USER');
+    it('should return false when userRoles is only ROLE_USER', () => {
+      localStorage.setItem('userRoles', JSON.stringify(['ROLE_USER']));
 
       expect(service.isAdmin()).toBe(false);
     });
 
-    it('should return false when no userRole', () => {
+    it('should return false when no userRoles', () => {
       expect(service.isAdmin()).toBe(false);
     });
   });
 
+  describe('isContable', () => {
+    it('should return true when userRoles includes ROLE_CONTABLE', () => {
+      localStorage.setItem('userRoles', JSON.stringify(['ROLE_CONTABLE']));
+
+      expect(service.isContable()).toBe(true);
+    });
+
+    it('should return false when userRoles is only ROLE_USER', () => {
+      localStorage.setItem('userRoles', JSON.stringify(['ROLE_USER']));
+
+      expect(service.isContable()).toBe(false);
+    });
+  });
+
+  /** El reclamo real: un contable (sin ser admin) tiene que poder ver Contabilidad igual que un admin. */
+  describe('tieneAccesoContabilidad', () => {
+    it('should be true for an admin', () => {
+      localStorage.setItem('userRoles', JSON.stringify(['ROLE_ADMIN']));
+
+      expect(service.tieneAccesoContabilidad()).toBe(true);
+    });
+
+    it('should be true for a contable that is not admin', () => {
+      localStorage.setItem('userRoles', JSON.stringify(['ROLE_USER', 'ROLE_CONTABLE']));
+
+      expect(service.tieneAccesoContabilidad()).toBe(true);
+    });
+
+    it('should be false for a plain user', () => {
+      localStorage.setItem('userRoles', JSON.stringify(['ROLE_USER']));
+
+      expect(service.tieneAccesoContabilidad()).toBe(false);
+    });
+  });
+
   describe('extractUserFromToken', () => {
-    it('should decode JWT and store name and role in localStorage', () => {
-      const token = createTestJwt({ sub: 'testuser', name: 'Test User', roles: ['ROLE_ADMIN'] }, 3600);
+    it('should decode JWT and store name and the full roles list in localStorage', () => {
+      const token = createTestJwt({ sub: 'testuser', name: 'Test User', roles: ['ROLE_ADMIN', 'ROLE_CONTABLE'] }, 3600);
       service.userToken = token;
 
       service.extractUserFromToken();
 
       expect(localStorage.getItem('userName')).toBe('Test User');
-      expect(localStorage.getItem('userRole')).toBe('ROLE_ADMIN');
+      expect(JSON.parse(localStorage.getItem('userRoles'))).toEqual(['ROLE_ADMIN', 'ROLE_CONTABLE']);
     });
 
     it('should update BehaviorSubjects', () => {
       let nameValue: string;
       let adminValue: boolean;
+      let contabilidadValue: boolean;
       service.userName$.subscribe(v => nameValue = v);
       service.isAdmin$.subscribe(v => adminValue = v);
+      service.tieneAccesoContabilidad$.subscribe(v => contabilidadValue = v);
 
       const token = createTestJwt({ sub: 'testuser', name: 'Admin', roles: ['ROLE_ADMIN'] }, 3600);
       service.userToken = token;
@@ -188,6 +228,7 @@ describe('AuthService', () => {
 
       expect(nameValue).toBe('Admin');
       expect(adminValue).toBe(true);
+      expect(contabilidadValue).toBe(true);
     });
 
     it('should use sub as name when name is not in token', () => {
@@ -199,13 +240,28 @@ describe('AuthService', () => {
       expect(localStorage.getItem('userName')).toBe('testuser');
     });
 
-    it('should set ROLE_USER when roles do not include ROLE_ADMIN', () => {
+    it('should keep admin and contabilidad access false when roles do not include either', () => {
       const token = createTestJwt({ sub: 'user', name: 'User', roles: ['ROLE_USER'] }, 3600);
       service.userToken = token;
 
       service.extractUserFromToken();
 
-      expect(localStorage.getItem('userRole')).toBe('ROLE_USER');
+      expect(service.isAdmin()).toBe(false);
+      expect(service.tieneAccesoContabilidad()).toBe(false);
+    });
+
+    /** El reclamo real: un contable (sin ser admin) tiene que quedar con acceso a Contabilidad. */
+    it('should grant contabilidad access for ROLE_CONTABLE without ROLE_ADMIN', () => {
+      let contabilidadValue: boolean;
+      service.tieneAccesoContabilidad$.subscribe(v => contabilidadValue = v);
+
+      const token = createTestJwt({ sub: 'contador', name: 'Contador', roles: ['ROLE_USER', 'ROLE_CONTABLE'] }, 3600);
+      service.userToken = token;
+      service.extractUserFromToken();
+
+      expect(service.isAdmin()).toBe(false);
+      expect(service.isContable()).toBe(true);
+      expect(contabilidadValue).toBe(true);
     });
   });
 

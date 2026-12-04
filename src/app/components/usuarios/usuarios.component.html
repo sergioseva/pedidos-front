@@ -35,8 +35,8 @@
             <td>{{usuario.username}}</td>
             <td>{{usuario.email}}</td>
             <td>
-                <span class="badge" [ngClass]="{'badge-admin': usuario.role === 'ROLE_ADMIN', 'badge-user': usuario.role !== 'ROLE_ADMIN'}">
-                    {{getRolLabel(usuario.role)}}
+                <span class="badge" *ngFor="let rol of usuario.roles" [ngClass]="getRolBadgeClass(rol)" style="margin-right: 0.25rem;">
+                    {{getRolLabel(rol)}}
                 </span>
             </td>
             <td>

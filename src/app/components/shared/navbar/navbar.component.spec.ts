@@ -45,6 +45,11 @@ describe('NavbarComponent', () => {
     expect(component.isAdmin$).toBeTruthy();
   });
 
+  /** El menu de Contabilidad se guia por esto, no por isAdmin$: tiene que verlo un contable tambien. */
+  it('should subscribe to tieneAccesoContabilidad$', () => {
+    expect(component.tieneAccesoContabilidad$).toBeTruthy();
+  });
+
   it('should subscribe to userName$', () => {
     expect(component.userName$).toBeTruthy();
   });

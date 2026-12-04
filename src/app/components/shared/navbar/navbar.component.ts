@@ -13,6 +13,7 @@ export class NavbarComponent implements OnInit {
 
   isLoggedIn$: Observable<boolean>;
   isAdmin$: Observable<boolean>;
+  tieneAccesoContabilidad$: Observable<boolean>;
   userName$: Observable<string>;
   nombre: string = 'Libros Mario';
   logoUrl: string;
@@ -25,6 +26,7 @@ export class NavbarComponent implements OnInit {
   ngOnInit() {
     this.isLoggedIn$ = this.auth.isLoggedIn;
     this.isAdmin$ = this.auth.isAdmin$;
+    this.tieneAccesoContabilidad$ = this.auth.tieneAccesoContabilidad$;
     this.userName$ = this.auth.userName$;
     this.configuracionService.getConfiguracion().subscribe(
       config => {

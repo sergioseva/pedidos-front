@@ -10,8 +10,8 @@ describe('UsuariosComponent', () => {
   let usuariosService: any;
 
   const mockUsuarios = [
-    { id: 1, name: 'Admin User', username: 'admin', email: 'admin@test.com', role: 'ROLE_ADMIN' },
-    { id: 2, name: 'Normal User', username: 'user', email: 'user@test.com', role: 'ROLE_USER' }
+    { id: 1, name: 'Admin User', username: 'admin', email: 'admin@test.com', roles: ['ROLE_ADMIN'] },
+    { id: 2, name: 'Normal User', username: 'user', email: 'user@test.com', roles: ['ROLE_USER'] }
   ];
 
   beforeEach(waitForAsync(() => {
@@ -62,8 +62,26 @@ describe('UsuariosComponent', () => {
       expect(component.getRolLabel('ROLE_ADMIN')).toBe('Admin');
     });
 
+    it('should return Contable for ROLE_CONTABLE', () => {
+      expect(component.getRolLabel('ROLE_CONTABLE')).toBe('Contable');
+    });
+
     it('should return Usuario for ROLE_USER', () => {
       expect(component.getRolLabel('ROLE_USER')).toBe('Usuario');
+    });
+  });
+
+  describe('getRolBadgeClass', () => {
+    it('should return badge-admin for ROLE_ADMIN', () => {
+      expect(component.getRolBadgeClass('ROLE_ADMIN')).toBe('badge-admin');
+    });
+
+    it('should return badge-contable for ROLE_CONTABLE', () => {
+      expect(component.getRolBadgeClass('ROLE_CONTABLE')).toBe('badge-contable');
+    });
+
+    it('should return badge-user for ROLE_USER', () => {
+      expect(component.getRolBadgeClass('ROLE_USER')).toBe('badge-user');
     });
   });
 });

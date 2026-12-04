@@ -95,17 +95,24 @@
                     </div>
 
                     <div class="form-group">
-                        <label>Rol</label>
-                        <select formControlName="role" class="form-control"
-                            [ngClass]="{ 'is-invalid': !forma.controls['role'].valid && forma.controls['role'].touched }">
-                            <option value="" disabled>Seleccione un rol</option>
-                            <option *ngFor="let role of roles" [value]="role.codigo">{{role.role}}</option>
-                        </select>
+                        <label>Roles</label>
+                        <div class="small" style="color: #8C7A6A; margin-bottom: 0.375rem;">
+                            Puede tener mas de uno a la vez.
+                        </div>
+                        <div class="custom-control custom-checkbox" *ngFor="let rol of rolesDisponibles">
+                            <input type="checkbox" class="custom-control-input" [id]="'rol-' + rol.codigo"
+                                   [checked]="rolesSeleccionados.includes(rol.codigo)"
+                                   (change)="toggleRol(rol.codigo)">
+                            <label class="custom-control-label" [for]="'rol-' + rol.codigo">{{rol.etiqueta}}</label>
+                        </div>
+                        <div class="small text-error" *ngIf="rolesSeleccionados.length === 0 && rolesTocado">
+                            Necesita al menos un rol.
+                        </div>
                     </div>
 
                     <div class="row" style="margin-top: 1.5rem;">
                         <div class="col-6">
-                            <button [disabled]="!forma.valid" class="btn btn-action btn-block" type="submit">
+                            <button [disabled]="!forma.valid || rolesSeleccionados.length === 0" class="btn btn-action btn-block" type="submit">
                                 <i class="fa fa-save" style="margin-right: 0.25rem;"></i> Guardar
                             </button>
                         </div>
