@@ -1,8 +1,9 @@
 import { Component, OnInit } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
 import { FacturaService } from '../../providers/factura.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
-import { PendienteFacturarModel, FacturaModel } from '../../models/factura.model';
+import { PendienteFacturarModel, FacturaModel, etiquetaTipoFactura } from '../../models/factura.model';
 import { ResumenCuentaProveedorModel, etiquetaResumenCuentaProveedor } from '../../models/cuenta-proveedor.model';
 
 interface PendienteFila extends PendienteFacturarModel {
@@ -18,7 +19,7 @@ export class FacturasPendientesComponent implements OnInit {
   resumen: (ResumenCuentaProveedorModel & { descripcion: string })[] = [];
   cuentaSeleccionada: (ResumenCuentaProveedorModel & { descripcion: string }) = null;
   pendientes: PendienteFila[] = [];
-  facturasDisponibles: FacturaModel[] = [];
+  facturasDisponibles: (FacturaModel & { descripcion: string })[] = [];
   facturaElegida: number = null;
   loading = false;
   asignando = false;
@@ -26,7 +27,8 @@ export class FacturasPendientesComponent implements OnInit {
   errMessage: string;
 
   constructor(private facturaService: FacturaService,
-              private cuentaProveedorService: CuentaProveedorService) { }
+              private cuentaProveedorService: CuentaProveedorService,
+              private datePipe: DatePipe) { }
 
   ngOnInit() {
     this.cargarResumen();
@@ -60,8 +62,18 @@ export class FacturasPendientesComponent implements OnInit {
 
   private cargarFacturasDisponibles() {
     this.facturaService.buscar(this.cuentaSeleccionada.id).subscribe(
-      (facturas) => this.facturasDisponibles = facturas.filter(f => !f.pagada),
+      (facturas) => this.facturasDisponibles = facturas.filter(f => !f.pagada)
+        .map(f => ({ ...f, descripcion: this.etiquetaFactura(f) })),
       () => this.facturasDisponibles = []);
+  }
+
+  /** El combo de facturas puede ser largo: ademas del numero, tipo/fecha/vencimiento/importe para distinguirlas. */
+  private etiquetaFactura(f: FacturaModel): string {
+    const fecha = this.datePipe.transform(f.fecha, 'dd/MM/yyyy', '-0300', 'es-AR');
+    const vencimiento = f.vencimiento ? this.datePipe.transform(f.vencimiento, 'dd/MM/yyyy', '-0300', 'es-AR') : null;
+    return `${f.numero} (${etiquetaTipoFactura(f.tipo)}) - ${fecha}`
+      + (vencimiento ? ` - vence ${vencimiento}` : '')
+      + ` - ${this.formatPrecio(f.monto)}`;
   }
 
   private manejarError(err: any, fallback: string) {

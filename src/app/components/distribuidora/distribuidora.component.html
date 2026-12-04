@@ -31,17 +31,6 @@
                             formControlName="nroCuenta">
                     </div>
 
-                    <div class="form-group">
-                        <div class="custom-control custom-checkbox">
-                            <input type="checkbox" class="custom-control-input" id="compraEnFirme" formControlName="compraEnFirme">
-                            <label class="custom-control-label" for="compraEnFirme">Compra en firme</label>
-                        </div>
-                        <div class="small" style="color: #8C7A6A; margin-top: 0.25rem;">
-                            Se le compra la mercaderia para quedar en stock propio, no vende primero y factura
-                            despues. No va a aparecer como opcion al crear una Cuenta de Proveedor.
-                        </div>
-                    </div>
-
                     <div class="row" style="margin-top: 1.5rem;">
                         <div class="col-6">
                             <button [disabled]="!forma.valid || guardando" class="btn btn-action btn-block" type="submit">

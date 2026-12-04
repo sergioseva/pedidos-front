@@ -30,9 +30,7 @@ export class CuentaProveedorComponent implements OnInit {
   }
 
   ngOnInit() {
-    // Una distribuidora de compra en firme no tiene sentido aca: esta cuenta es para la que
-    // vende primero y factura despues, con un margen que no le aplica.
-    this.distribuidoraService.getDistribuidoras(true).subscribe(d => this.distribuidoras = d);
+    this.distribuidoraService.getDistribuidoras().subscribe(d => this.distribuidoras = d);
     this.retrieveData();
   }
 

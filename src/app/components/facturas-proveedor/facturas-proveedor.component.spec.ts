@@ -1,4 +1,4 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed, fakeAsync, flush } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -26,6 +26,7 @@ describe('FacturasProveedorComponent', () => {
       crearFactura: jasmine.createSpy('crearFactura').and.returnValue(of({})),
       actualizarFactura: jasmine.createSpy('actualizarFactura').and.returnValue(of({})),
       marcarPagada: jasmine.createSpy('marcarPagada').and.returnValue(of({})),
+      marcarAplicada: jasmine.createSpy('marcarAplicada').and.returnValue(of({})),
       deleteFactura: jasmine.createSpy('deleteFactura').and.returnValue(of({}))
     };
 
@@ -68,58 +69,36 @@ describe('FacturasProveedorComponent', () => {
     });
   });
 
-  describe('tipo seleccionado', () => {
-    it('shows the cuenta de proveedor field only for CONSIGNACION', () => {
-      component.nueva.tipo = 'CONSIGNACION';
-      expect(component.esConsignacion).toBeTrue();
-      expect(component.esCompra).toBeFalse();
-    });
-
-    it('shows the distribuidora field only for COMPRA', () => {
-      component.nueva.tipo = 'COMPRA';
-      expect(component.esCompra).toBeTrue();
-      expect(component.esConsignacion).toBeFalse();
-    });
-
-    it('drops the stale secondary id when the tipo changes', () => {
-      component.nueva.cuentaProveedorId = 1;
-      component.nueva.distribuidoraId = 5;
-      component.onTipoChange();
-      expect(component.nueva.cuentaProveedorId).toBeNull();
-      expect(component.nueva.distribuidoraId).toBeNull();
-    });
-  });
-
   describe('puedeGuardar', () => {
-    it('requires cuentaProveedorId for CONSIGNACION, not distribuidoraId', () => {
-      component.nueva = { tipo: 'CONSIGNACION', cuentaProveedorId: null, distribuidoraId: 5, numero: 'N', fecha: '', vencimiento: '', monto: 100, notaCredito: false };
+    /** La cuenta de proveedor hace falta sea cual sea el tipo: ya no decide cual campo usar. */
+    it('requires cuentaProveedorId regardless of tipo', () => {
+      component.nueva = { tipo: 'CONSIGNACION', cuentaProveedorId: null, numero: 'N', fecha: '', vencimiento: '', monto: 100, notaCredito: false, aplicada: false };
       expect(component.puedeGuardar).toBeFalse();
       component.nueva.cuentaProveedorId = 1;
       expect(component.puedeGuardar).toBeTrue();
-    });
 
-    it('requires distribuidoraId for COMPRA, not cuentaProveedorId', () => {
-      component.nueva = { tipo: 'COMPRA', cuentaProveedorId: 1, distribuidoraId: null, numero: 'N', fecha: '', vencimiento: '', monto: 100, notaCredito: false };
+      component.nueva = { tipo: 'COMPRA', cuentaProveedorId: null, numero: 'N', fecha: '', vencimiento: '', monto: 100, notaCredito: false, aplicada: false };
       expect(component.puedeGuardar).toBeFalse();
-      component.nueva.distribuidoraId = 5;
+      component.nueva.cuentaProveedorId = 1;
       expect(component.puedeGuardar).toBeTrue();
     });
 
     it('requires a tipo to be chosen at all', () => {
-      component.nueva = { tipo: null, cuentaProveedorId: 1, distribuidoraId: null, numero: 'N', fecha: '', vencimiento: '', monto: 100, notaCredito: false };
+      component.nueva = { tipo: null, cuentaProveedorId: 1, numero: 'N', fecha: '', vencimiento: '', monto: 100, notaCredito: false, aplicada: false };
       expect(component.puedeGuardar).toBeFalse();
     });
   });
 
   describe('guardarFactura', () => {
     it('does nothing when the form is incomplete', () => {
-      component.nueva = { tipo: null, cuentaProveedorId: null, distribuidoraId: null, numero: '', fecha: '', vencimiento: '', monto: null, notaCredito: false };
+      component.nueva = { tipo: null, cuentaProveedorId: null, numero: '', fecha: '', vencimiento: '', monto: null, notaCredito: false, aplicada: false };
       component.guardarFactura();
       expect(facturaService.crearFactura).not.toHaveBeenCalled();
     });
 
+    /** La misma cuenta de proveedor sirve para una factura de compra en firme. */
     it('saves a factura de compra and reloads', () => {
-      component.nueva = { tipo: 'COMPRA', cuentaProveedorId: null, distribuidoraId: 5, numero: 'FC-1', fecha: '2026-01-01', vencimiento: '', monto: 1000, notaCredito: false };
+      component.nueva = { tipo: 'COMPRA', cuentaProveedorId: 1, numero: 'FC-1', fecha: '2026-01-01', vencimiento: '', monto: 1000, notaCredito: false, aplicada: false };
       facturaService.buscar.calls.reset();
 
       component.guardarFactura();
@@ -132,7 +111,7 @@ describe('FacturasProveedorComponent', () => {
     it('shows an error when the server rejects it', () => {
       facturaService.crearFactura.and.returnValue(throwError(() => ({ error: { message: 'Tipo invalido' } })));
       spyOn(Swal, 'fire');
-      component.nueva = { tipo: 'COMPRA', cuentaProveedorId: null, distribuidoraId: 5, numero: 'FC-1', fecha: '', vencimiento: '', monto: 1000, notaCredito: false };
+      component.nueva = { tipo: 'COMPRA', cuentaProveedorId: 1, numero: 'FC-1', fecha: '', vencimiento: '', monto: 1000, notaCredito: false, aplicada: false };
 
       component.guardarFactura();
 
@@ -143,7 +122,7 @@ describe('FacturasProveedorComponent', () => {
     /** El reclamo original: no se podia corregir el monto de una factura ya cargada. */
     it('updates instead of creating when editandoId is set', () => {
       component.editandoId = 10;
-      component.nueva = { tipo: 'COMPRA', cuentaProveedorId: null, distribuidoraId: 5, numero: 'FC-1', fecha: '2026-01-01', vencimiento: '', monto: 1500, notaCredito: false };
+      component.nueva = { tipo: 'COMPRA', cuentaProveedorId: 1, numero: 'FC-1', fecha: '2026-01-01', vencimiento: '', monto: 1500, notaCredito: false, aplicada: false };
       facturaService.buscar.calls.reset();
 
       component.guardarFactura();
@@ -153,12 +132,22 @@ describe('FacturasProveedorComponent', () => {
       expect(component.editandoId).toBeNull();
       expect(facturaService.buscar).toHaveBeenCalled();
     });
+
+    /** El pedido mas reciente: se puede corregir si una factura es de consignacion o compra en firme. */
+    it('includes the tipo when updating, so it can be corrected on edit', () => {
+      component.editandoId = 10;
+      component.nueva = { tipo: 'CONSIGNACION', cuentaProveedorId: 1, numero: 'F-1', fecha: '2026-01-01', vencimiento: '', monto: 500, notaCredito: false, aplicada: false };
+
+      component.guardarFactura();
+
+      expect(facturaService.actualizarFactura).toHaveBeenCalledWith(10, jasmine.objectContaining({ tipo: 'CONSIGNACION' }));
+    });
   });
 
   describe('editarFactura', () => {
     it('opens the panel pre-filled from the factura, in edit mode', () => {
       const factura = {
-        id: 7, tipo: 'COMPRA', cuentaProveedor: null, distribuidora: { id: 5, descripcion: 'Luongo' },
+        id: 7, tipo: 'COMPRA', cuentaProveedor: { id: 5, distribuidora: { descripcion: 'Luongo' } },
         numero: 'FC-9', fecha: new Date('2026-01-10'), vencimiento: new Date('2026-02-10'), monto: 800, notaCredito: false
       };
 
@@ -167,10 +156,29 @@ describe('FacturasProveedorComponent', () => {
       expect(component.editandoId).toBe(7);
       expect(component.showNuevaFactura).toBeTrue();
       expect(component.nueva.tipo).toBe('COMPRA');
-      expect(component.nueva.distribuidoraId).toBe(5);
+      expect(component.nueva.cuentaProveedorId).toBe(5);
       expect(component.nueva.numero).toBe('FC-9');
       expect(component.nueva.monto).toBe(800);
     });
+
+    /**
+     * El reclamo original: el panel se abre arriba de la grilla, y si la factura editada esta
+     * mas abajo en una lista larga, quedaba fuera de lo que se ve -- parecia que el lapiz no
+     * hacia nada.
+     */
+    it('scrolls the panel into view once it renders', fakeAsync(() => {
+      const factura = {
+        id: 7, tipo: 'COMPRA', cuentaProveedor: { id: 5, distribuidora: { descripcion: 'Luongo' } },
+        numero: 'FC-9', fecha: new Date('2026-01-10'), vencimiento: null, monto: 800, notaCredito: false
+      };
+
+      component.editarFactura(factura as any);
+      fixture.detectChanges();
+      const scrollSpy = spyOn(component.panelFactura.nativeElement, 'scrollIntoView');
+      flush();
+
+      expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    }));
   });
 
   describe('toggleNuevaFactura', () => {
@@ -179,6 +187,15 @@ describe('FacturasProveedorComponent', () => {
       component.toggleNuevaFactura();
       expect(component.editandoId).toBeNull();
     });
+
+    it('scrolls the panel into view when opening it for a new factura', fakeAsync(() => {
+      component.toggleNuevaFactura();
+      fixture.detectChanges();
+      const scrollSpy = spyOn(component.panelFactura.nativeElement, 'scrollIntoView');
+      flush();
+
+      expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    }));
   });
 
   describe('marcarPagada', () => {
@@ -296,13 +313,35 @@ describe('FacturasProveedorComponent', () => {
   describe('nota de credito', () => {
     it('saves the notaCredito flag along with the rest of the form', () => {
       component.nueva = {
-        tipo: 'COMPRA', cuentaProveedorId: null, distribuidoraId: 5, numero: 'NC-1',
-        fecha: '2026-01-01', vencimiento: '', monto: 300, notaCredito: true
+        tipo: 'COMPRA', cuentaProveedorId: 1, numero: 'NC-1',
+        fecha: '2026-01-01', vencimiento: '', monto: 300, notaCredito: true, aplicada: false
       };
 
       component.guardarFactura();
 
       expect(facturaService.crearFactura).toHaveBeenCalledWith(component.nueva as any);
+    });
+  });
+
+  describe('toggleAplicada', () => {
+    /** El reclamo original: poder aclarar si una nota de credito ya se uso en un pago. */
+    it('persists the value the checkbox already flipped to', () => {
+      const factura = { id: 10, notaCredito: true, aplicada: true } as any;
+
+      component.toggleAplicada(factura);
+
+      expect(facturaService.marcarAplicada).toHaveBeenCalledWith(10, true);
+    });
+
+    it('reverts to the previous value on the server rejecting it', () => {
+      facturaService.marcarAplicada.and.returnValue(throwError(() => ({ error: { message: 'boom' } })));
+      spyOn(Swal, 'fire');
+      const factura = { id: 10, notaCredito: true, aplicada: true } as any;
+
+      component.toggleAplicada(factura);
+
+      expect(factura.aplicada).toBeFalse();
+      expect(Swal.fire).toHaveBeenCalled();
     });
   });
 
@@ -312,9 +351,15 @@ describe('FacturasProveedorComponent', () => {
       expect(component.destinatario(factura as any)).toBe('SBS (SERGIO)');
     });
 
-    it('falls back to the factura distribuidora for COMPRA', () => {
-      const factura = { cuentaProveedor: null, distribuidora: { descripcion: 'Luongo' } };
+    /** Compra en firme usa la misma cuenta de proveedor, sin titular distingue solo la distribuidora. */
+    it('shows the distribuidora alone for a COMPRA factura with no titular', () => {
+      const factura = { cuentaProveedor: { distribuidora: { descripcion: 'Luongo' }, titular: null } };
       expect(component.destinatario(factura as any)).toBe('Luongo');
+    });
+
+    it('is blank when there is no cuentaProveedor at all', () => {
+      const factura = { cuentaProveedor: null };
+      expect(component.destinatario(factura as any)).toBe('');
     });
   });
 

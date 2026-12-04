@@ -86,7 +86,7 @@
         <div style="display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap;">
             <div style="flex: 1; min-width: 260px;">
                 <label class="text-hint">Asignar a factura</label>
-                <ng-select [items]="facturasDisponibles" bindLabel="numero" bindValue="id"
+                <ng-select [items]="facturasDisponibles" bindLabel="descripcion" bindValue="id"
                            placeholder="Elija la factura que llego"
                            [(ngModel)]="facturaElegida">
                 </ng-select>

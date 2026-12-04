@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
 import { FacturaService } from '../../providers/factura.service';
@@ -16,6 +16,8 @@ import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
   styleUrls: ['./facturas-proveedor.component.css']
 })
 export class FacturasProveedorComponent implements OnInit {
+  @ViewChild('panelFactura') panelFactura: ElementRef<HTMLElement>;
+
   facturas: FacturaModel[] = [];
   cuentas: (CuentaProveedorModel & { descripcion: string })[] = [];
   distribuidoras: DistribuidoraModel[] = [];
@@ -36,8 +38,8 @@ export class FacturasProveedorComponent implements OnInit {
   /** Id de la factura que se esta editando, o null si el panel esta armando una nueva. */
   editandoId: number = null;
   nueva = {
-    tipo: null, cuentaProveedorId: null, distribuidoraId: null,
-    numero: '', fecha: '', vencimiento: '', monto: null, notaCredito: false
+    tipo: null, cuentaProveedorId: null,
+    numero: '', fecha: '', vencimiento: '', monto: null, notaCredito: false, aplicada: false
   };
 
   constructor(private facturaService: FacturaService,
@@ -96,52 +98,49 @@ export class FacturasProveedorComponent implements OnInit {
       this.nueva = {
         tipo: this.tipoFiltro,
         cuentaProveedorId: this.cuentaFiltro ? this.cuentaFiltro.id : null,
-        distribuidoraId: this.distribuidoraFiltro ? this.distribuidoraFiltro.id : null,
         numero: '', fecha: this.datePipe.transform(new Date(), 'yyyy-MM-dd'), vencimiento: '', monto: null,
-        notaCredito: false
+        notaCredito: false, aplicada: false
       };
+      this.scrollAlPanel();
     }
   }
 
   /**
-   * Abre el mismo panel que "Nueva Factura" pero para corregir numero, fechas o monto. El tipo y
-   * el destinatario se muestran pero no se pueden tocar: son estructurales, y el backend ni los
-   * recibe en la edicion.
+   * Abre el mismo panel que "Nueva Factura" pero para corregir numero, fechas, monto o tipo. La
+   * cuenta de proveedor se muestra pero no se puede tocar: es estructural, y el backend ni la
+   * recibe en la edicion. El tipo si se puede cambiar aca (ver FacturaService#update).
    */
   editarFactura(factura: FacturaModel) {
     this.editandoId = factura.id;
     this.nueva = {
       tipo: factura.tipo,
       cuentaProveedorId: factura.cuentaProveedor ? factura.cuentaProveedor.id : null,
-      distribuidoraId: factura.distribuidora ? factura.distribuidora.id : null,
       numero: factura.numero,
       fecha: this.datePipe.transform(factura.fecha, 'yyyy-MM-dd'),
       vencimiento: factura.vencimiento ? this.datePipe.transform(factura.vencimiento, 'yyyy-MM-dd') : '',
       monto: factura.monto,
-      notaCredito: factura.notaCredito
+      notaCredito: factura.notaCredito,
+      aplicada: factura.aplicada
     };
     this.showNuevaFactura = true;
+    this.scrollAlPanel();
   }
 
-  get esConsignacion(): boolean {
-    return this.nueva.tipo === this.tipoConsignacion;
-  }
-
-  get esCompra(): boolean {
-    return this.nueva.tipo === this.tipoCompra;
-  }
-
-  /** Al cambiar el tipo, la referencia del tipo anterior no corresponde mas. */
-  onTipoChange() {
-    this.nueva.cuentaProveedorId = null;
-    this.nueva.distribuidoraId = null;
+  /**
+   * El panel aparece arriba de la grilla: si se lo abre con "editar" en una factura mas abajo en
+   * una lista larga, queda fuera de lo que se ve y parece que el lapiz no hizo nada. El *ngIf
+   * recien crea el elemento en este mismo ciclo, asi que el scroll tiene que esperar al siguiente
+   * tick para encontrarlo ya en el DOM.
+   */
+  private scrollAlPanel() {
+    setTimeout(() => {
+      this.panelFactura?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 0);
   }
 
   get puedeGuardar(): boolean {
-    if (!this.nueva.tipo || !this.nueva.numero || !this.nueva.monto || this.nueva.monto <= 0) {
-      return false;
-    }
-    return this.esConsignacion ? !!this.nueva.cuentaProveedorId : !!this.nueva.distribuidoraId;
+    return !!this.nueva.tipo && !!this.nueva.cuentaProveedorId && !!this.nueva.numero
+      && !!this.nueva.monto && this.nueva.monto > 0;
   }
 
   guardarFactura() {
@@ -232,6 +231,27 @@ export class FacturasProveedorComponent implements OnInit {
     });
   }
 
+  /**
+   * El tilde de "aplicada" en una nota de credito se guarda apenas se lo toca, sin pasar por el
+   * panel de edicion -- es una aclaracion rapida, no un dato que haga falta revisar antes de
+   * confirmar. El [(ngModel)] del checkbox ya cambio factura.aplicada para cuando esto se llama;
+   * si el backend lo rechaza, se revierte en pantalla al valor de antes.
+   */
+  toggleAplicada(factura: FacturaModel) {
+    const nuevoValor = factura.aplicada;
+    this.facturaService.marcarAplicada(factura.id, nuevoValor).subscribe(
+      () => {},
+      (err) => {
+        factura.aplicada = !nuevoValor;
+        Swal.fire({
+          title: 'Nota de crédito',
+          text: (err.error && err.error.message) || 'Error al guardar',
+          icon: 'error'
+        });
+      }
+    );
+  }
+
   etiquetaDeTipo(tipo: string): string {
     return etiquetaTipoFactura(tipo);
   }
@@ -240,13 +260,13 @@ export class FacturasProveedorComponent implements OnInit {
     return etiquetaMedioPago(medioPago);
   }
 
-  /** El destinatario de la factura: cuenta de proveedor si es de consignacion, distribuidora si es de compra. */
+  /** El destinatario de la factura, sea del tipo que sea: siempre una cuenta de proveedor. */
   destinatario(factura: FacturaModel): string {
-    if (factura.cuentaProveedor) {
-      return factura.cuentaProveedor.distribuidora?.descripcion
-        + (factura.cuentaProveedor.titular ? ' (' + factura.cuentaProveedor.titular + ')' : '');
+    if (!factura.cuentaProveedor) {
+      return '';
     }
-    return factura.distribuidora?.descripcion ?? '';
+    return factura.cuentaProveedor.distribuidora?.descripcion
+      + (factura.cuentaProveedor.titular ? ' (' + factura.cuentaProveedor.titular + ')' : '');
   }
 
   formatPrecio(value: number): string {

@@ -29,19 +29,24 @@ export class FacturaService {
     return this.chttp.get(`${this.URLFacturasService}/${id}`);
   }
 
-  crearFactura(factura: { tipo: string; cuentaProveedorId?: number; distribuidoraId?: number;
-      numero: string; fecha: string; vencimiento: string; monto: number; notaCredito?: boolean }) {
+  crearFactura(factura: { tipo: string; cuentaProveedorId: number;
+      numero: string; fecha: string; vencimiento: string; monto: number; notaCredito?: boolean; aplicada?: boolean }) {
     return this.chttp.post(this.URLFacturasService, factura);
   }
 
-  /** Solo numero, fechas y monto: el backend rechaza tocar el tipo o el destinatario aca, y cualquier edicion si ya esta pagada. */
-  actualizarFactura(id: number, factura: { numero: string; fecha: string; vencimiento: string; monto: number }) {
+  /** Numero, fechas, monto y tipo: el backend rechaza tocar la cuenta de proveedor aca, y cualquier edicion si ya esta pagada. */
+  actualizarFactura(id: number, factura: { tipo: string; numero: string; fecha: string; vencimiento: string; monto: number }) {
     return this.chttp.put(`${this.URLFacturasService}/${id}`, factura);
   }
 
   /** Por que medio se pago: resta de la Caja por ese medio, igual que un retiro de socio. */
   marcarPagada(id: number, fechaPago: string, medioPago: string) {
     return this.chttp.post(`${this.URLFacturasService}/${id}/pagar?fechaPago=${fechaPago}&medioPago=${medioPago}`, {});
+  }
+
+  /** Solo tiene efecto en una nota de credito: aclara si ya se la uso para cubrir un pago real. */
+  marcarAplicada(id: number, aplicada: boolean) {
+    return this.chttp.post(`${this.URLFacturasService}/${id}/aplicada?aplicada=${aplicada}`, {});
   }
 
   /** Solo el backend puede borrarla sin problema si todavia no tiene libros asignados. */

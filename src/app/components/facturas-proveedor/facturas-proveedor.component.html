@@ -25,30 +25,24 @@
     apenas se carga: no se paga ni tiene libros para asignar.
 </div>
 
-<div *ngIf="showNuevaFactura" style="border: 1.5px solid var(--primary); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; background: #FEF3C7;">
+<div #panelFactura *ngIf="showNuevaFactura" style="border: 1.5px solid var(--primary); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; background: #FEF3C7;">
     <div class="text-hint" style="margin-bottom: 0.75rem; font-weight: 600;">
         {{ editandoId ? 'Editar factura' : 'Nueva factura' }}
     </div>
     <div class="small" *ngIf="editandoId" style="color: #8C7A6A; margin-bottom: 0.75rem;">
-        El tipo y el proveedor/distribuidora no se pueden cambiar aca.
+        La cuenta de proveedor no se puede cambiar aca.
     </div>
     <div class="row">
         <div class="col-md-3 form-group">
             <label>Tipo <span class="text-error">*</span></label>
-            <select class="form-control" [(ngModel)]="nueva.tipo" (ngModelChange)="onTipoChange()" [disabled]="!!editandoId">
+            <select class="form-control" [(ngModel)]="nueva.tipo">
                 <option [ngValue]="null" disabled>Seleccione...</option>
                 <option *ngFor="let t of tipos" [ngValue]="t.valor">{{ t.etiqueta }}</option>
             </select>
         </div>
-        <div class="col-md-3 form-group" *ngIf="esConsignacion">
+        <div class="col-md-3 form-group">
             <label>Cuenta de Proveedor <span class="text-error">*</span></label>
             <ng-select [items]="cuentas" bindLabel="descripcion" [(ngModel)]="nueva.cuentaProveedorId" bindValue="id"
-                       [disabled]="!!editandoId">
-            </ng-select>
-        </div>
-        <div class="col-md-3 form-group" *ngIf="esCompra">
-            <label>Distribuidora <span class="text-error">*</span></label>
-            <ng-select [items]="distribuidoras" bindLabel="descripcion" [(ngModel)]="nueva.distribuidoraId" bindValue="id"
                        [disabled]="!!editandoId">
             </ng-select>
         </div>
@@ -133,7 +127,16 @@
                 {{ factura.notaCredito ? '− ' : '' }}{{ formatPrecio(factura.monto) }}
             </td>
             <td>
-                <span *ngIf="factura.notaCredito" class="badge badge-info">Nota de crédito</span>
+                <div *ngIf="factura.notaCredito">
+                    <span class="badge badge-info">Nota de crédito</span>
+                    <div class="custom-control custom-checkbox" style="margin-top: 0.25rem;">
+                        <input type="checkbox" class="custom-control-input" [id]="'aplicada-' + factura.id"
+                               [(ngModel)]="factura.aplicada" (ngModelChange)="toggleAplicada(factura)">
+                        <label class="custom-control-label" [for]="'aplicada-' + factura.id" style="font-size: 0.85rem;">
+                            Ya la aplique a un pago
+                        </label>
+                    </div>
+                </div>
                 <span *ngIf="!factura.notaCredito" class="badge" [ngClass]="factura.pagada ? 'badge-success' : 'badge-warning'">
                     {{ factura.pagada ? 'Pagada' : 'Pendiente' }}
                 </span>

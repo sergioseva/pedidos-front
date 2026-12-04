@@ -1,5 +1,4 @@
 import { CuentaProveedorModel } from './cuenta-proveedor.model';
-import { DistribuidoraModel } from './distribuidora.model';
 
 export const TIPO_FACTURA_CONSIGNACION = 'CONSIGNACION';
 export const TIPO_FACTURA_COMPRA = 'COMPRA';
@@ -15,20 +14,22 @@ export function etiquetaTipoFactura(tipo: string): string {
 }
 
 /**
- * Factura real de una distribuidora, de dos tipos segun `tipo`:
- * - CONSIGNACION: la distribuidora vende primero y factura despues (lleva cuentaProveedor); los
- *   libros vendidos de esa cuenta se le asignan desde "Pendientes de Facturar".
- * - COMPRA: mercaderia comprada en firme para stock propio (lleva distribuidora); no tiene libros
- *   para asignarle, y al pagarla se registra el gasto de "Mercadería" por el mismo monto.
+ * Factura real de una cuenta de proveedor, de dos tipos segun `tipo` -- la misma cuenta puede
+ * facturar de las dos formas segun la factura, nunca es una propiedad fija de la cuenta:
+ * - CONSIGNACION: la distribuidora vende primero y factura despues; los libros vendidos de esa
+ *   cuenta se le asignan desde "Pendientes de Facturar".
+ * - COMPRA: mercaderia comprada en firme para stock propio; no tiene libros para asignarle, y al
+ *   pagarla se registra el gasto de "Mercadería" por el mismo monto.
  *
  * notaCredito es ortogonal al tipo: reduce la deuda en vez de sumarla, y no se paga ni se le
- * asignan libros -- queda aplicada apenas se carga.
+ * asignan libros. aplicada solo tiene sentido en una nota de credito: si ya se la uso para cubrir
+ * parte de un pago real, o todavia esta pendiente de usar -- es una aclaracion manual, nunca se
+ * infiere de ningun pago en particular.
  */
 export class FacturaModel {
   id: number;
   tipo: string;
   cuentaProveedor: CuentaProveedorModel;
-  distribuidora: DistribuidoraModel;
   numero: string;
   fecha: Date;
   vencimiento: Date;
@@ -36,6 +37,7 @@ export class FacturaModel {
   pagada = false;
   fechaPago: Date;
   notaCredito = false;
+  aplicada = false;
   /** Con que se pago, elegido recien al pagar: descuenta de la Caja por ese medio. */
   medioPago: string;
 }

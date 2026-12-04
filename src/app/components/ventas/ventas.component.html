@@ -177,6 +177,12 @@
         </table>
     </div>
 
+    <!-- El combo de proveedor de la ultima venta, con appendTo="body", no tenia donde abrirse si
+         la pagina terminaba justo ahi (sin alto de documento para desplegarse ni para hacer
+         scroll y encontrarlo): este espacio de reserva le da lugar real sin importar cuantas
+         ventas haya cargadas. -->
+    <div style="height: 320px;" aria-hidden="true"></div>
+
     <div *ngIf="loading" class="alert alert-info" style="margin-top: 1rem;">Cargando...</div>
     <div *ngIf="error" class="alert alert-danger" style="margin-top: 1rem;">{{ errMessage }}</div>
     <div *ngIf="!loading && !error && searchPerformed && !ventas.length" class="alert alert-warning" style="margin-top: 1rem;">
