@@ -1,0 +1,35 @@
+.pendientes-page {
+    padding: 1rem;
+    font-size: 12px;
+}
+
+.pendientes-page .table th,
+.pendientes-page .table td {
+    font-size: 12px;
+    padding: 0.12rem 0.25rem;
+    line-height: 1.15;
+}
+
+.titulo-truncado {
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pendientes-page .table .text-right {
+    white-space: nowrap;
+}
+
+.pendientes-page hr {
+    margin: 0.4rem 0;
+}
+
+.text-right {
+    text-align: right;
+}
+
+.leyenda {
+    margin-top: 0.5rem;
+    font-size: 0.68rem;
+}

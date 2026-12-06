@@ -42,9 +42,21 @@ export class FacturaModel {
   medioPago: string;
 }
 
-/** Linea vendida de una cuenta de proveedor, todavia sin asignar a ninguna factura. */
+export const ORIGEN_VENTA = 'VENTA';
+export const ORIGEN_CONSIGNACION = 'CONSIGNACION';
+
+/**
+ * Linea vendida de una cuenta de proveedor, todavia sin asignar a ninguna factura.
+ *
+ * origen distingue de donde viene: VENTA es una venta de mostrador (VentaItem); CONSIGNACION es
+ * un libro que un comercio vendio en consignacion por la libreria (RemitoItem de tipo
+ * VENTA_CONSIGNACION), con comercio diciendo cual. itemId identifica la fila en esa tabla de
+ * origen, nunca una clave global unica entre las dos.
+ */
 export interface PendienteFacturarModel {
-  ventaItemId: number;
+  origen: string;
+  itemId: number;
+  comercio: string;
   fechaVenta: Date;
   libro: string;
   isbn: string;

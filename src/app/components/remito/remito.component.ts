@@ -16,6 +16,8 @@ import { FormGroup, FormControl, Validators } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { PrintRemitoService } from '../../providers/print-remito.service';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
+import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuenta-proveedor.model';
 
 @Component({
   selector: 'app-remito',
@@ -48,6 +50,14 @@ export class RemitoComponent implements OnInit, OnDestroy {
   modalRef: BsModalRef;
   itemModalRef: BsModalRef;
 
+  /**
+   * Para el selector opcional de cuenta de proveedor en cada linea, igual que en VentaComponent.
+   * Solo tiene sentido al entregar (CONSIGNACION): un libro consignado a un comercio puede a su
+   * vez ser de una cuenta (la libreria lo tiene en consignacion de un distribuidor), para poder
+   * facturarlo cuando el comercio lo venda.
+   */
+  cuentasProveedor: (CuentaProveedorModel & { descripcion: string })[] = [];
+
   // Sorting state
   sortColumn = '';
   sortDirection: 'asc' | 'desc' | '' = '';
@@ -69,6 +79,7 @@ export class RemitoComponent implements OnInit, OnDestroy {
               private librosService: LibrosService,
               public printService: PrintRemitoService,
               private modalService: BsModalService,
+              private cuentaProveedorService: CuentaProveedorService,
               private route: ActivatedRoute,
               private appRef: ApplicationRef) {
     this.tipo = this.route.snapshot.data['tipo'] || TIPO_DEVOLUCION;
@@ -104,11 +115,30 @@ export class RemitoComponent implements OnInit, OnDestroy {
     this.remitosService.restaurarBorrador(this.tipo)
       .subscribe(recuperados => this.itemsRecuperados = recuperados);
     this.cargarDestinatarios();
+    if (this.esConsignacion) {
+      this.cuentaProveedorService.getCuentasProveedor().subscribe(
+        (cuentas: CuentaProveedorModel[]) => {
+          this.cuentasProveedor = cuentas.map((c: any) => ({ ...c, descripcion: etiquetaCuentaProveedor(c) }));
+        },
+        () => {
+          this.cuentasProveedor = [];
+        });
+    }
     this.filterSubscription = this.filterSubject.pipe(
       debounceTime(400)
     ).subscribe(() => {
       this.loadPage(1);
     });
+  }
+
+  /** Al elegir la cuenta se completa el margen con su default; el operador lo puede cambiar. */
+  onCuentaProveedorChange(item: RemitoItemModel): void {
+    if (!item.cuentaProveedor) {
+      item.margenPct = null;
+      return;
+    }
+    const cuenta = this.cuentasProveedor.find(c => c.id === (item.cuentaProveedor as any).id);
+    item.margenPct = cuenta ? cuenta.margen : null;
   }
 
   ngOnDestroy() {

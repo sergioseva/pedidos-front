@@ -7,6 +7,7 @@ import { RemitosService } from '../../providers/remitos.service';
 import { DistribuidoraService } from '../../providers/distribuidora.service';
 import { ComercioService } from '../../providers/comercio.service';
 import { LibrosService } from '../../providers/libros.service';
+import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
 import { PrintRemitoService } from '../../providers/print-remito.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of } from 'rxjs';
@@ -20,12 +21,14 @@ describe('RemitoComponent', () => {
   let librosService: any;
   let distribuidoraService: any;
   let comercioService: any;
+  let cuentaProveedorService: any;
 
   /** El tipo llega por `data` de la ruta; cada suite arma el componente con el que necesita. */
   function configurar(tipo: string) {
     // Reconfigurar rearma el componente, asi que los spies traen las llamadas del armado anterior.
     distribuidoraService.getDistribuidoras.calls.reset();
     comercioService.getComercios.calls.reset();
+    cuentaProveedorService.getCuentasProveedor.calls.reset();
     remitosService.generarNuevoRemito.calls.reset();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -37,6 +40,7 @@ describe('RemitoComponent', () => {
         { provide: DistribuidoraService, useValue: distribuidoraService },
         { provide: ComercioService, useValue: comercioService },
         { provide: LibrosService, useValue: librosService },
+        { provide: CuentaProveedorService, useValue: cuentaProveedorService },
         { provide: PrintRemitoService, useValue: { imprimirRemito: jasmine.createSpy(), isPrinting: false } },
         { provide: BsModalService, useValue: mockBsModalService() },
         { provide: ActivatedRoute, useValue: { snapshot: { data: { tipo } } } }
@@ -72,6 +76,11 @@ describe('RemitoComponent', () => {
       getComercios: jasmine.createSpy('getComercios')
         .and.returnValue(of([{ id: 1, descripcion: 'Hotel Costa Azul' }]))
     };
+
+    cuentaProveedorService = {
+      getCuentasProveedor: jasmine.createSpy('getCuentasProveedor')
+        .and.returnValue(of([{ id: 1, margen: 40, distribuidora: { descripcion: 'Distribuidora test' }, titular: null }]))
+    };
   }));
 
   beforeEach(() => {
@@ -94,6 +103,11 @@ describe('RemitoComponent', () => {
       expect(component.esConsignacion).toBe(false);
     });
 
+    /** Una devolucion a distribuidora no tiene libros consignados a un comercio. */
+    it('should not load cuentasProveedor', () => {
+      expect(cuentaProveedorService.getCuentasProveedor).not.toHaveBeenCalled();
+    });
+
     /** Arranca del borrador de SU tipo, para no arrastrar el de la otra pantalla. */
     it('should start from its own tipo draft', () => {
       expect(remitosService.restaurarBorrador).toHaveBeenCalledWith(TIPO_DEVOLUCION);
@@ -112,6 +126,13 @@ describe('RemitoComponent', () => {
       expect(component.esConsignacion).toBe(true);
     });
 
+    /** Solo tiene sentido al entregar: un libro consignado a un comercio puede ser de una cuenta. */
+    it('should load cuentasProveedor for the optional per-line selector', () => {
+      expect(cuentaProveedorService.getCuentasProveedor).toHaveBeenCalled();
+      expect(component.cuentasProveedor.length).toBe(1);
+      expect(component.cuentasProveedor[0].descripcion).toBe('Distribuidora test');
+    });
+
     it('should start from its own tipo draft', () => {
       expect(remitosService.restaurarBorrador).toHaveBeenCalledWith(TIPO_CONSIGNACION);
     });
@@ -119,6 +140,31 @@ describe('RemitoComponent', () => {
     it('should label the destinatario as the destination business', () => {
       expect(component.labelDestinatario).toContain('negocio destino');
       expect(component.tituloSeccion).toContain('Consignacion');
+    });
+  });
+
+  describe('onCuentaProveedorChange', () => {
+    beforeEach(() => {
+      configurar(TIPO_CONSIGNACION);
+    });
+
+    it('should fill margenPct with the account default', () => {
+      const item = createRemitoItem();
+      item.cuentaProveedor = { id: 1 };
+
+      component.onCuentaProveedorChange(item);
+
+      expect(item.margenPct).toBe(40);
+    });
+
+    it('should clear margenPct when the account is unselected (stock propio)', () => {
+      const item = createRemitoItem();
+      item.cuentaProveedor = null;
+      item.margenPct = 40;
+
+      component.onCuentaProveedorChange(item);
+
+      expect(item.margenPct).toBeNull();
     });
   });
 

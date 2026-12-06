@@ -44,6 +44,22 @@ describe('PrintRemitoService', () => {
     });
   });
 
+  describe('imprimirPendientesFacturar', () => {
+    /** La seleccion es de la pantalla, no un id: se stashea aca antes de navegar al outlet. */
+    it('stashes the cuenta label and the selected rows, then navigates to the print outlet', () => {
+      const items: any[] = [{ itemId: 1, libro: 'Libro' }];
+
+      service.imprimirPendientesFacturar('Luongo (SERGIO)', items);
+
+      expect(service.isPrinting).toBe(true);
+      expect(service.cuentaPendientesFacturar).toBe('Luongo (SERGIO)');
+      expect(service.pendientesFacturarSeleccionados).toBe(items);
+      expect(router.navigate).toHaveBeenCalledWith(['/', {
+        outlets: { 'print': ['print', 'printpendientesfacturar'] }
+      }]);
+    });
+  });
+
   describe('onDataReady', () => {
     /**
      * El documento tiene que seguir montado mientras el navegador imprime. Desarmarlo apenas

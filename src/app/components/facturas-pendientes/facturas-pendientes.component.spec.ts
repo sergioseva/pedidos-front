@@ -1,0 +1,200 @@
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { of, throwError } from 'rxjs';
+import Swal from 'sweetalert2';
+
+import { FacturasPendientesComponent } from './facturas-pendientes.component';
+import { FacturaService } from '../../providers/factura.service';
+import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
+import { PrintRemitoService } from '../../providers/print-remito.service';
+import { ORIGEN_CONSIGNACION, ORIGEN_VENTA } from '../../models/factura.model';
+
+const RESUMEN = [{ id: 1, distribuidora: 'Luongo', titular: null, margen: 40, totalPendiente: 2000, montoPendiente: 1200 }];
+const PENDIENTES = [
+  { origen: ORIGEN_VENTA, itemId: 10, comercio: null, fechaVenta: new Date('2026-01-01'),
+    libro: 'Libro Mostrador', isbn: '111', cantidad: 2, precio: 1000, margenPct: 40, montoAFacturar: 1200 },
+  { origen: ORIGEN_CONSIGNACION, itemId: 20, comercio: 'Hotel Costa Azul', fechaVenta: new Date('2026-01-02'),
+    libro: 'Libro Consignado', isbn: '222', cantidad: 1, precio: 1000, margenPct: 40, montoAFacturar: 600 }
+];
+const FACTURAS = [
+  { id: 5, tipo: 'CONSIGNACION', numero: 'F-1', fecha: new Date('2026-01-01'), vencimiento: null, monto: 1800, pagada: false }
+];
+
+describe('FacturasPendientesComponent', () => {
+  let component: FacturasPendientesComponent;
+  let fixture: ComponentFixture<FacturasPendientesComponent>;
+  let facturaService: any;
+  let cuentaProveedorService: any;
+  let printService: any;
+
+  beforeEach(waitForAsync(() => {
+    facturaService = {
+      pendientesDeFacturar: jasmine.createSpy('pendientesDeFacturar').and.returnValue(of(PENDIENTES)),
+      buscar: jasmine.createSpy('buscar').and.returnValue(of(FACTURAS)),
+      asignar: jasmine.createSpy('asignar').and.returnValue(of({}))
+    };
+
+    cuentaProveedorService = {
+      getPendienteDeFacturar: jasmine.createSpy('getPendienteDeFacturar').and.returnValue(of(RESUMEN))
+    };
+
+    printService = {
+      imprimirPendientesFacturar: jasmine.createSpy('imprimirPendientesFacturar')
+    };
+
+    TestBed.configureTestingModule({
+      declarations: [FacturasPendientesComponent],
+      imports: [FormsModule, NgSelectModule],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        { provide: FacturaService, useValue: facturaService },
+        { provide: CuentaProveedorService, useValue: cuentaProveedorService },
+        { provide: PrintRemitoService, useValue: printService },
+        DatePipe
+      ]
+    }).compileComponents();
+  }));
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(FacturasPendientesComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create and load the resumen on init', () => {
+    expect(component).toBeTruthy();
+    expect(cuentaProveedorService.getPendienteDeFacturar).toHaveBeenCalled();
+    expect(component.resumen.length).toBe(1);
+    expect(component.resumen[0].descripcion).toBe('Luongo');
+  });
+
+  describe('elegirCuenta', () => {
+    it('loads pendientes and facturas disponibles for that cuenta, marking them unselected', () => {
+      component.elegirCuenta(component.resumen[0]);
+
+      expect(facturaService.pendientesDeFacturar).toHaveBeenCalledWith(1);
+      expect(component.pendientes.length).toBe(2);
+      expect(component.pendientes.every(p => p.seleccionado === false)).toBeTrue();
+      expect(facturaService.buscar).toHaveBeenCalledWith(1);
+      expect(component.facturasDisponibles.length).toBe(1);
+    });
+  });
+
+  describe('esConsignacion', () => {
+    beforeEach(() => component.elegirCuenta(component.resumen[0]));
+
+    it('is true for a item vendido en consignacion por un comercio', () => {
+      expect(component.esConsignacion(component.pendientes[1])).toBeTrue();
+    });
+
+    it('is false for a till sale', () => {
+      expect(component.esConsignacion(component.pendientes[0])).toBeFalse();
+    });
+  });
+
+  describe('asignar', () => {
+    beforeEach(() => component.elegirCuenta(component.resumen[0]));
+
+    /**
+     * El reclamo real: un item vendido en consignacion por un comercio tiene que poder asignarse
+     * igual que uno de mostrador, y el backend necesita el origen para saber de que tabla es.
+     */
+    it('sends origen and itemId (not the old ventaItemId) for each selected row', () => {
+      component.pendientes[0].seleccionado = true;
+      component.pendientes[1].seleccionado = true;
+      component.facturaElegida = 5;
+
+      component.asignar();
+
+      expect(facturaService.asignar).toHaveBeenCalledWith(5, [
+        { origen: ORIGEN_VENTA, itemId: 10, margenPct: 40 },
+        { origen: ORIGEN_CONSIGNACION, itemId: 20, margenPct: 40 }
+      ]);
+    });
+
+    it('does nothing with no seleccion or no factura elegida', () => {
+      component.asignar();
+      expect(facturaService.asignar).not.toHaveBeenCalled();
+
+      component.pendientes[0].seleccionado = true;
+      component.asignar();
+      expect(facturaService.asignar).not.toHaveBeenCalled();
+    });
+
+    it('reloads pendientes and resumen on success', () => {
+      component.pendientes[0].seleccionado = true;
+      component.facturaElegida = 5;
+      facturaService.pendientesDeFacturar.calls.reset();
+      cuentaProveedorService.getPendienteDeFacturar.calls.reset();
+
+      component.asignar();
+
+      expect(facturaService.pendientesDeFacturar).toHaveBeenCalled();
+      expect(cuentaProveedorService.getPendienteDeFacturar).toHaveBeenCalled();
+      expect(component.facturaElegida).toBeNull();
+    });
+
+    it('shows an error and keeps asignando false when the server rejects it', () => {
+      facturaService.asignar.and.returnValue(throwError(() => ({ error: { message: 'No corresponde' } })));
+      spyOn(Swal, 'fire');
+      component.pendientes[0].seleccionado = true;
+      component.facturaElegida = 5;
+
+      component.asignar();
+
+      expect(Swal.fire).toHaveBeenCalled();
+      expect(component.asignando).toBeFalse();
+    });
+  });
+
+  describe('imprimir', () => {
+    beforeEach(() => component.elegirCuenta(component.resumen[0]));
+
+    /** La libreria puede no querer reportar todo: imprime solo lo marcado, no la cuenta entera. */
+    it('prints only the selected rows, with the cuenta label', () => {
+      component.pendientes[1].seleccionado = true;
+
+      component.imprimir();
+
+      expect(printService.imprimirPendientesFacturar).toHaveBeenCalledWith(
+        component.cuentaSeleccionada.descripcion, [component.pendientes[1]]);
+    });
+
+    it('does nothing with no seleccion', () => {
+      component.imprimir();
+      expect(printService.imprimirPendientesFacturar).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('seleccion helpers', () => {
+    beforeEach(() => component.elegirCuenta(component.resumen[0]));
+
+    it('toggleTodos marks every row', () => {
+      component.toggleTodos(true);
+      expect(component.pendientes.every(p => p.seleccionado)).toBeTrue();
+      expect(component.algunoSeleccionado).toBeTrue();
+
+      component.toggleTodos(false);
+      expect(component.algunoSeleccionado).toBeFalse();
+    });
+
+    it('totalSeleccionado sums only the checked rows', () => {
+      component.pendientes[1].seleccionado = true;
+      expect(component.totalSeleccionado).toBe(600);
+    });
+  });
+
+  describe('error handling', () => {
+    it('surfaces a backend error message when loading the resumen fails', () => {
+      cuentaProveedorService.getPendienteDeFacturar.and.returnValue(throwError(() => ({ error: { message: 'Caido' } })));
+
+      component.cargarResumen();
+
+      expect(component.error).toBeTrue();
+      expect(component.errMessage).toBe('Caido');
+    });
+  });
+});

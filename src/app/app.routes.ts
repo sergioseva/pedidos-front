@@ -18,6 +18,8 @@ import { RemitosComponent } from './components/remitos/remitos.component';
 import { RemitoImpresoComponent } from './components/impresiones/remito-impreso/remito-impreso.component';
 import { ReciboImpresoComponent } from './components/impresiones/recibo-impreso/recibo-impreso.component';
 import { EstadoCuentaImpresoComponent } from './components/impresiones/estado-cuenta-impreso/estado-cuenta-impreso.component';
+import { PendientesFacturarImpresoComponent } from
+  './components/impresiones/pendientes-facturar-impreso/pendientes-facturar-impreso.component';
 import { DistribuidorasComponent } from './components/distribuidoras/distribuidoras.component';
 import { DistribuidoraComponent } from './components/distribuidora/distribuidora.component';
 import { ConfiguracionRemitoComponent } from './components/configuracion-remito/configuracion-remito.component';
@@ -98,7 +100,8 @@ export const ROUTES: Routes = [
                         { path: 'printpedido/:pedidoId', component: PedidoImpresoComponent },
                         { path: 'printremito/:remitoId', component: RemitoImpresoComponent },
                         { path: 'printrecibo/:remitoId', component: ReciboImpresoComponent },
-                        { path: 'printestadocuenta/:comercioId', component: EstadoCuentaImpresoComponent }
+                        { path: 'printestadocuenta/:comercioId', component: EstadoCuentaImpresoComponent },
+                        { path: 'printpendientesfacturar', component: PendientesFacturarImpresoComponent }
             ]
     },
     { path: '**', component: HomeComponent },

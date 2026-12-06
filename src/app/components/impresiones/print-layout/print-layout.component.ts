@@ -35,7 +35,9 @@ export class PrintLayoutComponent implements OnInit {
     // El encabezado se decide por la ruta del outlet de impresion. Sin el caso del recibo,
     // caia en el default y se imprimia un recibo de pago titulado "NOTA DE PEDIDO".
     const url = this.router.url;
-    if (url.indexOf('printestadocuenta') !== -1) {
+    if (url.indexOf('printpendientesfacturar') !== -1) {
+      this.seccion = 'pendientesfacturar';
+    } else if (url.indexOf('printestadocuenta') !== -1) {
       this.seccion = 'estadocuenta';
     } else if (url.indexOf('printrecibo') !== -1) {
       this.seccion = 'recibo';
@@ -62,6 +64,7 @@ export class PrintLayoutComponent implements OnInit {
   get titulo(): string {
     switch (this.seccion) {
       case 'estadocuenta': return 'DETALLE DE CONSIGNACION';
+      case 'pendientesfacturar': return 'PENDIENTES DE FACTURAR';
       case 'recibo': return 'RECIBO DE PAGO';
       case 'remito': return this.printService.tituloRemito || 'REMITO';
       default: return 'NOTA DE PEDIDO';

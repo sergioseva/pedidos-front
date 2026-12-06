@@ -144,6 +144,7 @@
                         <th scope="col" class="text-right">Vendido</th>
                         <th scope="col" class="text-right">En la calle</th>
                         <th scope="col" class="col-precio text-right">Precio</th>
+                        <th scope="col" class="col-cuenta">Cuenta de Proveedor</th>
                         <th scope="col" class="col-input">Vender</th>
                         <th scope="col" class="col-input">Devolver</th>
                     </tr>
@@ -163,6 +164,17 @@
                                    [ngModel]="fila.precio"
                                    (change)="cambiarPrecio(grupo, fila, $any($event.target).value)">
                         </td>
+                        <td class="col-cuenta">
+                            <ng-select [items]="cuentasProveedor"
+                                       bindLabel="descripcion"
+                                       bindValue="id"
+                                       [clearable]="true"
+                                       [appendTo]="'body'"
+                                       placeholder="Stock propio"
+                                       [ngModel]="fila.cuentaProveedorId"
+                                       (ngModelChange)="cambiarCuentaProveedor(fila, $event)">
+                            </ng-select>
+                        </td>
                         <td>
                             <input type="number" class="form-control form-control-sm text-right"
                                    min="0" [max]="maxVendidos(fila)"
@@ -177,7 +189,7 @@
                 </tbody>
                 <tfoot *ngIf="hayMarcas(grupo)">
                     <tr class="fila-total">
-                        <td colspan="7" class="text-right" style="font-weight: 600;">
+                        <td colspan="8" class="text-right" style="font-weight: 600;">
                             Marcado: {{vendidosDe(grupo)}} vendidos, {{devueltosDe(grupo)}} a devolver
                         </td>
                         <td colspan="3" class="text-right" style="font-weight: 600;">

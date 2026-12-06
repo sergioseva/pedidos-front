@@ -13,4 +13,11 @@ export class ConsignacionEstadoCuentaModel {
     cantidad: number;
     precio: number;
     subtotal: number;
+    /**
+     * De que cuenta de proveedor es este titulo (si la hay); se completa aparte, con
+     * cuentasProveedorDeConsignacion, porque esta fila viene de una consulta agregada que no la
+     * trae. Vacio para un libro de stock propio.
+     */
+    cuentaProveedorId?: number;
+    margenPct?: number;
 }

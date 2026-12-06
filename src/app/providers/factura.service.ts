@@ -60,8 +60,11 @@ export class FacturaService {
     return this.chttp.get(url).pipe(map((items: PendienteFacturarModel[]) => items));
   }
 
-  /** Marca items vendidos como cubiertos por la factura, con margen corregido si corresponde. */
-  asignar(facturaId: number, items: { ventaItemId: number; margenPct?: number }[]) {
+  /**
+   * Marca items vendidos como cubiertos por la factura, con margen corregido si corresponde.
+   * origen distingue de que tabla es itemId: ORIGEN_VENTA o ORIGEN_CONSIGNACION (ver factura.model).
+   */
+  asignar(facturaId: number, items: { origen: string; itemId: number; margenPct?: number }[]) {
     return this.chttp.post(`${this.URLFacturasService}/${facturaId}/asignar`, { items });
   }
 }

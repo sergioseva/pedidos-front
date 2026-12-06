@@ -1,0 +1,51 @@
+<div class="pendientes-page">
+    <div class="row">
+        <div class="col-6">Fecha: {{ fechaEmision | date:'mediumDate':'-0300': 'es-AR' }}</div>
+        <div class="col-6 text-right">De: {{ remitente | uppercase }}</div>
+    </div>
+    <hr>
+
+    <div style="font-weight: bold;">{{ cuenta | uppercase }}</div>
+
+    <p class="leyenda">
+        Detalle de libros vendidos todavia sin facturar, para reportar a la distribuidora.
+    </p>
+
+    <table class="table">
+        <thead class="thead-dark">
+            <tr>
+                <th scope="col">Titulo</th>
+                <th scope="col">ISBN</th>
+                <th scope="col">Origen</th>
+                <th scope="col" class="text-right">Cantidad</th>
+                <th scope="col" class="text-right">Precio</th>
+                <th scope="col" class="text-right">Margen</th>
+                <th scope="col" class="text-right">A Facturar</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr *ngFor="let fila of filas">
+                <td><div class="titulo-truncado" [title]="fila.libro">{{fila.libro}}</div></td>
+                <td>{{fila.isbn}}</td>
+                <td>{{ esConsignacion(fila) ? ('Consignacion: ' + fila.comercio) : 'Mostrador' }}</td>
+                <td class="text-right">{{fila.cantidad}}</td>
+                <td class="text-right">{{formatPrecio(fila.precio)}}</td>
+                <td class="text-right">{{fila.margenPct}}%</td>
+                <td class="text-right">{{formatPrecio(fila.montoAFacturar)}}</td>
+            </tr>
+        </tbody>
+        <tfoot>
+            <tr style="font-weight: bold;">
+                <td colspan="3" class="text-right">TOTALES</td>
+                <td class="text-right">{{ unidades }}</td>
+                <td></td>
+                <td></td>
+                <td class="text-right">{{ formatPrecio(total) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div *ngIf="filas.length === 0" style="text-align: center; padding: 1rem;">
+        No hay libros seleccionados.
+    </div>
+</div>

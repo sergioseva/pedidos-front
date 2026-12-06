@@ -1,11 +1,21 @@
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
+import { PendienteFacturarModel } from '../models/factura.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class PrintRemitoService {
   isPrinting = false;
+
+  /**
+   * Lo que va a imprimir PendientesFacturarImpresoComponent: un subconjunto elegido por el
+   * operador, no "todo lo pendiente de la cuenta". A diferencia de los demas documentos, que se
+   * recargan del backend por id, aca no hay un id de por si -- la seleccion es de la pantalla y
+   * se pierde si no se guarda en algun lado antes de navegar al outlet de impresion.
+   */
+  cuentaPendientesFacturar: string = null;
+  pendientesFacturarSeleccionados: PendienteFacturarModel[] = [];
 
   /**
    * Encabezado grande del remito de venta: `PrintLayoutComponent` no conoce el tipo del remito
@@ -53,6 +63,17 @@ export class PrintRemitoService {
     this.router.navigate(['/',
     { outlets: {
       'print': ['print', 'printestadocuenta', comercioId]
+    }}]);
+  }
+
+  /** cuenta es la etiqueta para mostrar (distribuidora + titular), items ya filtrados por la pantalla. */
+  imprimirPendientesFacturar(cuenta: string, items: PendienteFacturarModel[]) {
+    this.isPrinting = true;
+    this.cuentaPendientesFacturar = cuenta;
+    this.pendientesFacturarSeleccionados = items;
+    this.router.navigate(['/',
+    { outlets: {
+      'print': ['print', 'printpendientesfacturar']
     }}]);
   }
 

@@ -110,5 +110,11 @@ describe('PrintLayoutComponent', () => {
       expect(c.titulo).toBe('RECIBO DE PAGO');
       expect(c.isPedido).toBeFalse();
     });
+
+    it('titles pendientes de facturar without the pedido footer', () => {
+      const c = conUrl('/print/printpendientesfacturar');
+      expect(c.titulo).toBe('PENDIENTES DE FACTURAR');
+      expect(c.isPedido).toBeFalse();
+    });
   });
 });

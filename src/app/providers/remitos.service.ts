@@ -214,6 +214,22 @@ export class RemitosService {
     return this.chttp.post(`${this.URLRemitosService}/consignacion/${comercioId}/precios`, {});
   }
 
+  /**
+   * Cuenta de proveedor nueva (o null para volver a stock propio) para un titulo en consignacion.
+   * No toca el remito de entrega ya emitido; sirve para corregir libros consignados antes de que
+   * existiera esta cuenta, o antes de saber de cual era.
+   */
+  actualizarCuentaProveedorConsignacion(comercioId: number, isbn: string, nombreLibro: string,
+      cuentaProveedorId: number, margenPct: number = null) {
+    return this.chttp.put(`${this.URLRemitosService}/consignacion/cuentaproveedor`,
+      { comercioId, isbn, nombreLibro, cuentaProveedorId, margenPct });
+  }
+
+  /** De que cuenta de proveedor es, hoy, cada titulo que este comercio tiene en consignacion. */
+  getCuentasProveedorDeConsignacion(comercioId: number) {
+    return this.chttp.get(`${this.URLRemitosService}/consignacion/${comercioId}/cuentasproveedor`);
+  }
+
   changeRemito(remito: RemitoModel) {
     this.remitosSource.next(remito);
   }

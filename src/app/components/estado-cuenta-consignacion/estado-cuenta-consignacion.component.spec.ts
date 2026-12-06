@@ -7,6 +7,7 @@ import { EstadoCuentaConsignacionComponent, FilaLiquidable } from './estado-cuen
 import { RemitosService } from '../../providers/remitos.service';
 import { ComercioService } from '../../providers/comercio.service';
 import { PrintRemitoService } from '../../providers/print-remito.service';
+import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
 import { mockBsModalService } from '../../testing/test-helpers';
 import { of, throwError } from 'rxjs';
 
@@ -16,6 +17,7 @@ describe('EstadoCuentaConsignacionComponent', () => {
   let remitosService: any;
   let comercioService: any;
   let printService: any;
+  let cuentaProveedorService: any;
 
   /** Hotel (comision 20%) con dos titulos; Almacen (sin comision) con uno. */
   const filas: any[] = [
@@ -34,7 +36,15 @@ describe('EstadoCuentaConsignacionComponent', () => {
       actualizarPreciosDesdeCatalogo: jasmine.createSpy('actualizarPreciosDesdeCatalogo')
         .and.returnValue(of({ actualizados: 3, sinCoincidencia: 0 })),
       liquidarConsignacion: jasmine.createSpy('liquidarConsignacion').and.returnValue(
-        of({ remitoRetiroId: 10, remitoVentaId: 11, reciboId: 12, totalTapa: 3000, comision: 20, netoAPagar: 2400 }))
+        of({ remitoRetiroId: 10, remitoVentaId: 11, reciboId: 12, totalTapa: 3000, comision: 20, netoAPagar: 2400 })),
+      actualizarCuentaProveedorConsignacion: jasmine.createSpy('actualizarCuentaProveedorConsignacion')
+        .and.returnValue(of({})),
+      getCuentasProveedorDeConsignacion: jasmine.createSpy('getCuentasProveedorDeConsignacion').and.returnValue(of([]))
+    };
+    cuentaProveedorService = {
+      getCuentasProveedor: jasmine.createSpy('getCuentasProveedor').and.returnValue(of([
+        { id: 1, margen: 40, distribuidora: { descripcion: 'Casassa' }, titular: null }
+      ]))
     };
     comercioService = {
       getComercios: jasmine.createSpy('getComercios').and.returnValue(of([])),
@@ -59,6 +69,7 @@ describe('EstadoCuentaConsignacionComponent', () => {
         { provide: RemitosService, useValue: remitosService },
         { provide: ComercioService, useValue: comercioService },
         { provide: PrintRemitoService, useValue: printService },
+        { provide: CuentaProveedorService, useValue: cuentaProveedorService },
         { provide: BsModalService, useValue: mockBsModalService() }
       ]
     }).compileComponents();
@@ -343,6 +354,65 @@ describe('EstadoCuentaConsignacionComponent', () => {
       expect(principito().precio).toBe(1000);
       expect(principito().subtotal).toBe(5000);
       expect(hotel().total).toBe(11000);
+    });
+  });
+
+  describe('cuenta de proveedor', () => {
+    beforeEach(() => cargarGrupos());
+
+    it('should load the cuentas disponibles for the selector', () => {
+      expect(cuentaProveedorService.getCuentasProveedor).toHaveBeenCalled();
+      expect(component.cuentasProveedor[0].descripcion).toBe('Casassa');
+    });
+
+    /**
+     * El reclamo real: los libros consignados antes de que existiera esta cuenta tienen que poder
+     * corregirse, sin reabrir el remito de entrega.
+     */
+    it('should request the cuenta vigente for every comercio in the results', () => {
+      expect(remitosService.getCuentasProveedorDeConsignacion).toHaveBeenCalledWith(1);
+    });
+
+    it('should merge the cuenta vigente onto the matching row', () => {
+      remitosService.getCuentasProveedorDeConsignacion.and.returnValue(
+        of([{ isbn: principito().isbn, nombreLibro: 'El Principito', cuentaProveedorId: 1, margenPct: 40 }]));
+
+      cargarGrupos();
+
+      expect(principito().cuentaProveedorId).toBe(1);
+      expect(principito().margenPct).toBe(40);
+    });
+
+    it('should send the new cuenta and fill in its default margin', () => {
+      component.cambiarCuentaProveedor(principito(), 1);
+
+      expect(remitosService.actualizarCuentaProveedorConsignacion)
+        .toHaveBeenCalledWith(1, principito().isbn, 'El Principito', 1, 40);
+      expect(principito().cuentaProveedorId).toBe(1);
+      expect(principito().margenPct).toBe(40);
+    });
+
+    /** Volver a stock propio: ng-select manda null al limpiar la seleccion. */
+    it('should clear the cuenta and margin when unselected (stock propio)', () => {
+      component.cambiarCuentaProveedor(principito(), 1);
+
+      component.cambiarCuentaProveedor(principito(), null);
+
+      expect(remitosService.actualizarCuentaProveedorConsignacion)
+        .toHaveBeenCalledWith(1, principito().isbn, 'El Principito', null, null);
+      expect(principito().cuentaProveedorId).toBeNull();
+      expect(principito().margenPct).toBeNull();
+    });
+
+    /** La pantalla no puede quedar mostrando una cuenta que el servidor no acepto. */
+    it('should roll the row back when the server rejects it', () => {
+      remitosService.actualizarCuentaProveedorConsignacion.and.returnValue(
+        throwError(() => ({ error: { message: 'no' } })));
+
+      component.cambiarCuentaProveedor(principito(), 1);
+
+      expect(principito().cuentaProveedorId).toBeUndefined();
+      expect(principito().margenPct).toBeUndefined();
     });
   });
 

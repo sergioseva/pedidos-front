@@ -3,8 +3,9 @@ import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
 import { FacturaService } from '../../providers/factura.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
-import { PendienteFacturarModel, FacturaModel, etiquetaTipoFactura } from '../../models/factura.model';
+import { PendienteFacturarModel, FacturaModel, etiquetaTipoFactura, ORIGEN_CONSIGNACION } from '../../models/factura.model';
 import { ResumenCuentaProveedorModel, etiquetaResumenCuentaProveedor } from '../../models/cuenta-proveedor.model';
+import { PrintRemitoService } from '../../providers/print-remito.service';
 
 interface PendienteFila extends PendienteFacturarModel {
   seleccionado: boolean;
@@ -28,6 +29,7 @@ export class FacturasPendientesComponent implements OnInit {
 
   constructor(private facturaService: FacturaService,
               private cuentaProveedorService: CuentaProveedorService,
+              public printService: PrintRemitoService,
               private datePipe: DatePipe) { }
 
   ngOnInit() {
@@ -105,7 +107,7 @@ export class FacturasPendientesComponent implements OnInit {
       return;
     }
     this.asignando = true;
-    const payload = items.map(i => ({ ventaItemId: i.ventaItemId, margenPct: i.margenPct }));
+    const payload = items.map(i => ({ origen: i.origen, itemId: i.itemId, margenPct: i.margenPct }));
     this.facturaService.asignar(this.facturaElegida, payload).subscribe(
       () => {
         this.asignando = false;
@@ -127,5 +129,21 @@ export class FacturasPendientesComponent implements OnInit {
 
   formatPrecio(value: number): string {
     return '$ ' + Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(value || 0);
+  }
+
+  esConsignacion(fila: PendienteFacturarModel): boolean {
+    return fila.origen === ORIGEN_CONSIGNACION;
+  }
+
+  /**
+   * La libreria puede no querer reportar todo lo pendiente de una vez: imprime solo lo marcado,
+   * no la lista entera de la cuenta.
+   */
+  imprimir() {
+    const items = this.pendientes.filter(p => p.seleccionado);
+    if (!items.length) {
+      return;
+    }
+    this.printService.imprimirPendientesFacturar(this.cuentaSeleccionada.descripcion, items);
   }
 }

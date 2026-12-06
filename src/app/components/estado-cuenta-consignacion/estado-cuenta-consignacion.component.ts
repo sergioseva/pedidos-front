@@ -8,6 +8,8 @@ import { ConsignacionEstadoCuentaModel } from 'src/app/models/consignacion-estad
 import { LiquidacionModel, LiquidacionResultadoModel } from 'src/app/models/liquidacion.model';
 import { PrintRemitoService } from 'src/app/providers/print-remito.service';
 import { MEDIOS_PAGO, MEDIO_EFECTIVO } from 'src/app/models/medio-pago.model';
+import { CuentaProveedorService } from 'src/app/providers/cuenta-proveedor.service';
+import { CuentaProveedorModel, etiquetaCuentaProveedor } from 'src/app/models/cuenta-proveedor.model';
 
 /** Una fila del estado de cuenta mas lo que el operador marco todavia sin confirmar. */
 export interface FilaLiquidable extends ConsignacionEstadoCuentaModel {
@@ -67,14 +69,23 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
   resultado: LiquidacionResultadoModel;
   comercioLiquidado: string;
 
+  /** Para el selector opcional de cuenta de proveedor en cada fila. */
+  cuentasProveedor: (CuentaProveedorModel & { descripcion: string })[] = [];
+
   constructor(private rs: RemitosService,
               private comercioService: ComercioService,
+              private cuentaProveedorService: CuentaProveedorService,
               public printService: PrintRemitoService,
               private modalService: BsModalService) { }
 
   ngOnInit() {
     this.comercioService.getResumenConsignacion()
       .subscribe(comercios => this.comercios = comercios.map(c => this.conEtiqueta(c)));
+    this.cuentaProveedorService.getCuentasProveedor().subscribe(
+      (cuentas: CuentaProveedorModel[]) => {
+        this.cuentasProveedor = cuentas.map((c: any) => ({ ...c, descripcion: etiquetaCuentaProveedor(c) }));
+      },
+      () => this.cuentasProveedor = []);
     // No se carga nada al entrar: con muchos negocios y muchos titulos, listar todo es una espera
     // larga para algo que despues hay que filtrar igual. Primero se elige negocio o se busca libro.
   }
@@ -119,6 +130,7 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
     this.rs.estadoCuentaConsignacion(comercioId, this.libro).subscribe(
       (filas: ConsignacionEstadoCuentaModel[]) => {
         this.grupos = this.agrupar(filas);
+        this.cargarCuentasProveedor();
         this.loading = false;
         this.error = false;
         this.searchPerformed = true;
@@ -284,6 +296,64 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
 
   private recalcularGrupo(grupo: GrupoComercio) {
     grupo.total = grupo.filas.reduce((acc, f) => acc + (f.subtotal || 0), 0);
+  }
+
+  // --- Cuenta de proveedor (libros consignados antes de que existiera esta cuenta) ---
+
+  private normTitulo(isbn: string, nombreLibro: string): string {
+    const norm = (v: string) => (v || '').trim().toLowerCase();
+    return `${norm(isbn)}|${norm(nombreLibro)}`;
+  }
+
+  /**
+   * El estado de cuenta es una consulta agregada que no trae la cuenta de proveedor: se completa
+   * aparte, un pedido por cada comercio presente en los resultados (uno solo salvo que se este
+   * buscando por titulo sin elegir negocio).
+   */
+  private cargarCuentasProveedor() {
+    Array.from(new Set(this.grupos.map(g => g.comercioId))).forEach(comercioId => {
+      this.rs.getCuentasProveedorDeConsignacion(comercioId).subscribe(
+        (cuentas: any[]) => {
+          const grupo = this.grupos.find(g => g.comercioId === comercioId);
+          if (!grupo) {
+            return;
+          }
+          (cuentas || []).forEach(c => {
+            const fila = grupo.filas.find(f => this.normTitulo(f.isbn, f.nombreLibro) === this.normTitulo(c.isbn, c.nombreLibro));
+            if (fila) {
+              fila.cuentaProveedorId = c.cuentaProveedorId;
+              fila.margenPct = c.margenPct;
+            }
+          });
+        },
+        () => { /* sin cuenta vigente para mostrar, el titulo queda como stock propio */ });
+    });
+  }
+
+  /**
+   * Corrige la cuenta de un libro ya consignado, sin reabrir el remito de entrega -- para los
+   * libros consignados antes de que existiera esta cuenta, o antes de saber de cual era.
+   */
+  cambiarCuentaProveedor(fila: FilaLiquidable, cuentaProveedorId: number) {
+    const anteriorCuenta = fila.cuentaProveedorId;
+    const anteriorMargen = fila.margenPct;
+    const cuenta = this.cuentasProveedor.find(c => c.id === cuentaProveedorId);
+
+    fila.cuentaProveedorId = cuentaProveedorId || null;
+    fila.margenPct = fila.cuentaProveedorId ? (cuenta ? cuenta.margen : null) : null;
+
+    this.rs.actualizarCuentaProveedorConsignacion(
+        fila.comercioId, fila.isbn, fila.nombreLibro, fila.cuentaProveedorId, fila.margenPct).subscribe(
+      () => {},
+      (err) => {
+        fila.cuentaProveedorId = anteriorCuenta;
+        fila.margenPct = anteriorMargen;
+        Swal.fire({
+          title: 'Cuenta de proveedor',
+          text: (err.error && err.error.message) || 'No se pudo actualizar la cuenta de proveedor',
+          icon: 'error'
+        });
+      });
   }
 
   // --- Totales de lo marcado ---

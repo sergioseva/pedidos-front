@@ -56,7 +56,7 @@
 }
 
 .col-isbn {
-    min-width: 95px;
+    min-width: 85px;
 }
 
 /* Los numeros no necesitan mas que sus encabezados. */
@@ -65,12 +65,62 @@
 }
 
 .col-input {
-    width: 72px;
+    width: 62px;
 }
 
-/* Alcanza para un precio de seis digitos sin que la grilla vuelva a desbordar. */
+/*
+ * Alcanza para un precio de seis digitos sin que la grilla vuelva a desbordar -- siempre que el
+ * numero no comparta la celda con las flechitas nativas del input number, que le tapaban el
+ * ultimo digito. Se esconden mas abajo por esa razon, no por estetica.
+ */
 .col-precio {
     width: 92px;
+}
+
+/*
+ * La cuenta de proveedor se sumo como columna 11, y con el ancho que trae ng-select por defecto
+ * la grilla volvia a desbordar y 'Devolver' quedaba cortada contra el borde del card. Un ancho
+ * fijo, chico, hace lo mismo que col-precio/col-input para las demas columnas angostas.
+ *
+ * El ancho de col-cuenta por si solo no alcanza: ng-select no hereda el ancho de su <td>, se
+ * dimensiona por su propio contenido (el texto de la cuenta elegida) salvo que se lo fuerce.
+ */
+.col-cuenta {
+    min-width: 0;
+    width: 130px;
+}
+
+/*
+ * ng-select ya trae "display:block; width:100%" de fabrica, pero en una tabla con
+ * table-layout automatico eso no alcanza: el ancho de la columna se calcula por el contenido
+ * (el texto de la cuenta elegida, sin acortar), asi que la celda crecia igual aunque el <td>
+ * dijera 130px. Fijar un ancho en PIXELS (no en 100%) le da a esa cuenta un tamaño propio
+ * chico para que la tabla lo use al calcular la columna.
+ */
+:host ::ng-deep .col-cuenta ng-select,
+:host ::ng-deep .col-cuenta .ng-select-container {
+    width: 130px;
+    max-width: 130px;
+}
+
+:host ::ng-deep .col-cuenta .ng-select-container {
+    min-height: 31px;
+    font-size: 0.8rem;
+}
+
+/*
+ * Las flechitas nativas de un input number se superponen al texto cuando la celda es angosta, y
+ * con un precio de 5 o 6 digitos tapaban el ultimo ("33999" se leia "3399"). Nadie las usa para
+ * cargar un precio o una cantidad a mano, asi que no hacen falta.
+ */
+.card-body table input[type="number"]::-webkit-outer-spin-button,
+.card-body table input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.card-body table input[type="number"] {
+    -moz-appearance: textfield;
 }
 
 .col-input input,

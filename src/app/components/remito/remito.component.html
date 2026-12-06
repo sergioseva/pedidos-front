@@ -78,6 +78,7 @@
                                         <th scope="col" style="min-width: 80px;">ISBN</th>
                                         <th scope="col" style="min-width: 70px;">Precio</th>
                                         <th scope="col" style="min-width: 70px;">Cantidad</th>
+                                        <th *ngIf="esConsignacion" scope="col" style="min-width: 180px;">Cuenta de Proveedor</th>
                                         <th scope="col" style="width: 50px;"></th>
                                     </tr>
                                 </thead>
@@ -94,6 +95,17 @@
                                                    [disabled]="remito.finalizado"
                                                    [ngModel]="item.ri_cantidad"
                                                    (ngModelChange)="cambiarCantidad(item, $event)">
+                                        </td>
+                                        <td *ngIf="esConsignacion">
+                                            <ng-select [items]="cuentasProveedor"
+                                                       bindLabel="descripcion"
+                                                       [clearable]="true"
+                                                       [appendTo]="'body'"
+                                                       [disabled]="remito.finalizado"
+                                                       placeholder="Stock propio"
+                                                       [(ngModel)]="item.cuentaProveedor"
+                                                       (ngModelChange)="onCuentaProveedorChange(item)">
+                                            </ng-select>
                                         </td>
                                         <td>
                                             <div class="table-actions">
