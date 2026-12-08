@@ -64,4 +64,10 @@ export class DetalleCajaModel {
   medioPago: string;
   descripcion: string;
   monto: number;
+  /**
+   * Id del documento de origen (Venta, el remito de venta de la consignacion, MovimientoSocio,
+   * MovimientoCaja o Factura), para poder abrir su detalle completo. Null si alguna vez llega un
+   * origen que esta pantalla todavia no sabe resolver.
+   */
+  origenId?: number;
 }

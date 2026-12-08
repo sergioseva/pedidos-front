@@ -1,8 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, TemplateRef } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import Swal from 'sweetalert2';
 import { CajaService } from '../../providers/caja.service';
+import { VentasService } from '../../providers/ventas.service';
+import { RemitosService } from '../../providers/remitos.service';
+import { FacturaService } from '../../providers/factura.service';
+import { MovimientoSocioService } from '../../providers/movimiento-socio.service';
+import { etiquetaTipoMovimiento } from '../../models/movimiento-socio.model';
 import { DetalleCajaModel, MovimientoCajaModel, ResumenCajaModel, TIPO_EGRESO, TIPOS_MOVIMIENTO_CAJA,
+         ORIGEN_VENTA, ORIGEN_CONSIGNACION, ORIGEN_SOCIO, ORIGEN_MANUAL, ORIGEN_FACTURA,
          etiquetaTipoMovimientoCaja, etiquetaOrigenCaja } from '../../models/caja.model';
 import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
 
@@ -31,7 +38,22 @@ export class CajaComponent implements OnInit {
   guardando = false;
   nuevo: Partial<MovimientoCajaModel> = {};
 
+  /** Lo que se esta mostrando en el modal de detalle, segun el origen de la fila elegida. */
+  detalleAbierto: DetalleCajaModel;
+  ventaDetalle: any;
+  remitoDetalle: any;
+  facturaDetalle: any;
+  movimientoSocioDetalle: any;
+  movimientoManualDetalle: MovimientoCajaModel;
+  cargandoDetalle = false;
+  modalRef: BsModalRef;
+
   constructor(private cajaService: CajaService,
+              private ventasService: VentasService,
+              private remitosService: RemitosService,
+              private facturaService: FacturaService,
+              private movimientoSocioService: MovimientoSocioService,
+              private modalService: BsModalService,
               private datePipe: DatePipe) { }
 
   ngOnInit() {
@@ -89,6 +111,11 @@ export class CajaComponent implements OnInit {
     return etiquetaTipoMovimientoCaja(tipo);
   }
 
+  /** RETIRO/APORTE/etc. de MovimientoSocio, un dominio distinto al INGRESO/EGRESO de Caja. */
+  etiquetaDeTipoSocio(tipo: string): string {
+    return etiquetaTipoMovimiento(tipo);
+  }
+
   etiquetaDeOrigen(origen: string): string {
     return etiquetaOrigenCaja(origen);
   }
@@ -141,6 +168,55 @@ export class CajaComponent implements OnInit {
 
   esEgreso(tipo: string): boolean {
     return tipo === TIPO_EGRESO;
+  }
+
+  /**
+   * El resumen ya dice lo esencial de cada movimiento; esto trae el documento completo detras.
+   * Para MANUAL no hace falta pedir nada: ya esta cargado en `movimientos`, la otra tabla de esta
+   * misma pantalla.
+   */
+  verDetalle(d: DetalleCajaModel, template: TemplateRef<any>) {
+    this.detalleAbierto = d;
+    this.ventaDetalle = null;
+    this.remitoDetalle = null;
+    this.facturaDetalle = null;
+    this.movimientoSocioDetalle = null;
+    this.movimientoManualDetalle = null;
+    this.cargandoDetalle = true;
+    this.modalRef = this.modalService.show(template, { class: 'modal-lg' });
+
+    const listo = () => this.cargandoDetalle = false;
+    const fallo = () => {
+      this.cargandoDetalle = false;
+      Swal.fire({ title: 'Detalle del movimiento', text: 'No se pudo cargar el detalle', icon: 'error' });
+    };
+
+    switch (d.origen) {
+      case ORIGEN_VENTA:
+        this.ventasService.getVenta(d.origenId).subscribe((v) => { this.ventaDetalle = v; listo(); }, fallo);
+        break;
+      case ORIGEN_CONSIGNACION:
+        this.remitosService.getRemito(d.origenId).subscribe((r) => { this.remitoDetalle = r; listo(); }, fallo);
+        break;
+      case ORIGEN_FACTURA:
+        this.facturaService.getFactura(d.origenId).subscribe((f) => { this.facturaDetalle = f; listo(); }, fallo);
+        break;
+      case ORIGEN_SOCIO:
+        this.movimientoSocioService.getById(d.origenId).subscribe((m) => { this.movimientoSocioDetalle = m; listo(); }, fallo);
+        break;
+      case ORIGEN_MANUAL:
+        this.movimientoManualDetalle = this.movimientos.find(m => m.id === d.origenId);
+        listo();
+        break;
+      default:
+        listo();
+    }
+  }
+
+  cerrarDetalle() {
+    if (this.modalRef) {
+      this.modalRef.hide();
+    }
   }
 
   formatPrecio(value: number): string {

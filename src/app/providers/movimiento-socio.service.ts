@@ -33,6 +33,12 @@ export class MovimientoSocioService {
       .pipe(map((saldos: SaldoSocioModel[]) => saldos));
   }
 
+  /** El detalle completo de un movimiento: trae contraparte y detalle, que el resumen de Caja no muestra. */
+  getById(id: number): Observable<MovimientoSocioModel> {
+    return this.chttp.get(`${this.URLMovimientosSocioService}/${id}`)
+      .pipe(map((movimiento: MovimientoSocioModel) => movimiento));
+  }
+
   insertMovimiento(movimiento: MovimientoSocioModel) {
     return this.chttp.post(this.URLMovimientosSocioService, movimiento);
   }

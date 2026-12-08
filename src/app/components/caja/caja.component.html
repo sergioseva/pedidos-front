@@ -119,6 +119,7 @@
                 <th>Medio de pago</th>
                 <th>Descripcion</th>
                 <th class="text-right">Monto</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -129,6 +130,12 @@
                 <td>{{ d.descripcion }}</td>
                 <td class="text-right" [style.color]="d.monto < 0 ? '#B4463A' : '#3C7A5B'" style="font-weight: 600;">
                     {{ formatPrecio(d.monto) }}
+                </td>
+                <td>
+                    <button title="Ver detalle" type="button" class="btn btn-icon"
+                            (click)="verDetalle(d, detalleModal)">
+                        <i class="fa fa-search"></i>
+                    </button>
                 </td>
             </tr>
         </tbody>
@@ -184,3 +191,123 @@
     <h4 class="alert-heading"><i class="fa fa-times-circle" style="margin-right: 0.375rem;"></i>Error general</h4>
     <p class="mb-0">{{errMessage}}</p>
 </div>
+
+<ng-template #detalleModal>
+    <div class="modal-header">
+        <h5 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
+            <i class="fa fa-search"></i> Detalle del movimiento
+        </h5>
+        <button type="button" class="close" (click)="cerrarDetalle()">
+            <span>&times;</span>
+        </button>
+    </div>
+    <div class="modal-body">
+        <div *ngIf="cargandoDetalle" style="text-align: center; padding: 1.5rem;">
+            <i class="fa fa-spinner fa-spin fa-2x"></i>
+        </div>
+
+        <ng-container *ngIf="!cargandoDetalle">
+            <!-- VENTA: mismo detalle de items que la pantalla de Ventas. -->
+            <div *ngIf="detalleAbierto.origen === 'VENTA' && ventaDetalle">
+                <div class="row" style="margin-bottom: 0.75rem;">
+                    <div class="col-6">Fecha: {{ ventaDetalle.fecha | date:'dd/MM/yyyy HH:mm':'-0300':'es-AR' }}</div>
+                    <div class="col-6 text-right">Medio de pago: {{ etiquetaDeMedio(ventaDetalle.medioPago) }}</div>
+                </div>
+                <div *ngIf="ventaDetalle.cliente">Cliente: {{ ventaDetalle.cliente.nombre }}</div>
+                <div *ngIf="ventaDetalle.observaciones">Observaciones: {{ ventaDetalle.observaciones }}</div>
+                <table class="table table-sm" style="margin-top: 0.75rem;">
+                    <thead>
+                        <tr>
+                            <th>Libro</th>
+                            <th class="text-right">Cantidad</th>
+                            <th class="text-right">Precio</th>
+                            <th class="text-right">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let i of ventaDetalle.items">
+                            <td>{{ i.libro }}</td>
+                            <td class="text-right">{{ i.cantidad }}</td>
+                            <td class="text-right">{{ formatPrecio(i.precio) }}</td>
+                            <td class="text-right">{{ formatPrecio(i.cantidad * i.precio) }}</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr style="font-weight: 600;">
+                            <td colspan="3" class="text-right">Total</td>
+                            <td class="text-right">{{ formatPrecio(ventaDetalle.total) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- CONSIGNACION: el remito de venta que genero el cobro, con sus items. -->
+            <div *ngIf="detalleAbierto.origen === 'CONSIGNACION' && remitoDetalle">
+                <div class="row" style="margin-bottom: 0.75rem;">
+                    <div class="col-6">Fecha: {{ remitoDetalle.re_fecha | date:'dd/MM/yyyy HH:mm':'-0300':'es-AR' }}</div>
+                    <div class="col-6 text-right">Negocio: {{ remitoDetalle.re_comercio_cm?.descripcion }}</div>
+                </div>
+                <table class="table table-sm" style="margin-top: 0.75rem;">
+                    <thead>
+                        <tr>
+                            <th>Libro</th>
+                            <th class="text-right">Cantidad</th>
+                            <th class="text-right">Precio</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let i of remitoDetalle.items">
+                            <td>{{ i.ri_nombre_libro }}</td>
+                            <td class="text-right">{{ i.ri_cantidad }}</td>
+                            <td class="text-right">{{ formatPrecio(i.ri_precio) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div *ngIf="remitoDetalle.re_comision" class="text-hint">
+                    Comision del negocio: {{ remitoDetalle.re_comision }}%
+                </div>
+                <div style="font-weight: 600; margin-top: 0.5rem;">
+                    Neto cobrado: {{ formatPrecio(detalleAbierto.monto) }}
+                </div>
+            </div>
+
+            <!-- FACTURA: el pago de una cuenta de proveedor. -->
+            <div *ngIf="detalleAbierto.origen === 'FACTURA' && facturaDetalle">
+                <div>Numero: {{ facturaDetalle.numero }}</div>
+                <div *ngIf="facturaDetalle.cuentaProveedor">
+                    Proveedor: {{ facturaDetalle.cuentaProveedor.distribuidora?.descripcion }}
+                    <span *ngIf="facturaDetalle.cuentaProveedor.titular">({{ facturaDetalle.cuentaProveedor.titular }})</span>
+                </div>
+                <div>Fecha de factura: {{ facturaDetalle.fecha | date:'dd/MM/yyyy':'-0300':'es-AR' }}</div>
+                <div *ngIf="facturaDetalle.vencimiento">
+                    Vencimiento: {{ facturaDetalle.vencimiento | date:'dd/MM/yyyy':'-0300':'es-AR' }}
+                </div>
+                <div>Fecha de pago: {{ facturaDetalle.fechaPago | date:'dd/MM/yyyy':'-0300':'es-AR' }}</div>
+                <div>Medio de pago: {{ etiquetaDeMedio(facturaDetalle.medioPago) }}</div>
+                <div style="font-weight: 600; margin-top: 0.5rem;">Monto: {{ formatPrecio(facturaDetalle.monto) }}</div>
+            </div>
+
+            <!-- SOCIO: trae contraparte y detalle, que el resumen de Caja no muestra. -->
+            <div *ngIf="detalleAbierto.origen === 'SOCIO' && movimientoSocioDetalle">
+                <div>Socio: {{ movimientoSocioDetalle.socio }}</div>
+                <div>Tipo: {{ etiquetaDeTipoSocio(movimientoSocioDetalle.tipo) }}</div>
+                <div *ngIf="movimientoSocioDetalle.contraparte">Contraparte: {{ movimientoSocioDetalle.contraparte }}</div>
+                <div *ngIf="movimientoSocioDetalle.detalle">Detalle: {{ movimientoSocioDetalle.detalle }}</div>
+                <div>Medio de pago: {{ etiquetaDeMedio(movimientoSocioDetalle.medioPago) }}</div>
+                <div style="font-weight: 600; margin-top: 0.5rem;">
+                    Monto: {{ formatPrecio(movimientoSocioDetalle.monto) }}
+                </div>
+            </div>
+
+            <!-- MANUAL: ya esta cargado en memoria, nada que pedirle al backend. -->
+            <div *ngIf="detalleAbierto.origen === 'MANUAL' && movimientoManualDetalle">
+                <div>Tipo: {{ etiquetaDeTipo(movimientoManualDetalle.tipo) }}</div>
+                <div>Detalle: {{ movimientoManualDetalle.detalle }}</div>
+                <div>Medio de pago: {{ etiquetaDeMedio(movimientoManualDetalle.medioPago) }}</div>
+                <div style="font-weight: 600; margin-top: 0.5rem;">
+                    Monto: {{ formatPrecio(movimientoManualDetalle.monto) }}
+                </div>
+            </div>
+        </ng-container>
+    </div>
+</ng-template>

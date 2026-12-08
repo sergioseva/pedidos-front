@@ -31,6 +31,11 @@ export class VentasService {
     return this.chttp.post(this.URLVentasService, venta);
   }
 
+  /** El detalle completo, con items: admin-only en el backend, tambien abierto a CONTABLE. */
+  getVenta(id: number) {
+    return this.chttp.get(`${this.URLVentasService}/${id}`);
+  }
+
   buscarVentas(parametro: string, fechaDesde: string, fechaHasta: string) {
     const url = `${this.URLVentasService}/search/findByAny?parametro=${parametro ?? ''}`
       + `&fechaDesde=${fechaDesde ?? ''}&fechaHasta=${fechaHasta ?? ''}`;
