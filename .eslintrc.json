@@ -31,6 +31,7 @@
         "@typescript-eslint/no-this-alias": "warn",
         "@angular-eslint/no-empty-lifecycle-method": "off",
         "@angular-eslint/prefer-standalone": "off",
+        "@angular-eslint/prefer-inject": "off",
         "@angular-eslint/component-selector": ["error", { "type": "element", "prefix": "app", "style": "kebab-case" }],
         "@angular-eslint/directive-selector": ["warn", { "type": "attribute", "prefix": "app", "style": "camelCase" }]
       }

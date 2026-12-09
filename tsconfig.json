@@ -9,7 +9,7 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "skipLibCheck": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "module": "es2022",
     "target": "ES2022",
     "useDefineForClassFields": false,
