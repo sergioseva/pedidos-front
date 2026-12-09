@@ -65,14 +65,14 @@
                 "serve": {
                     "builder": "@angular-devkit/build-angular:dev-server",
                     "options": {
-                        "browserTarget": "libreria:build"
+                      "buildTarget": "libreria:build"
                     },
                     "configurations": {
                         "production": {
-                            "browserTarget": "libreria:build:production"
+                          "buildTarget": "libreria:build:production"
                         },
                         "development": {
-                            "browserTarget": "libreria:build:development"
+                          "buildTarget": "libreria:build:development"
                         }
                     },
                     "defaultConfiguration": "development"
@@ -80,7 +80,7 @@
                 "extract-i18n": {
                     "builder": "@angular-devkit/build-angular:extract-i18n",
                     "options": {
-                        "browserTarget": "libreria:build"
+                      "buildTarget": "libreria:build"
                     }
                 },
                 "test": {
