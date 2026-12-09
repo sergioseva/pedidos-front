@@ -160,8 +160,8 @@ export function load(http: HttpClient, config: ConfigService): (() => Promise<bo
   imports: [
     BrowserModule,
     RouterModule.forRoot(ROUTES),
-    PaginationModule.forRoot(),
-    ModalModule.forRoot(),
+    PaginationModule,
+    ModalModule,
     FormsModule,
     ReactiveFormsModule,
     NgSelectModule

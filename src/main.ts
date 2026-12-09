@@ -1,4 +1,4 @@
-import { enableProdMode } from '@angular/core';
+import { enableProdMode, provideZoneChangeDetection } from '@angular/core';
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 import * as Sentry from '@sentry/angular';
 
@@ -27,6 +27,7 @@ async function initSentry(): Promise<void> {
 }
 
 initSentry().finally(() => {
-  platformBrowserDynamic().bootstrapModule(AppModule)
+  // Desde Angular 21 el default es sin zone.js: esto mantiene la deteccion de cambios de siempre.
+  platformBrowserDynamic().bootstrapModule(AppModule, { applicationProviders: [provideZoneChangeDetection()] })
     .catch(err => console.error(err));
 });
