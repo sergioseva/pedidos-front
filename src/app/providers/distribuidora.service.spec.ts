@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { DistribuidoraService } from './distribuidora.service';
 import { CustomHttpClientService } from '../services/custom-http-client.service';
 import { AuthService } from '../services/auth.service';
 import { ConfigService } from './config.service';
 import { mockCustomHttpClient, mockAuthService, mockConfigService, createDistribuidora } from '../testing/test-helpers';
 import { of } from 'rxjs';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 describe('DistribuidoraService', () => {
   let service: DistribuidoraService;
@@ -15,12 +16,13 @@ describe('DistribuidoraService', () => {
     chttp = mockCustomHttpClient();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       providers: [
         DistribuidoraService,
         { provide: CustomHttpClientService, useValue: chttp },
         { provide: AuthService, useValue: mockAuthService() },
-        { provide: ConfigService, useValue: mockConfigService() }
+        { provide: ConfigService, useValue: mockConfigService() },
+        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClientTesting()
       ]
     });
 

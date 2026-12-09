@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ConfiguracionService } from './configuracion.service';
 import { CustomHttpClientService } from '../services/custom-http-client.service';
 import { ConfigService } from './config.service';
 import { mockCustomHttpClient, mockConfigService } from '../testing/test-helpers';
 import { of } from 'rxjs';
 import { ConfiguracionModel } from '../models/configuracion.model';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 describe('ConfiguracionService', () => {
   let service: ConfiguracionService;
@@ -16,11 +17,12 @@ describe('ConfiguracionService', () => {
     chttp = mockCustomHttpClient();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       providers: [
         ConfiguracionService,
         { provide: CustomHttpClientService, useValue: chttp },
-        { provide: ConfigService, useValue: mockConfigService() }
+        { provide: ConfigService, useValue: mockConfigService() },
+        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClientTesting()
       ]
     });
 

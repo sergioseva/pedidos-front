@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { PedidosService } from './pedidos.service';
 import { CustomHttpClientService } from '../services/custom-http-client.service';
 import { AuthService } from '../services/auth.service';
@@ -9,6 +9,7 @@ import { of } from 'rxjs';
 import { PedidoItemModel } from '../models/pedido.item';
 import { PedidoModel } from '../models/pedido.model';
 import { ClienteModel } from '../models/cliente.model';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 describe('PedidosService', () => {
   let service: PedidosService;
@@ -18,12 +19,13 @@ describe('PedidosService', () => {
     chttp = mockCustomHttpClient();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       providers: [
         PedidosService,
         { provide: CustomHttpClientService, useValue: chttp },
         { provide: AuthService, useValue: mockAuthService() },
-        { provide: ConfigService, useValue: mockConfigService() }
+        { provide: ConfigService, useValue: mockConfigService() },
+        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClientTesting()
       ]
     });
 

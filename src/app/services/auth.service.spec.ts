@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from './auth.service';
 import { ConfigService } from '../providers/config.service';
 import { mockConfigService } from '../testing/test-helpers';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 function createTestJwt(payload: any, expiredOffset?: number): string {
   const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
@@ -22,10 +23,11 @@ describe('AuthService', () => {
     localStorage.clear();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       providers: [
         AuthService,
-        { provide: ConfigService, useValue: mockConfigService() }
+        { provide: ConfigService, useValue: mockConfigService() },
+        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClientTesting()
       ]
     });
 

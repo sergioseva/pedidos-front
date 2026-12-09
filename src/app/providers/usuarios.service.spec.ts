@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { UsuariosService } from './usuarios.service';
 import { CustomHttpClientService } from '../services/custom-http-client.service';
 import { AuthService } from '../services/auth.service';
@@ -7,6 +7,7 @@ import { ConfigService } from './config.service';
 import { mockCustomHttpClient, mockAuthService, mockConfigService } from '../testing/test-helpers';
 import { of } from 'rxjs';
 import { UsuarioModel } from '../models/usuario.model';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 describe('UsuariosService', () => {
   let service: UsuariosService;
@@ -17,12 +18,13 @@ describe('UsuariosService', () => {
     chttp = mockCustomHttpClient();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       providers: [
         UsuariosService,
         { provide: CustomHttpClientService, useValue: chttp },
         { provide: AuthService, useValue: mockAuthService() },
-        { provide: ConfigService, useValue: mockConfigService() }
+        { provide: ConfigService, useValue: mockConfigService() },
+        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClientTesting()
       ]
     });
 

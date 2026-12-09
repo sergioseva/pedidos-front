@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { RemitosService } from './remitos.service';
 import { CustomHttpClientService } from '../services/custom-http-client.service';
 import { AuthService } from '../services/auth.service';
@@ -10,6 +10,7 @@ import { RemitoModel, TIPO_CONSIGNACION, TIPO_DEVOLUCION } from '../models/remit
 import { RemitoItemModel } from '../models/remito-item.model';
 import { DistribuidoraModel } from '../models/distribuidora.model';
 import { ComercioModel } from '../models/comercio.model';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 describe('RemitosService', () => {
   let service: RemitosService;
@@ -19,12 +20,13 @@ describe('RemitosService', () => {
     chttp = mockCustomHttpClient();
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       providers: [
         RemitosService,
         { provide: CustomHttpClientService, useValue: chttp },
         { provide: AuthService, useValue: mockAuthService() },
-        { provide: ConfigService, useValue: mockConfigService() }
+        { provide: ConfigService, useValue: mockConfigService() },
+        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClientTesting()
       ]
     });
 
