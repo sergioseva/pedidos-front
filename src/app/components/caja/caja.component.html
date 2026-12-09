@@ -8,8 +8,8 @@
 <div class="alert alert-info" style="margin-bottom: 1rem;">
     <i class="fa fa-info-circle" style="margin-right: 0.375rem;"></i>
     Reemplaza la hoja de "caja" del Excel. Lo vendido de mostrador y lo cobrado a comercios en consignacion se
-    suman solos, agrupados por medio de pago; cargue aca lo que no sea ninguno de los dos (depositos, retiros
-    para el banco, ajustes).
+    suman solos, agrupados por medio de pago, igual que los gastos (cada uno resta del medio del que salió la
+    plata) y las facturas pagadas; cargue aca lo que no sea nada de eso (depositos, retiros para el banco, ajustes).
 </div>
 
 <div *ngIf="showNuevoMovimiento" style="border: 1.5px solid var(--primary); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; background: #FEF3C7;">
@@ -81,6 +81,7 @@
                 <th class="text-right">Socios</th>
                 <th class="text-right">Cargado a mano</th>
                 <th class="text-right">Facturas pagadas</th>
+                <th class="text-right">Gastos</th>
                 <th class="text-right">Total</th>
             </tr>
         </thead>
@@ -92,6 +93,7 @@
                 <td class="text-right">{{ formatPrecio(r.socios) }}</td>
                 <td class="text-right">{{ formatPrecio(r.manual) }}</td>
                 <td class="text-right" [style.color]="r.facturas < 0 ? '#B4463A' : null">{{ formatPrecio(r.facturas) }}</td>
+                <td class="text-right" [style.color]="r.gastos < 0 ? '#B4463A' : null">{{ formatPrecio(r.gastos) }}</td>
                 <td class="text-right" style="font-weight: 600;">{{ formatPrecio(r.total) }}</td>
             </tr>
         </tbody>
@@ -103,10 +105,18 @@
                 <td class="text-right"></td>
                 <td class="text-right"></td>
                 <td class="text-right"></td>
+                <td class="text-right"></td>
                 <td class="text-right">{{ formatPrecio(totalGeneral) }}</td>
             </tr>
         </tfoot>
     </table>
+</div>
+
+<div *ngIf="gastosSinMedio.length > 0" class="alert alert-warning" style="margin-bottom: 1.5rem;">
+    <i class="fa fa-exclamation-triangle" style="margin-right: 0.375rem;"></i>
+    Hay {{ gastosSinMedio.length }} gasto(s) por {{ formatPrecio(-totalGastosSinMedio) }} sin medio de pago: se
+    cargaron antes de que se pidiera y no se descuentan de ninguna cuenta. Edítelos en
+    <a [routerLink]="['/gastos']">Gastos</a> para elegir de dónde salió la plata.
 </div>
 
 <div class="section-title" style="font-size: 1rem;"><i class="fa fa-list-alt"></i> Detalle de movimientos</div>
@@ -297,6 +307,17 @@
                 <div style="font-weight: 600; margin-top: 0.5rem;">
                     Monto: {{ formatPrecio(movimientoSocioDetalle.monto) }}
                 </div>
+            </div>
+
+            <!-- GASTO: la fila ya dice todo; desde aca solo se va a editarlo (p. ej. a ponerle medio). -->
+            <div *ngIf="detalleAbierto.origen === 'GASTO'">
+                <div>{{ detalleAbierto.descripcion }}</div>
+                <div>Medio de pago: {{ etiquetaDeMedio(detalleAbierto.medioPago) }}</div>
+                <div style="font-weight: 600; margin-top: 0.5rem;">Monto: {{ formatPrecio(detalleAbierto.monto) }}</div>
+                <button class="btn btn-action btn-sm" style="margin-top: 0.75rem;" type="button"
+                        [routerLink]="['/gasto', detalleAbierto.origenId]" (click)="cerrarDetalle()">
+                    <i class="fa fa-pencil" style="margin-right: 0.25rem;"></i> Editar gasto
+                </button>
             </div>
 
             <!-- MANUAL: ya esta cargado en memoria, nada que pedirle al backend. -->

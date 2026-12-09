@@ -11,10 +11,10 @@ import { VentasService } from '../../providers/ventas.service';
 import { RemitosService } from '../../providers/remitos.service';
 import { FacturaService } from '../../providers/factura.service';
 import { MovimientoSocioService } from '../../providers/movimiento-socio.service';
-import { ORIGEN_VENTA, ORIGEN_CONSIGNACION, ORIGEN_SOCIO, ORIGEN_MANUAL, ORIGEN_FACTURA } from '../../models/caja.model';
+import { ORIGEN_VENTA, ORIGEN_CONSIGNACION, ORIGEN_SOCIO, ORIGEN_MANUAL, ORIGEN_FACTURA, ORIGEN_GASTO } from '../../models/caja.model';
 import { mockBsModalService } from '../../testing/test-helpers';
 
-const RESUMEN = [{ medioPago: 'EFECTIVO', ventas: 1000, consignacion: 0, socios: 0, manual: 0, facturas: 0, total: 1000 }];
+const RESUMEN = [{ medioPago: 'EFECTIVO', ventas: 1000, consignacion: 0, socios: 0, manual: 0, facturas: 0, gastos: 0, total: 1000 }];
 const MOVIMIENTOS = [{ id: 7, fecha: '2026-01-01', medioPago: 'EFECTIVO', tipo: 'INGRESO', monto: 500, detalle: 'Ajuste caja' }];
 const DETALLE = [
   { origen: ORIGEN_VENTA, fecha: '2026-01-01', medioPago: 'EFECTIVO', descripcion: 'Venta #1', monto: 1000, origenId: 1 },
@@ -22,7 +22,9 @@ const DETALLE = [
     descripcion: 'Cobro consignacion - X', monto: 500, origenId: 2 },
   { origen: ORIGEN_FACTURA, fecha: '2026-01-01', medioPago: 'EFECTIVO', descripcion: 'Pago factura F-1', monto: -300, origenId: 3 },
   { origen: ORIGEN_SOCIO, fecha: '2026-01-01', medioPago: 'EFECTIVO', descripcion: 'Retiro - SERGIO', monto: -200, origenId: 4 },
-  { origen: ORIGEN_MANUAL, fecha: '2026-01-01', medioPago: 'EFECTIVO', descripcion: 'Ajuste caja', monto: 500, origenId: 7 }
+  { origen: ORIGEN_MANUAL, fecha: '2026-01-01', medioPago: 'EFECTIVO', descripcion: 'Ajuste caja', monto: 500, origenId: 7 },
+  { origen: ORIGEN_GASTO, fecha: '2026-01-01', medioPago: 'TRANSFERENCIA_BBVA', descripcion: 'Gasto alquiler', monto: -400, origenId: 8 },
+  { origen: ORIGEN_GASTO, fecha: '2026-01-01', medioPago: null, descripcion: 'Gasto luz', monto: -150, origenId: 9 }
 ];
 
 describe('CajaComponent', () => {
@@ -168,6 +170,26 @@ describe('CajaComponent', () => {
 
     it('does nothing when no modal is open', () => {
       expect(() => component.cerrarDetalle()).not.toThrow();
+    });
+  });
+
+  describe('gastos', () => {
+    it('opens a GASTO row without any extra request', () => {
+      component.verDetalle(DETALLE[5] as any, {} as any);
+
+      expect(component.cargandoDetalle).toBe(false);
+      expect(component.detalleAbierto).toBe(DETALLE[5] as any);
+    });
+
+    /** Los viejos, sin medio, no restan de ninguna cuenta: la pantalla tiene que avisarlo. */
+    it('counts only the gastos with no medio as sin medio', () => {
+      expect(component.gastosSinMedio.map(d => d.origenId)).toEqual([9]);
+      expect(component.totalGastosSinMedio).toBe(-150);
+    });
+
+    it('labels a missing medio as Sin medio', () => {
+      expect(component.etiquetaDeMedio(null)).toBe('Sin medio');
+      expect(component.etiquetaDeMedio('EFECTIVO')).toBe('Efectivo');
     });
   });
 });

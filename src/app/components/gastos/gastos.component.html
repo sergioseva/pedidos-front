@@ -79,6 +79,7 @@
             <th scope="col">Fecha</th>
             <th scope="col">Categoria</th>
             <th scope="col">Detalle</th>
+            <th scope="col">Medio de pago</th>
             <th scope="col" class="text-right">Monto</th>
             <th scope="col"></th>
             <th scope="col"></th>
@@ -89,9 +90,16 @@
             <td>{{gasto.fecha | date:'dd/MM/yyyy':'-0300':'es-AR'}}</td>
             <td>{{etiquetaDe(gasto.categoria)}}</td>
             <td>{{gasto.detalle}}</td>
+            <td>
+                <span *ngIf="!sinMedio(gasto)">{{etiquetaDeMedio(gasto)}}</span>
+                <span *ngIf="sinMedio(gasto)" class="badge badge-warning"
+                      title="No descuenta de ninguna cuenta en Caja: edítelo para elegir de dónde salió la plata">
+                    sin medio
+                </span>
+            </td>
             <td class="text-right">{{formatPrecio(gasto.monto)}}</td>
             <td>
-                <span *ngIf="gasto.recurrente" class="badge badge-secondary" title="Gasto fijo, se repite todos los meses">
+                <span *ngIf="gasto.recurrente" class="badge badge-secondary" title="Gasto fijo (solo marca)">
                     fijo
                 </span>
             </td>

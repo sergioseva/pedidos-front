@@ -26,8 +26,8 @@ export class MovimientoCajaModel {
 
 /**
  * Lo que entro y lo que salio por un medio de pago en el periodo: ventas de mostrador, cobros de
- * comercios en consignacion, retiros/aportes de socios, lo cargado a mano, y facturas pagadas.
- * facturas ya viene negativo (es plata que salio), igual que manual/socios cuando son un egreso.
+ * comercios en consignacion, retiros/aportes de socios, lo cargado a mano, facturas pagadas y
+ * gastos. facturas y gastos ya vienen negativos (es plata que salio), igual que manual/socios cuando son un egreso.
  */
 export class ResumenCajaModel {
   medioPago: string;
@@ -36,6 +36,8 @@ export class ResumenCajaModel {
   socios: number;
   manual: number;
   facturas: number;
+  /** Negativo, igual que facturas: lo gastado por este medio (sin los gastos que genera una factura). */
+  gastos: number;
   total: number;
 }
 
@@ -44,13 +46,15 @@ export const ORIGEN_CONSIGNACION = 'CONSIGNACION';
 export const ORIGEN_SOCIO = 'SOCIO';
 export const ORIGEN_MANUAL = 'MANUAL';
 export const ORIGEN_FACTURA = 'FACTURA';
+export const ORIGEN_GASTO = 'GASTO';
 
 const ETIQUETAS_ORIGEN: { [key: string]: string } = {
   [ORIGEN_VENTA]: 'Venta',
   [ORIGEN_CONSIGNACION]: 'Cobro consignacion',
   [ORIGEN_SOCIO]: 'Socio',
   [ORIGEN_MANUAL]: 'Manual',
-  [ORIGEN_FACTURA]: 'Factura'
+  [ORIGEN_FACTURA]: 'Factura',
+  [ORIGEN_GASTO]: 'Gasto'
 };
 
 export function etiquetaOrigenCaja(origen: string): string {
@@ -61,6 +65,7 @@ export function etiquetaOrigenCaja(origen: string): string {
 export class DetalleCajaModel {
   origen: string;
   fecha: string;
+  /** Null solo en un GASTO viejo, cargado antes de que se pidiera el medio. */
   medioPago: string;
   descripcion: string;
   monto: number;

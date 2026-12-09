@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { GastoService } from '../../providers/gasto.service';
 import { GastoModel, CATEGORIAS_GASTO, etiquetaCategoria } from '../../models/gasto.model';
+import { etiquetaMedioPago } from '../../models/medio-pago.model';
 import Swal from 'sweetalert2';
 
 /** Una categoria con lo gastado este mes y el anterior, para poder compararlos de un vistazo. */
@@ -109,6 +110,15 @@ export class GastosComponent implements OnInit {
       actual: this.sumar((actuales || []).filter(g => g.categoria === c.valor)),
       anterior: this.sumar((anteriores || []).filter(g => g.categoria === c.valor))
     })).filter(f => f.actual > 0 || f.anterior > 0);
+  }
+
+  /** Sin medio y sin factura: un gasto viejo que no descuenta de ninguna cuenta en Caja. */
+  sinMedio(gasto: GastoModel): boolean {
+    return !gasto.medioPago && gasto.facturaId == null;
+  }
+
+  etiquetaDeMedio(gasto: GastoModel): string {
+    return gasto.facturaId != null ? 'Por la factura' : etiquetaMedioPago(gasto.medioPago);
   }
 
   etiquetaDe(categoria: string): string {

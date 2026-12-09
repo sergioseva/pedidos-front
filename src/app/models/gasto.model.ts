@@ -33,4 +33,15 @@ export class GastoModel {
   monto: number;
   detalle: string;
   recurrente = false;
+  /**
+   * De donde salio la plata (uno de MEDIOS_PAGO): es lo que descuenta el gasto de esa cuenta en
+   * Caja. Obligatorio al cargar; null solo en gastos viejos (anteriores a que se pidiera) y en los
+   * que genera el pago de una factura.
+   */
+  medioPago: string = null;
+  /**
+   * La factura cuyo pago genero este gasto, o null si se cargo a mano. Esos no llevan medio: el
+   * pago ya sale de Caja como factura pagada, con el medio de la factura.
+   */
+  facturaId?: number;
 }

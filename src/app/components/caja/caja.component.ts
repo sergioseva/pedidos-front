@@ -9,7 +9,7 @@ import { FacturaService } from '../../providers/factura.service';
 import { MovimientoSocioService } from '../../providers/movimiento-socio.service';
 import { etiquetaTipoMovimiento } from '../../models/movimiento-socio.model';
 import { DetalleCajaModel, MovimientoCajaModel, ResumenCajaModel, TIPO_EGRESO, TIPOS_MOVIMIENTO_CAJA,
-         ORIGEN_VENTA, ORIGEN_CONSIGNACION, ORIGEN_SOCIO, ORIGEN_MANUAL, ORIGEN_FACTURA,
+         ORIGEN_VENTA, ORIGEN_CONSIGNACION, ORIGEN_SOCIO, ORIGEN_MANUAL, ORIGEN_FACTURA, ORIGEN_GASTO,
          etiquetaTipoMovimientoCaja, etiquetaOrigenCaja } from '../../models/caja.model';
 import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
 
@@ -103,8 +103,20 @@ export class CajaComponent implements OnInit {
     return this.resumen.reduce((acc, r) => acc + r.total, 0);
   }
 
+  /**
+   * Gastos viejos, cargados antes de que se pidiera el medio: figuran en el detalle pero no restan
+   * de ninguna cuenta en el resumen. Se avisa para que se corrijan desde Gastos.
+   */
+  get gastosSinMedio(): DetalleCajaModel[] {
+    return this.detalle.filter(d => d.origen === ORIGEN_GASTO && !d.medioPago);
+  }
+
+  get totalGastosSinMedio(): number {
+    return this.gastosSinMedio.reduce((acc, d) => acc + d.monto, 0);
+  }
+
   etiquetaDeMedio(medioPago: string): string {
-    return etiquetaMedioPago(medioPago);
+    return medioPago ? etiquetaMedioPago(medioPago) : 'Sin medio';
   }
 
   etiquetaDeTipo(tipo: string): string {
@@ -203,6 +215,10 @@ export class CajaComponent implements OnInit {
         break;
       case ORIGEN_SOCIO:
         this.movimientoSocioService.getById(d.origenId).subscribe((m) => { this.movimientoSocioDetalle = m; listo(); }, fallo);
+        break;
+      case ORIGEN_GASTO:
+        // La fila ya trae categoria, detalle, medio y monto: el modal solo ofrece ir a editarlo.
+        listo();
         break;
       case ORIGEN_MANUAL:
         this.movimientoManualDetalle = this.movimientos.find(m => m.id === d.origenId);
