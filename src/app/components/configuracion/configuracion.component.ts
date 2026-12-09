@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { ConfiguracionModel } from '../../models/configuracion.model';
 import { ConfiguracionService } from '../../providers/configuracion.service';
@@ -8,6 +8,7 @@ import Swal from 'sweetalert2';
   selector: 'app-configuracion',
   templateUrl: './configuracion.component.html',
   styleUrls: ['./configuracion.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class ConfiguracionComponent implements OnInit {

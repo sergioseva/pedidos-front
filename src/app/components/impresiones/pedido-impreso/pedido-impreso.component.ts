@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { PedidoModel } from '../../../models/pedido.model';
 import { PedidosService } from '../../../providers/pedidos.service';
@@ -9,6 +9,7 @@ import { ConfiguracionService } from '../../../providers/configuracion.service';
   selector: 'app-pedido-impreso',
   templateUrl: './pedido-impreso.component.html',
   styleUrls: ['./pedido-impreso.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class PedidoImpresoComponent implements OnInit {

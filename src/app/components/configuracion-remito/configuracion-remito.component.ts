@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { ConfiguracionRemitoModel } from '../../models/configuracion-remito.model';
 import { ConfiguracionRemitoService } from '../../providers/configuracion-remito.service';
@@ -8,6 +8,7 @@ import Swal from 'sweetalert2';
   selector: 'app-configuracion-remito',
   templateUrl: './configuracion-remito.component.html',
   styleUrls: ['./configuracion-remito.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class ConfiguracionRemitoComponent implements OnInit {

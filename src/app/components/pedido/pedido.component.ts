@@ -1,4 +1,4 @@
-import { Component, OnInit, TemplateRef, ViewChild, ApplicationRef } from '@angular/core';
+import { Component, OnInit, TemplateRef, ViewChild, ApplicationRef, ChangeDetectionStrategy } from '@angular/core';
 import { PedidoModel } from 'src/app/models/pedido.model';
 import { PedidosService } from 'src/app/providers/pedidos.service';
 import { PedidoItemModel } from '../../models/pedido.item';
@@ -13,6 +13,7 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
   selector: 'app-pedido',
   templateUrl: './pedido.component.html',
   styleUrls: ['./pedido.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class PedidoComponent implements OnInit {

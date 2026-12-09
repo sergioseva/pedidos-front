@@ -12,7 +12,7 @@ import { HomeComponent } from './components/home/home.component';
 import { RouterModule } from '@angular/router';
 import { ROUTES } from './app.routes';
 
-import { HttpClient, provideHttpClient, withInterceptorsFromDi, withJsonpSupport } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptorsFromDi, withJsonpSupport, withXhr } from '@angular/common/http';
 import { PedidosComponent } from './components/pedidos/pedidos.component';
 import { PedidoLibrosPipe } from './pipes/pedido-libros.pipe';
 
@@ -170,7 +170,7 @@ export function load(http: HttpClient, config: ConfigService): (() => Promise<bo
   providers: [DatePipe,
     // Reemplaza a HttpClientModule/HttpClientJsonpModule (deprecados en Angular 18), con el mismo
     // comportamiento: interceptores registrados por DI y soporte JSONP.
-    provideHttpClient(withInterceptorsFromDi(), withJsonpSupport()),
+    provideHttpClient(withXhr(), withInterceptorsFromDi(), withJsonpSupport()),
     {
       provide: APP_INITIALIZER,
       useFactory: load,

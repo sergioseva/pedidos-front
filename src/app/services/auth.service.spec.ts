@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { AuthService } from './auth.service';
 import { ConfigService } from '../providers/config.service';
 import { mockConfigService } from '../testing/test-helpers';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 function createTestJwt(payload: any, expiredOffset?: number): string {
   const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
@@ -26,7 +26,7 @@ describe('AuthService', () => {
       providers: [
         AuthService,
         { provide: ConfigService, useValue: mockConfigService() },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting()
       ]
     });

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { RemitoModel } from '../../../models/remito.model';
 import { ReciboModel } from '../../../models/recibo.model';
@@ -14,6 +14,7 @@ import { ConfiguracionRemitoService } from '../../../providers/configuracion-rem
   selector: 'app-recibo-impreso',
   templateUrl: './recibo-impreso.component.html',
   styleUrls: ['./recibo-impreso.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class ReciboImpresoComponent implements OnInit {

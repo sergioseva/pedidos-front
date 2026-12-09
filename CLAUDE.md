@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Angular 16 order management system for a bookstore ("Libros Mario"). Manages orders (pedidos), clients, and a book catalog with ISBN lookup via OpenLibrary. Spanish-language codebase.
+Angular 22 order management system for a bookstore ("Libros Mario"). Manages orders (pedidos), clients, and a book catalog with ISBN lookup via OpenLibrary. Spanish-language codebase.
 
 ## Commands
 
-- **Dev server**: `npm start` (requires Node 18+)
+- **Dev server**: `npm start` (requires Node 22+)
 - **Build**: `ng build` (production: `ng build --configuration production`)
 - **Unit tests**: `ng test`
 - **Single test**: modify the spec file's `describe`/`it` to `fdescribe`/`fit`, then `ng test`
@@ -122,11 +122,11 @@ The remito and pedido lists show date **and** time (`dd/MM/yyyy HH:mm`): one day
 
 ## Linting Rules
 
-ESLint with `@angular-eslint` and `@typescript-eslint`. Config in `.eslintrc.json`.
+ESLint with `@angular-eslint` and `@typescript-eslint`. Config in `eslint.config.js` (ESLint 9 flat config). The app is deliberately NgModule-based with constructor injection, `*ngIf`/`*ngFor` and `ChangeDetectionStrategy.Eager`, so `prefer-standalone`, `prefer-inject`, `prefer-control-flow` and `prefer-on-push-component-change-detection` are off; `main.ts` provides `provideZoneChangeDetection()` because Angular 21+ defaults to zoneless.
 - Single quotes, semicolons required, triple-equals enforced
 - Max line length: 140 characters
 - Component prefix: `app-`
 
 ## Deployment
 
-Multi-stage Dockerfile: Node 18 builder → Nginx Alpine. Output goes to `dist/libreria/`.
+Multi-stage Dockerfile: Node 22 builder (`@angular/build:application`, esbuild) → Nginx Alpine. Output goes to `dist/libreria/`.

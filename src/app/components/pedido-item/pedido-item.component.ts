@@ -1,4 +1,4 @@
-import { Component, OnInit, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { PedidoItemModel } from '../../models/pedido.item';
 import { FormGroup, Validators, FormControl } from '@angular/forms';
 import { PedidosService } from '../../providers/pedidos.service';
@@ -9,6 +9,7 @@ import { PedidosService } from '../../providers/pedidos.service';
   selector: 'app-pedido-item',
   templateUrl: './pedido-item.component.html',
   styleUrls: ['./pedido-item.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class PedidoItemComponent implements OnInit {

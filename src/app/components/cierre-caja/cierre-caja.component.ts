@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
 import { CierreCajaService } from '../../providers/cierre-caja.service';
@@ -8,6 +8,7 @@ import { CierreCajaModel, CierreCajaRequestModel } from '../../models/cierre-caj
   selector: 'app-cierre-caja',
   templateUrl: './cierre-caja.component.html',
   styleUrls: ['./cierre-caja.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class CierreCajaComponent implements OnInit {

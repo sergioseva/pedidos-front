@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { GastoService } from '../../providers/gasto.service';
 import { GastoModel, CATEGORIAS_GASTO, etiquetaCategoria } from '../../models/gasto.model';
@@ -17,6 +17,7 @@ interface FilaCategoria {
   selector: 'app-gastos',
   templateUrl: './gastos.component.html',
   styleUrls: ['./gastos.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class GastosComponent implements OnInit {

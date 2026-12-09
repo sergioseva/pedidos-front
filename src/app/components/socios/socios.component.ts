@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MovimientoSocioService } from '../../providers/movimiento-socio.service';
 import { MovimientoSocioModel, SaldoSocioModel, SOCIOS, etiquetaSocio, etiquetaTipoMovimiento }
   from '../../models/movimiento-socio.model';
@@ -9,6 +9,7 @@ import Swal from 'sweetalert2';
   selector: 'app-socios',
   templateUrl: './socios.component.html',
   styleUrls: ['./socios.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class SociosComponent implements OnInit {

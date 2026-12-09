@@ -7,7 +7,7 @@ import { ConfigService } from './config.service';
 import { mockCustomHttpClient, mockAuthService, mockConfigService } from '../testing/test-helpers';
 import { of } from 'rxjs';
 import { UsuarioModel } from '../models/usuario.model';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('UsuariosService', () => {
   let service: UsuariosService;
@@ -23,7 +23,7 @@ describe('UsuariosService', () => {
         { provide: CustomHttpClientService, useValue: chttp },
         { provide: AuthService, useValue: mockAuthService() },
         { provide: ConfigService, useValue: mockConfigService() },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting()
       ]
     });

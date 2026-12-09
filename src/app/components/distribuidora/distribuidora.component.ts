@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { DistribuidoraModel } from '../../models/distribuidora.model';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -10,6 +10,7 @@ import { Observable } from 'rxjs';
   selector: 'app-distribuidora',
   templateUrl: './distribuidora.component.html',
   styleUrls: ['./distribuidora.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class DistribuidoraComponent implements OnInit {

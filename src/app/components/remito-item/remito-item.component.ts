@@ -1,4 +1,4 @@
-import { Component, OnInit, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { RemitoItemModel } from '../../models/remito-item.model';
 import { FormGroup, Validators, FormControl } from '@angular/forms';
 import { RemitosService } from '../../providers/remitos.service';
@@ -7,6 +7,7 @@ import { RemitosService } from '../../providers/remitos.service';
   selector: 'app-remito-item',
   templateUrl: './remito-item.component.html',
   styleUrls: ['./remito-item.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class RemitoItemComponent implements OnInit {

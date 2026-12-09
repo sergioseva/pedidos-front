@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { CierreCajaService } from '../../providers/cierre-caja.service';
 import { ResultadoMensualModel } from '../../models/resultado-mensual.model';
@@ -7,6 +7,7 @@ import { ResultadoMensualModel } from '../../models/resultado-mensual.model';
   selector: 'app-resultado-mensual',
   templateUrl: './resultado-mensual.component.html',
   styleUrls: ['./resultado-mensual.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class ResultadoMensualComponent implements OnInit {

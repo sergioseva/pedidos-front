@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { PedidoItemsService } from '../../providers/pedido-items.service';
 import { PedidoItemModel } from '../../models/pedido.item';
 import { DistribuidoraModel } from '../../models/distribuidora.model';
@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
   selector: 'app-pedido-distribuidora',
   templateUrl: './pedido-distribuidora.component.html',
   styleUrls: ['./pedido-distribuidora.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class PedidoDistribuidoraComponent implements OnInit {

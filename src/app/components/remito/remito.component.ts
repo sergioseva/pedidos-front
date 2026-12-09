@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, TemplateRef, ApplicationRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, TemplateRef, ApplicationRef, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Observable, Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
@@ -23,6 +23,7 @@ import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuen
   selector: 'app-remito',
   templateUrl: './remito.component.html',
   styleUrls: ['./remito.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class RemitoComponent implements OnInit, OnDestroy {

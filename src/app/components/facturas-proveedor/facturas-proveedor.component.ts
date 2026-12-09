@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
 import { FacturaService } from '../../providers/factura.service';
@@ -14,6 +14,7 @@ import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
   selector: 'app-facturas-proveedor',
   templateUrl: './facturas-proveedor.component.html',
   styleUrls: ['./facturas-proveedor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class FacturasProveedorComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { PendienteFacturarModel, ORIGEN_CONSIGNACION } from '../../../models/factura.model';
 import { PrintRemitoService } from '../../../providers/print-remito.service';
 import { ConfiguracionRemitoService } from '../../../providers/configuracion-remito.service';
@@ -12,6 +12,7 @@ import { ConfiguracionRemitoService } from '../../../providers/configuracion-rem
   selector: 'app-pendientes-facturar-impreso',
   templateUrl: './pendientes-facturar-impreso.component.html',
   styleUrls: ['./pendientes-facturar-impreso.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class PendientesFacturarImpresoComponent implements OnInit {

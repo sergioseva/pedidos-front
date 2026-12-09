@@ -9,7 +9,7 @@
         </div>
         <hr>
 
-        <div style="font-weight: bold;">{{ comercio?.descripcion | uppercase }}</div>
+        <div style="font-weight: bold;">{{ $safeNavigationMigration(comercio?.descripcion) | uppercase }}</div>
         <div *ngIf="comercio?.direccion">{{ comercio?.direccion }}</div>
         <div *ngIf="comercio?.contacto">Contacto: {{ comercio?.contacto }}</div>
         <div *ngIf="comercio?.cuit">CUIT: {{ comercio?.cuit }}</div>

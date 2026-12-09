@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
 import { FacturaService } from '../../providers/factura.service';
@@ -15,6 +15,7 @@ interface PendienteFila extends PendienteFacturarModel {
   selector: 'app-facturas-pendientes',
   templateUrl: './facturas-pendientes.component.html',
   styleUrls: ['./facturas-pendientes.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class FacturasPendientesComponent implements OnInit {

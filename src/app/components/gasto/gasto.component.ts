@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { GastoModel, CATEGORIAS_GASTO } from '../../models/gasto.model';
 import { MEDIOS_PAGO } from '../../models/medio-pago.model';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
@@ -12,6 +12,7 @@ import { Observable } from 'rxjs';
   selector: 'app-gasto',
   templateUrl: './gasto.component.html',
   styleUrls: ['./gasto.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class GastoComponent implements OnInit {

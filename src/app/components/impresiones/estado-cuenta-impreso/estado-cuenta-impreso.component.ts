@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ComercioModel } from '../../../models/comercio.model';
 import { ConsignacionEstadoCuentaModel } from '../../../models/consignacion-estado-cuenta.model';
@@ -15,6 +15,7 @@ import { ConfiguracionRemitoService } from '../../../providers/configuracion-rem
   selector: 'app-estado-cuenta-impreso',
   templateUrl: './estado-cuenta-impreso.component.html',
   styleUrls: ['./estado-cuenta-impreso.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class EstadoCuentaImpresoComponent implements OnInit {

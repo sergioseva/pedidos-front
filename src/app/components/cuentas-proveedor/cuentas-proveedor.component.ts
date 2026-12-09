@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CuentaProveedorService } from 'src/app/providers/cuenta-proveedor.service';
 import { CuentaProveedorModel } from 'src/app/models/cuenta-proveedor.model';
 import Swal from 'sweetalert2';
@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
   selector: 'app-cuentas-proveedor',
   templateUrl: './cuentas-proveedor.component.html',
   styleUrls: ['./cuentas-proveedor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class CuentasProveedorComponent implements OnInit {

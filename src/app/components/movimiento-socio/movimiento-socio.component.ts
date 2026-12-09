@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -16,6 +16,7 @@ import { MEDIOS_PAGO } from '../../models/medio-pago.model';
   selector: 'app-movimiento-socio',
   templateUrl: './movimiento-socio.component.html',
   styleUrls: ['./movimiento-socio.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class MovimientoSocioComponent {

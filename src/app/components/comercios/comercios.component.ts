@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ComercioService } from 'src/app/providers/comercio.service';
 import { ComercioModel } from 'src/app/models/comercio.model';
 import Swal from 'sweetalert2';
@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
   selector: 'app-comercios',
   templateUrl: './comercios.component.html',
   styleUrls: ['./comercios.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class ComerciosComponent implements OnInit {

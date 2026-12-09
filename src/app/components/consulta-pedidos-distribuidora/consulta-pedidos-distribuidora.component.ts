@@ -1,4 +1,4 @@
-import { Component, OnInit, TemplateRef } from '@angular/core';
+import { Component, OnInit, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { PedidoDistribuidoraService } from 'src/app/providers/pedido-distribuidora.service';
 import { PedidosService } from 'src/app/providers/pedidos.service';
 import { DistribuidoraService } from 'src/app/providers/distribuidora.service';
@@ -9,6 +9,7 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
   selector: 'app-consulta-pedidos-distribuidora',
   templateUrl: './consulta-pedidos-distribuidora.component.html',
   styleUrls: ['./consulta-pedidos-distribuidora.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class ConsultaPedidosDistribuidoraComponent implements OnInit {

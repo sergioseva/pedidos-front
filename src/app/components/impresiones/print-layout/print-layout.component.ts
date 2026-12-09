@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfigService } from '../../../providers/config.service';
 import { ConfiguracionService } from '../../../providers/configuracion.service';
@@ -8,6 +8,7 @@ import { PrintRemitoService } from '../../../providers/print-remito.service';
   selector: 'app-print-layout',
   templateUrl: './print-layout.component.html',
   styleUrls: ['./print-layout.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class PrintLayoutComponent implements OnInit {

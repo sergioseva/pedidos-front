@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CuentaProveedorModel } from '../../models/cuenta-proveedor.model';
 import { DistribuidoraModel } from '../../models/distribuidora.model';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
@@ -12,6 +12,7 @@ import { Observable } from 'rxjs';
   selector: 'app-cuenta-proveedor',
   templateUrl: './cuenta-proveedor.component.html',
   styleUrls: ['./cuenta-proveedor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class CuentaProveedorComponent implements OnInit {

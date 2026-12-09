@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BatchStatisticsService } from '../../providers/batch-statistics.service';
 import { BatchStatisticModel } from '../../models/batch-statistic.model';
 import Swal from 'sweetalert2';
@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
   selector: 'app-importar-catalogo',
   templateUrl: './importar-catalogo.component.html',
   styleUrls: ['./importar-catalogo.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class ImportarCatalogoComponent implements OnInit {

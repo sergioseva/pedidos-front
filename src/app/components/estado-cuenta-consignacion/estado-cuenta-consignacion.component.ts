@@ -1,4 +1,4 @@
-import { Component, OnInit, TemplateRef } from '@angular/core';
+import { Component, OnInit, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import Swal from 'sweetalert2';
 import { RemitosService } from 'src/app/providers/remitos.service';
@@ -31,6 +31,7 @@ interface GrupoComercio {
   selector: 'app-estado-cuenta-consignacion',
   templateUrl: './estado-cuenta-consignacion.component.html',
   styleUrls: ['./estado-cuenta-consignacion.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class EstadoCuentaConsignacionComponent implements OnInit {

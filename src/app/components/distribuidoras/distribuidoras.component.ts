@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { DistribuidoraService } from 'src/app/providers/distribuidora.service';
 import { DistribuidoraModel } from 'src/app/models/distribuidora.model';
 import Swal from 'sweetalert2';
@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
   selector: 'app-distribuidoras',
   templateUrl: './distribuidoras.component.html',
   styleUrls: ['./distribuidoras.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class DistribuidorasComponent implements OnInit {

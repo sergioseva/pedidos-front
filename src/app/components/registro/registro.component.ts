@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UsuarioModel } from 'src/app/models/usuario.model';
 import { NgForm, FormGroup, Validators, FormControl } from '@angular/forms';
 
@@ -11,6 +11,7 @@ import { Observable } from 'rxjs';
   selector: 'app-registro',
   templateUrl: './registro.component.html',
   styleUrls: ['./registro.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class RegistroComponent implements OnInit {
