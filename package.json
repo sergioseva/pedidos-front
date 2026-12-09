@@ -49,5 +49,12 @@
     "karma-jasmine-html-reporter": "~2.1.0",
     "ts-node": "~10.9.0",
     "typescript": "~5.1.6"
+  },
+  "overrides": {
+    "piscina": "4.9.4",
+    "websocket-driver": "0.8.0",
+    "shell-quote": "1.11.0",
+    "cross-spawn": "7.1.2",
+    "proxy-addr": "2.0.8"
   }
 }
