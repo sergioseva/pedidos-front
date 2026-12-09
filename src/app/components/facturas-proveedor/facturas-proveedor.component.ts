@@ -13,7 +13,8 @@ import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
 @Component({
   selector: 'app-facturas-proveedor',
   templateUrl: './facturas-proveedor.component.html',
-  styleUrls: ['./facturas-proveedor.component.css']
+  styleUrls: ['./facturas-proveedor.component.css'],
+  standalone: false
 })
 export class FacturasProveedorComponent implements OnInit {
   @ViewChild('panelFactura') panelFactura: ElementRef<HTMLElement>;

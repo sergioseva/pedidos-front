@@ -8,7 +8,8 @@ import { PedidosService } from '../../providers/pedidos.service';
 @Component({
   selector: 'app-pedido-item',
   templateUrl: './pedido-item.component.html',
-  styleUrls: ['./pedido-item.component.css']
+  styleUrls: ['./pedido-item.component.css'],
+  standalone: false
 })
 export class PedidoItemComponent implements OnInit {
 

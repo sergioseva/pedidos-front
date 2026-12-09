@@ -2,7 +2,8 @@ import { Pipe, PipeTransform } from '@angular/core';
 import { LibroModel } from '../models/libro.model';
 
 @Pipe({
-  name: 'libroImagen'
+  name: 'libroImagen',
+  standalone: false
 })
 export class LibroImagenPipe implements PipeTransform {
 

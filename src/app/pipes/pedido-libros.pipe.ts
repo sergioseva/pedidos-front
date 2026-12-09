@@ -1,7 +1,8 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
 @Pipe({
-  name: 'pedidoLibros'
+  name: 'pedidoLibros',
+  standalone: false
 })
 export class PedidoLibrosPipe implements PipeTransform {
 

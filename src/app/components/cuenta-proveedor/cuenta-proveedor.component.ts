@@ -11,7 +11,8 @@ import { Observable } from 'rxjs';
 @Component({
   selector: 'app-cuenta-proveedor',
   templateUrl: './cuenta-proveedor.component.html',
-  styleUrls: ['./cuenta-proveedor.component.css']
+  styleUrls: ['./cuenta-proveedor.component.css'],
+  standalone: false
 })
 export class CuentaProveedorComponent implements OnInit {
   cuenta: CuentaProveedorModel;

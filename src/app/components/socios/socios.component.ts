@@ -8,7 +8,8 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-socios',
   templateUrl: './socios.component.html',
-  styleUrls: ['./socios.component.css']
+  styleUrls: ['./socios.component.css'],
+  standalone: false
 })
 export class SociosComponent implements OnInit {
   saldos: SaldoSocioModel[] = [];

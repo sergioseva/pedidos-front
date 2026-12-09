@@ -10,7 +10,8 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
   selector: 'app-pedidos',
   templateUrl: './pedidos.component.html',
   styleUrls: ['./pedidos.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false
 })
 export class PedidosComponent implements OnInit {
 

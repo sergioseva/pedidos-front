@@ -20,7 +20,8 @@ import { MEDIOS_PAGO } from '../../models/medio-pago.model';
   selector: 'app-venta',
   templateUrl: './venta.component.html',
   styleUrls: ['./venta.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false
 })
 export class VentaComponent implements OnInit, AfterViewInit {
 

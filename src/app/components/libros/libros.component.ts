@@ -11,7 +11,8 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-libros',
   templateUrl: './libros.component.html',
-  styleUrls: ['./libros.component.css']
+  styleUrls: ['./libros.component.css'],
+  standalone: false
 })
 export class LibrosComponent implements OnInit, OnDestroy {
   libros: LibroModel[];

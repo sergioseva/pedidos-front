@@ -14,7 +14,8 @@ interface PendienteFila extends PendienteFacturarModel {
 @Component({
   selector: 'app-facturas-pendientes',
   templateUrl: './facturas-pendientes.component.html',
-  styleUrls: ['./facturas-pendientes.component.css']
+  styleUrls: ['./facturas-pendientes.component.css'],
+  standalone: false
 })
 export class FacturasPendientesComponent implements OnInit {
   resumen: (ResumenCuentaProveedorModel & { descripcion: string })[] = [];

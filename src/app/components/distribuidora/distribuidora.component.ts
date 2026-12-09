@@ -9,7 +9,8 @@ import { Observable } from 'rxjs';
 @Component({
   selector: 'app-distribuidora',
   templateUrl: './distribuidora.component.html',
-  styleUrls: ['./distribuidora.component.css']
+  styleUrls: ['./distribuidora.component.css'],
+  standalone: false
 })
 export class DistribuidoraComponent implements OnInit {
   distribuidora: DistribuidoraModel;

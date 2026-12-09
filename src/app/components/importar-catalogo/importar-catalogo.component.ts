@@ -6,7 +6,8 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-importar-catalogo',
   templateUrl: './importar-catalogo.component.html',
-  styleUrls: ['./importar-catalogo.component.css']
+  styleUrls: ['./importar-catalogo.component.css'],
+  standalone: false
 })
 export class ImportarCatalogoComponent implements OnInit {
 

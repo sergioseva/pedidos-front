@@ -13,7 +13,8 @@ import { ConfiguracionRemitoService } from '../../../providers/configuracion-rem
 @Component({
   selector: 'app-recibo-impreso',
   templateUrl: './recibo-impreso.component.html',
-  styleUrls: ['./recibo-impreso.component.css']
+  styleUrls: ['./recibo-impreso.component.css'],
+  standalone: false
 })
 export class ReciboImpresoComponent implements OnInit {
   remitoId: number;

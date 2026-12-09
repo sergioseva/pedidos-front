@@ -11,7 +11,8 @@ import { ConfiguracionRemitoService } from '../../../providers/configuracion-rem
 @Component({
   selector: 'app-pendientes-facturar-impreso',
   templateUrl: './pendientes-facturar-impreso.component.html',
-  styleUrls: ['./pendientes-facturar-impreso.component.css']
+  styleUrls: ['./pendientes-facturar-impreso.component.css'],
+  standalone: false
 })
 export class PendientesFacturarImpresoComponent implements OnInit {
   cuenta: string;

@@ -7,7 +7,8 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-configuracion-remito',
   templateUrl: './configuracion-remito.component.html',
-  styleUrls: ['./configuracion-remito.component.css']
+  styleUrls: ['./configuracion-remito.component.css'],
+  standalone: false
 })
 export class ConfiguracionRemitoComponent implements OnInit {
   configuracion: ConfiguracionRemitoModel;

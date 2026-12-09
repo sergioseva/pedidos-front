@@ -7,7 +7,8 @@ import { CierreCajaModel, CierreCajaRequestModel } from '../../models/cierre-caj
 @Component({
   selector: 'app-cierre-caja',
   templateUrl: './cierre-caja.component.html',
-  styleUrls: ['./cierre-caja.component.css']
+  styleUrls: ['./cierre-caja.component.css'],
+  standalone: false
 })
 export class CierreCajaComponent implements OnInit {
   /** Primer dia del mes que se esta cerrando. */

@@ -30,7 +30,8 @@ interface GrupoComercio {
 @Component({
   selector: 'app-estado-cuenta-consignacion',
   templateUrl: './estado-cuenta-consignacion.component.html',
-  styleUrls: ['./estado-cuenta-consignacion.component.css']
+  styleUrls: ['./estado-cuenta-consignacion.component.css'],
+  standalone: false
 })
 export class EstadoCuentaConsignacionComponent implements OnInit {
 

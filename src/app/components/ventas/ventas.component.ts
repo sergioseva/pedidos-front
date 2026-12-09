@@ -15,7 +15,8 @@ import { etiquetaMedioPago } from '../../models/medio-pago.model';
   selector: 'app-ventas',
   templateUrl: './ventas.component.html',
   styleUrls: ['./ventas.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false
 })
 export class VentasComponent implements OnInit {
 

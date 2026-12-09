@@ -7,7 +7,8 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-configuracion',
   templateUrl: './configuracion.component.html',
-  styleUrls: ['./configuracion.component.css']
+  styleUrls: ['./configuracion.component.css'],
+  standalone: false
 })
 export class ConfiguracionComponent implements OnInit {
   configuracion: ConfiguracionModel;

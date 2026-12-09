@@ -6,7 +6,8 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-comercios',
   templateUrl: './comercios.component.html',
-  styleUrls: ['./comercios.component.css']
+  styleUrls: ['./comercios.component.css'],
+  standalone: false
 })
 export class ComerciosComponent implements OnInit {
   comercios: ComercioModel[];

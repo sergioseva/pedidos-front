@@ -16,7 +16,8 @@ import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
 @Component({
   selector: 'app-caja',
   templateUrl: './caja.component.html',
-  styleUrls: ['./caja.component.css']
+  styleUrls: ['./caja.component.css'],
+  standalone: false
 })
 export class CajaComponent implements OnInit {
   resumen: ResumenCajaModel[] = [];

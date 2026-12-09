@@ -9,7 +9,8 @@ import { Observable } from 'rxjs';
 @Component({
   selector: 'app-comercio',
   templateUrl: './comercio.component.html',
-  styleUrls: ['./comercio.component.css']
+  styleUrls: ['./comercio.component.css'],
+  standalone: false
 })
 export class ComercioComponent implements OnInit {
   comercio: ComercioModel;

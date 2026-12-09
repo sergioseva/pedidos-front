@@ -7,7 +7,8 @@ import { PrintRemitoService } from '../../../providers/print-remito.service';
 @Component({
   selector: 'app-print-layout',
   templateUrl: './print-layout.component.html',
-  styleUrls: ['./print-layout.component.css']
+  styleUrls: ['./print-layout.component.css'],
+  standalone: false
 })
 export class PrintLayoutComponent implements OnInit {
 

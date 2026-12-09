@@ -9,7 +9,8 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-pedido-distribuidora',
   templateUrl: './pedido-distribuidora.component.html',
-  styleUrls: ['./pedido-distribuidora.component.css']
+  styleUrls: ['./pedido-distribuidora.component.css'],
+  standalone: false
 })
 export class PedidoDistribuidoraComponent implements OnInit {
 

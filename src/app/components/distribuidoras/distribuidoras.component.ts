@@ -6,7 +6,8 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-distribuidoras',
   templateUrl: './distribuidoras.component.html',
-  styleUrls: ['./distribuidoras.component.css']
+  styleUrls: ['./distribuidoras.component.css'],
+  standalone: false
 })
 export class DistribuidorasComponent implements OnInit {
   distribuidoras: DistribuidoraModel[];

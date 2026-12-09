@@ -22,7 +22,8 @@ import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuen
 @Component({
   selector: 'app-remito',
   templateUrl: './remito.component.html',
-  styleUrls: ['./remito.component.css']
+  styleUrls: ['./remito.component.css'],
+  standalone: false
 })
 export class RemitoComponent implements OnInit, OnDestroy {
 

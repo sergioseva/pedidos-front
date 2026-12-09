@@ -14,7 +14,8 @@ import { ConfiguracionRemitoService } from '../../../providers/configuracion-rem
 @Component({
   selector: 'app-estado-cuenta-impreso',
   templateUrl: './estado-cuenta-impreso.component.html',
-  styleUrls: ['./estado-cuenta-impreso.component.css']
+  styleUrls: ['./estado-cuenta-impreso.component.css'],
+  standalone: false
 })
 export class EstadoCuentaImpresoComponent implements OnInit {
   comercioId: number;

@@ -6,7 +6,8 @@ import { RemitosService } from '../../providers/remitos.service';
 @Component({
   selector: 'app-remito-item',
   templateUrl: './remito-item.component.html',
-  styleUrls: ['./remito-item.component.css']
+  styleUrls: ['./remito-item.component.css'],
+  standalone: false
 })
 export class RemitoItemComponent implements OnInit {
 

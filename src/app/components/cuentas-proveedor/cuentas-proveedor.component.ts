@@ -6,7 +6,8 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-cuentas-proveedor',
   templateUrl: './cuentas-proveedor.component.html',
-  styleUrls: ['./cuentas-proveedor.component.css']
+  styleUrls: ['./cuentas-proveedor.component.css'],
+  standalone: false
 })
 export class CuentasProveedorComponent implements OnInit {
   cuentas: CuentaProveedorModel[];

@@ -14,7 +14,8 @@ import { MEDIOS_PAGO, MEDIO_EFECTIVO } from '../../models/medio-pago.model';
 @Component({
   selector: 'app-remitos',
   templateUrl: './remitos.component.html',
-  styleUrls: ['./remitos.component.css']
+  styleUrls: ['./remitos.component.css'],
+  standalone: false
 })
 export class RemitosComponent implements OnInit {
 

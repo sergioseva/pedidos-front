@@ -15,7 +15,8 @@ import { MEDIOS_PAGO } from '../../models/medio-pago.model';
 @Component({
   selector: 'app-movimiento-socio',
   templateUrl: './movimiento-socio.component.html',
-  styleUrls: ['./movimiento-socio.component.css']
+  styleUrls: ['./movimiento-socio.component.css'],
+  standalone: false
 })
 export class MovimientoSocioComponent {
   socios = SOCIOS;

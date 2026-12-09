@@ -8,7 +8,8 @@ import { ConfiguracionService } from '../../../providers/configuracion.service';
 @Component({
   selector: 'app-pedido-impreso',
   templateUrl: './pedido-impreso.component.html',
-  styleUrls: ['./pedido-impreso.component.css']
+  styleUrls: ['./pedido-impreso.component.css'],
+  standalone: false
 })
 export class PedidoImpresoComponent implements OnInit {
   pedidoId: number;

@@ -8,7 +8,8 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 @Component({
   selector: 'app-consulta-pedidos-distribuidora',
   templateUrl: './consulta-pedidos-distribuidora.component.html',
-  styleUrls: ['./consulta-pedidos-distribuidora.component.css']
+  styleUrls: ['./consulta-pedidos-distribuidora.component.css'],
+  standalone: false
 })
 export class ConsultaPedidosDistribuidoraComponent implements OnInit {
 

@@ -8,7 +8,8 @@ import { ConfiguracionRemitoService } from '../../../providers/configuracion-rem
 @Component({
   selector: 'app-remito-impreso',
   templateUrl: './remito-impreso.component.html',
-  styleUrls: ['./remito-impreso.component.css']
+  styleUrls: ['./remito-impreso.component.css'],
+  standalone: false
 })
 export class RemitoImpresoComponent implements OnInit {
   remitoId: number;

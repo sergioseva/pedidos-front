@@ -16,7 +16,8 @@ interface FilaCategoria {
 @Component({
   selector: 'app-gastos',
   templateUrl: './gastos.component.html',
-  styleUrls: ['./gastos.component.css']
+  styleUrls: ['./gastos.component.css'],
+  standalone: false
 })
 export class GastosComponent implements OnInit {
   /** Primer dia del mes que se esta mirando. */

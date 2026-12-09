@@ -11,7 +11,8 @@ import { Observable } from 'rxjs';
 @Component({
   selector: 'app-gasto',
   templateUrl: './gasto.component.html',
-  styleUrls: ['./gasto.component.css']
+  styleUrls: ['./gasto.component.css'],
+  standalone: false
 })
 export class GastoComponent implements OnInit {
   gasto: GastoModel;

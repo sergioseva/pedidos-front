@@ -6,7 +6,8 @@ import { ResultadoMensualModel } from '../../models/resultado-mensual.model';
 @Component({
   selector: 'app-resultado-mensual',
   templateUrl: './resultado-mensual.component.html',
-  styleUrls: ['./resultado-mensual.component.css']
+  styleUrls: ['./resultado-mensual.component.css'],
+  standalone: false
 })
 export class ResultadoMensualComponent implements OnInit {
   /** Primer dia del mes que se esta mirando. */
