@@ -3,7 +3,8 @@ import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
 import { CierreCajaService } from '../../providers/cierre-caja.service';
 import { CierreCajaModel, CierreCajaRequestModel } from '../../models/cierre-caja.model';
-import { SaldoCuentaModel, etiquetaCuenta, etiquetaMesCierre } from '../../models/saldo-caja.model';
+import { SaldoCuentaModel, SaldoInicialCajaModel, etiquetaCuenta, etiquetaPuntoDePartida, fechaCorta } from '../../models/saldo-caja.model';
+import { CajaService } from '../../providers/caja.service';
 
 @Component({
   selector: 'app-cierre-caja',
@@ -13,6 +14,11 @@ import { SaldoCuentaModel, etiquetaCuenta, etiquetaMesCierre } from '../../model
   standalone: false
 })
 export class CierreCajaComponent implements OnInit {
+  /** Si el punto de partida cae dentro del mes, se compara desde ese dia y no desde el 1. */
+  get comparaDesdeMitadDeMes(): boolean {
+    return !!this.cierre && !!this.cierre.desde && !this.cierre.desde.endsWith('-01');
+  }
+
   /** Primer dia del mes que se esta cerrando. */
   mesActual = this.primerDiaDelMes(new Date());
   cierre: CierreCajaModel;
@@ -27,13 +33,58 @@ export class CierreCajaComponent implements OnInit {
   error = false;
   errMessage: string;
   etiquetaCuenta = etiquetaCuenta;
-  etiquetaMesCierre = etiquetaMesCierre;
+  etiquetaPuntoDePartida = etiquetaPuntoDePartida;
+  fechaCorta = fechaCorta;
+  /** Saldo inicial: para arrancar el control en cualquier dia, no solo a fin de mes. */
+  saldosIniciales: SaldoInicialCajaModel[] = [];
+  mostrarSaldoInicial = false;
+  nuevoSaldo: SaldoInicialCajaModel = this.saldoEnBlanco();
+  guardandoSaldo = false;
 
   constructor(private cierreCajaService: CierreCajaService,
+              private cajaService: CajaService,
               private datePipe: DatePipe) { }
 
   ngOnInit() {
     this.cargar();
+    this.cargarSaldosIniciales();
+  }
+
+  private saldoEnBlanco(): SaldoInicialCajaModel {
+    return { fecha: this.datePipe.transform(new Date(), 'yyyy-MM-dd'), efectivo: null, banco: null, mercadopago: null, observaciones: '' };
+  }
+
+  cargarSaldosIniciales() {
+    this.cajaService.saldosIniciales().subscribe(
+      (saldos) => this.saldosIniciales = saldos,
+      () => this.saldosIniciales = []);
+  }
+
+  get saldoInicialCompleto(): boolean {
+    const s = this.nuevoSaldo;
+    return !!s.fecha && [s.efectivo, s.banco, s.mercadopago].every(v => v !== null && v !== undefined && (v as any) !== '');
+  }
+
+  guardarSaldoInicial() {
+    if (this.guardandoSaldo || !this.saldoInicialCompleto) {
+      return;
+    }
+    this.guardandoSaldo = true;
+    this.cajaService.guardarSaldoInicial(this.nuevoSaldo).subscribe(
+      () => {
+        this.guardandoSaldo = false;
+        this.mostrarSaldoInicial = false;
+        this.nuevoSaldo = this.saldoEnBlanco();
+        this.cargarSaldosIniciales();
+        this.cargar();
+        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Saldo inicial guardado',
+          showConfirmButton: false, timer: 2000 });
+      },
+      (err) => {
+        this.guardandoSaldo = false;
+        Swal.fire({ title: 'Saldo inicial', text: (err.error && err.error.message) || 'Error al guardar el saldo inicial',
+          icon: 'error' });
+      });
   }
 
   get labelMes(): string {
@@ -78,7 +129,7 @@ export class CierreCajaComponent implements OnInit {
 
   /** Si hay un cierre anterior del que partir: sin el, no hay saldo con que comparar. */
   get haySaldo(): boolean {
-    return !!this.cierre && !!this.cierre.cierreBase;
+    return !!this.cierre && !!(this.cierre.cierreBase || this.cierre.saldoInicialFecha);
   }
 
   /** Lo tipeado para una cuenta, para que cada diferencia responda en vivo. */

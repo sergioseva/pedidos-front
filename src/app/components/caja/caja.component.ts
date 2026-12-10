@@ -12,7 +12,7 @@ import { DetalleCajaModel, MovimientoCajaModel, ResumenCajaModel, TIPO_EGRESO, T
          ORIGEN_VENTA, ORIGEN_CONSIGNACION, ORIGEN_SOCIO, ORIGEN_MANUAL, ORIGEN_FACTURA, ORIGEN_GASTO, ORIGEN_SENIA,
          etiquetaTipoMovimientoCaja, etiquetaOrigenCaja } from '../../models/caja.model';
 import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
-import { SaldosCajaModel, etiquetaCuenta, etiquetaMesCierre } from '../../models/saldo-caja.model';
+import { SaldosCajaModel, etiquetaCuenta, etiquetaPuntoDePartida, fechaCorta } from '../../models/saldo-caja.model';
 
 @Component({
   selector: 'app-caja',
@@ -26,7 +26,8 @@ export class CajaComponent implements OnInit {
   /** El saldo de cada cuenta: lo que no cambia con el rango y sirve para controlar. */
   saldos: SaldosCajaModel = null;
   etiquetaCuenta = etiquetaCuenta;
-  etiquetaMesCierre = etiquetaMesCierre;
+  etiquetaPuntoDePartida = etiquetaPuntoDePartida;
+  fechaCorta = fechaCorta;
   detalle: DetalleCajaModel[] = [];
   movimientos: MovimientoCajaModel[] = [];
 

@@ -13,8 +13,12 @@ export interface SaldoCuentaModel {
 }
 
 export interface SaldosCajaModel {
-  /** yyyy-MM del cierre del que parten los saldos; null si no hay ninguno anterior. */
+  /** yyyy-MM del cierre del que parten los saldos, o null. */
   cierreBase: string | null;
+  /** yyyy-MM-dd del saldo inicial del que parten los saldos, o null. */
+  saldoInicialFecha: string | null;
+  /** yyyy-MM-dd desde cuando cuentan los movimientos: el inicio del periodo, o el saldo inicial si cae adentro. */
+  desde: string;
   cuentas: SaldoCuentaModel[];
   /** Lo movido sin medio de pago: no cae en ninguna cuenta. */
   sinCuenta: number;
@@ -39,4 +43,35 @@ export function etiquetaMesCierre(mes: string): string {
   const [anio, numero] = mes.split('-').map(Number);
   const nombre = new Date(anio, numero - 1, 1).toLocaleDateString('es-AR', { month: 'long' });
   return `${nombre} ${anio}`;
+}
+
+/** Lo que habia en cada cuenta al empezar un dia: el punto de partida para controlar la caja. */
+export interface SaldoInicialCajaModel {
+  id?: number;
+  /** yyyy-MM-dd */
+  fecha: string;
+  efectivo: number;
+  banco: number;
+  mercadopago: number;
+  observaciones?: string;
+}
+
+/** 'yyyy-MM-dd' -> 'dd/MM/yyyy' sin pasar por Date (que lo leeria como UTC y correria un dia). */
+export function fechaCorta(fecha: string): string {
+  if (!fecha) {
+    return '';
+  }
+  const [anio, mes, dia] = fecha.split('-');
+  return `${dia}/${mes}/${anio}`;
+}
+
+/** De donde parte el saldo, en palabras; '' si no hay punto de partida. */
+export function etiquetaPuntoDePartida(cierreBase: string | null, saldoInicialFecha: string | null): string {
+  if (saldoInicialFecha) {
+    return `el saldo inicial cargado al ${fechaCorta(saldoInicialFecha)}`;
+  }
+  if (cierreBase) {
+    return `lo contado en el cierre de caja de ${etiquetaMesCierre(cierreBase)}`;
+  }
+  return '';
 }

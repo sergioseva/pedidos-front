@@ -76,7 +76,7 @@
         <thead>
             <tr>
                 <th>Cuenta</th>
-                <th class="text-right">Al empezar el {{ fromDate | date:'dd/MM' }}</th>
+                <th class="text-right">Al empezar el {{ fechaCorta(saldos.desde) }}</th>
                 <th class="text-right">Movimientos del período</th>
                 <th class="text-right">Debería haber al terminar el {{ toDate | date:'dd/MM' }}</th>
             </tr>
@@ -92,15 +92,18 @@
     </table>
 </div>
 <p class="text-hint" style="margin-bottom: 1.5rem;" *ngIf="saldos">
-    <ng-container *ngIf="saldos.cierreBase">
-        Parte de lo contado en el cierre de caja de {{ etiquetaMesCierre(saldos.cierreBase) }}. El saldo no cambia
+    <ng-container *ngIf="saldos.cierreBase || saldos.saldoInicialFecha">
+        Arranca desde {{ etiquetaPuntoDePartida(saldos.cierreBase, saldos.saldoInicialFecha) }}. El saldo no cambia
         con el rango elegido: es lo que debería haber ese día, y es lo que se compara con lo que se cuenta.
+        <ng-container *ngIf="saldos.desde !== fromDate">
+            Lo anterior al {{ fechaCorta(saldos.desde) }} no se puede comparar: es antes del punto de partida.
+        </ng-container>
     </ng-container>
-    <ng-container *ngIf="!saldos.cierreBase">
+    <ng-container *ngIf="!saldos.cierreBase && !saldos.saldoInicialFecha">
         <i class="fa fa-exclamation-triangle" style="color: #B4463A; margin-right: 0.25rem;"></i>
-        No hay ningún cierre de caja guardado antes de este período, así que el sistema no sabe con cuánto
-        arrancó cada cuenta: solo puede mostrar lo que se movió. Guardá en
-        <a [routerLink]="['/cierre-caja']">Cierre de Caja</a> lo que se contó al final de un mes anterior.
+        No hay un punto de partida antes de este período (un cierre de caja o un saldo inicial), así que el
+        sistema no sabe con cuánto arrancó cada cuenta: solo puede mostrar lo que se movió. Cargá un saldo
+        inicial en <a [routerLink]="['/cierre-caja']">Cierre de Caja</a>.
     </ng-container>
     <ng-container *ngIf="saldos.sinCuenta !== 0">
         Además se movieron {{ formatPrecio(saldos.sinCuenta) }} sin medio de pago, que no caen en ninguna cuenta.

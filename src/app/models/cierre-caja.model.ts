@@ -17,6 +17,9 @@ export class CierreCajaModel {
   observaciones: string;
   guardado: boolean;
   cierreBase: string | null;
+  saldoInicialFecha: string | null;
+  /** yyyy-MM-dd desde cuando se compara: el dia 1, o el saldo inicial si cae dentro del mes. */
+  desde: string;
   cuentas: SaldoCuentaModel[];
   sinCuenta: number;
   totalContado: number;

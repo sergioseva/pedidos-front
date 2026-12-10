@@ -29,6 +29,8 @@ const DETALLE = [
 
 const SALDOS = {
   cierreBase: '2025-11',
+  saldoInicialFecha: null,
+  desde: '2025-12-01',
   cuentas: [
     { cuenta: 'EFECTIVO', saldoInicial: 1000, movimientos: 500, saldoFinal: 1500 },
     { cuenta: 'BANCO', saldoInicial: 2000, movimientos: -300, saldoFinal: 1700 },
@@ -101,17 +103,18 @@ describe('CajaComponent', () => {
     expect(texto).toContain('Saldo por cuenta');
     expect(texto).toContain('Banco Francés (incluye tarjetas)');
     expect(texto).toContain('cierre de caja de noviembre 2025');
+    expect(texto).toContain('Al empezar el 01/12/2025');
   });
 
   it('sin cierre anterior avisa que no hay saldo y muestra solo los movimientos', () => {
     cajaService.saldos.and.returnValue(of({
-      cierreBase: null, sinCuenta: 0,
+      cierreBase: null, saldoInicialFecha: null, desde: '2025-12-01', sinCuenta: 0,
       cuentas: [{ cuenta: 'EFECTIVO', saldoInicial: null, movimientos: 500, saldoFinal: null }]
     }));
     component.cargar();
     fixture.detectChanges();
     const texto = fixture.nativeElement.textContent;
-    expect(texto).toContain('No hay ningún cierre de caja guardado');
+    expect(texto).toContain('No hay un punto de partida');
     expect(texto).toContain('—');
   });
 
