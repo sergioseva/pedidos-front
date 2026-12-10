@@ -980,7 +980,9 @@ a.dashboard-card:active {
  *   angular.json lo arreglaba en pantalla pero cambiaba la impresion.
  */
 @media screen {
-  :root {
+  /* html:root y no :root: bootstrap.min.css declara su propio :root (--primary azul, --info,
+     --success...) y, cargado despues, ganaba el empate. Por eso var(--primary) daba azul. */
+  html:root {
     --primary: #B45309;
     --primary-dark: #92400E;
     --primary-light: #FEF3C7;
@@ -1412,9 +1414,81 @@ a.dashboard-card:active {
     box-shadow: none;
   }
 
-  body {
+  html body {
     background-color: var(--bg);
     color: var(--text);
+  }
+
+  /* --- Tipografia ------------------------------------------------------------
+   * Plus Jakarta Sans para todo (redonda, clara, con cifras tabulares) y Fraunces, una serif
+   * con aire de libro, solo en los titulos. Inter queda cargada para lo impreso. */
+  html body {
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  body h1, body h2, body h3, body .section-title, body .auth-brand h3 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  body h5.section-title, body h6.section-title, body .section-title[style*="font-size: 1rem"] {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  /* Lo que va dentro de un titulo (botones, badges) sigue en la letra del texto. */
+  body .section-title .btn, body .section-title .badge, body .section-title small {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  }
+
+  /* Los links tambien eran azules: el a de bootstrap ganaba el empate. */
+  html body a { color: var(--primary); }
+  html body a:hover { color: var(--primary-dark); }
+
+  body .swal2-popup, body .swal2-title, body .swal2-content, body .swal2-styled {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+  }
+
+  /* --- Foco -------------------------------------------------------------------
+   * Bootstrap 4 dibuja el contorno azul del navegador en cualquier boton o link al hacerle
+   * clic. Solo se muestra al llegar con el teclado, y en el color de la casa. */
+  body a:focus, body button:focus, body .btn:focus, body [tabindex]:focus {
+    outline: none;
+  }
+
+  body a:focus-visible, body button:focus-visible, body [tabindex]:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* --- Tarjetas por seccion (Pedido, Remito) ---------------------------------
+   * Cada una tenia su color (azul, verde agua, violeta, ambar) con borde izquierdo grueso:
+   * cuatro paletas en una pantalla. Quedan neutras; el icono del encabezado lleva el acento. */
+  body .card-section-pedido, body .card-section-libros, body .card-section-items, body .card-section-detalle {
+    border-left: 1px solid var(--border);
+  }
+
+  body .card-section-pedido > .card-header, body .card-section-libros > .card-header,
+  body .card-section-items > .card-header, body .card-section-detalle > .card-header {
+    background: var(--table-header);
+    border-bottom: 1px solid var(--border);
+  }
+
+  body .card-section-pedido .btn-link, body .card-section-libros .btn-link,
+  body .card-section-pedido .btn-link:hover, body .card-section-libros .btn-link:hover {
+    color: var(--text);
+  }
+
+  body .card-section-items .card-icon-header i, body .card-section-detalle .card-icon-header i,
+  body .card-icon-header i {
+    color: var(--primary);
+  }
+
+  body .card-section-pedido .badge {
+    background: var(--primary);
+    color: #fff;
   }
 }
 

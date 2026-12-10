@@ -121,10 +121,12 @@
             </thead>
             <tbody>
                 <ng-container *ngFor="let v of ventas">
-                    <tr style="cursor: pointer;" (click)="toggleExpandir(v)">
+                    <tr class="fila-venta" [class.fila-abierta]="isExpandida(v)" (click)="toggleExpandir(v)"
+                        [attr.aria-expanded]="isExpandida(v)">
                         <td>
-                            <i class="fa" [ngClass]="isExpandida(v) ? 'fa-caret-down' : 'fa-caret-right'"
-                               style="margin-right: 0.375rem; width: 0.7rem; display: inline-block;"></i>
+                            <svg class="flecha" [class.abierta]="isExpandida(v)" width="14" height="14" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                 stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
                             {{ v.id }}
                         </td>
                         <td>{{ v.fecha | date:'short':'-0300':'es-AR' }}</td>
@@ -137,27 +139,34 @@
                         </td>
                         <td class="text-right">{{ unidades(v) }}</td>
                         <td class="text-right">$ {{ v.total | number:'1.0-0':'es-AR' }}</td>
-                        <td class="table-actions" (click)="$event.stopPropagation()">
-                            <button *ngIf="esAdmin && !v.consignacion" class="btn btn-icon-danger" title="Eliminar venta" (click)="eliminar(v)">
-                                <i class="fa fa-trash"></i>
-                            </button>
+                        <td (click)="$event.stopPropagation()">
+                            <div class="table-actions">
+                                <button *ngIf="esAdmin && !v.consignacion" class="btn btn-icon-danger" title="Eliminar venta" (click)="eliminar(v)">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
-                    <tr *ngIf="isExpandida(v)">
-                        <td colspan="7" style="background: var(--bg-soft, #FAF7F2); padding: 0.75rem 1rem;">
-                            <p class="text-hint" style="margin-bottom: 0.5rem;" *ngIf="v.consignacion">
+                    <!-- El detalle cuelga de su venta: mismo fondo que la fila abierta, sangrado bajo la
+                         flecha y con su propia tabla, mas chica, para que no se lea como otra venta. -->
+                    <tr *ngIf="isExpandida(v)" class="fila-detalle">
+                        <td colspan="7">
+                          <div class="detalle">
+                            <div class="detalle-notas" *ngIf="v.consignacion || v.observaciones || v.senia">
+                            <p *ngIf="v.consignacion">
                                 Vendido en consignación por {{ v.cliente?.nombre }} (remito #{{ v.id }}),
                                 {{ v.pagado ? 'ya cobrado al comercio' : 'todavía sin cobrar al comercio' }}.
                                 <ng-container *ngIf="esAdmin">Si un libro no tiene proveedor, no entra en Pendientes de Facturar: elegilo acá.</ng-container>
                             </p>
-                            <p class="text-hint" style="margin-bottom: 0.5rem;" *ngIf="v.observaciones">
+                            <p *ngIf="v.observaciones">
                                 {{ v.observaciones }}
                             </p>
-                            <p class="text-hint" style="margin-bottom: 0.5rem;" *ngIf="v.senia">
+                            <p *ngIf="v.senia">
                                 Retiró el pedido #{{ v.pedidoId }}: seña de $ {{ v.senia | number:'1.0-0':'es-AR' }} ya cobrada,
                                 se cobraron $ {{ v.total - v.senia | number:'1.0-0':'es-AR' }} con esta venta.
                             </p>
-                            <table class="table table-sm" style="margin-bottom: 0; background: transparent;">
+                            </div>
+                            <table class="detalle-items">
                                 <thead>
                                     <tr>
                                         <th>ISBN</th>
@@ -201,6 +210,7 @@
                                     </tr>
                                 </tbody>
                             </table>
+                          </div>
                         </td>
                     </tr>
                 </ng-container>

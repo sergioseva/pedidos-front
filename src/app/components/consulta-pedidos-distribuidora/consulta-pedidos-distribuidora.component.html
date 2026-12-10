@@ -123,9 +123,9 @@
 </div>
 
 <ng-template #pedidoModal>
-    <div class="modal-header" style="background: #EDE9FE; border-bottom: 2px solid #8B5CF6;">
+    <div class="modal-header" style="background: var(--table-header); border-bottom: 1px solid var(--border);">
         <h5 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
-            <i class="fa fa-clipboard" style="color: #7C3AED;"></i> Detalle del Pedido
+            <i class="fa fa-clipboard" style="color: var(--primary);"></i> Detalle del Pedido
         </h5>
         <button type="button" class="close" (click)="closeModal()">
             <span>&times;</span>

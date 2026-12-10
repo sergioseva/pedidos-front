@@ -289,6 +289,18 @@
     white-space: nowrap;
 }
 
+/* Bootstrap pinta el contorno azul del navegador al hacer clic: solo con teclado, y en ambar. */
+.menu a:focus,
+.menu button:focus {
+    outline: none;
+}
+
+.menu a:focus-visible,
+.menu button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
 @media print {
     :host { display: none !important; }
 }

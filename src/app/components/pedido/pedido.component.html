@@ -15,7 +15,7 @@
             <span>Items del Pedido</span>
         </div>
         <div style="display: flex; gap: 0.5rem; align-items: center;">
-            <span *ngIf="pedido.pedidoItems.length > 0" class="badge" style="background: #2563EB; color: #fff; font-size: 0.8rem; padding: 0.35rem 0.65rem;">
+            <span *ngIf="pedido.pedidoItems.length > 0" class="badge" style="background: var(--primary); color: #fff; font-size: 0.8rem; padding: 0.35rem 0.65rem;">
                 {{pedido.pedidoItems.length}} items
             </span>
             <button class="btn btn-action-secondary btn-sm"
@@ -85,9 +85,9 @@
 
 <!-- Detalle del Pedido Modal -->
 <ng-template #detalleModal>
-    <div class="modal-header" style="background: #EDE9FE; border-bottom: 2px solid #8B5CF6;">
+    <div class="modal-header" style="background: var(--table-header); border-bottom: 1px solid var(--border);">
         <h5 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
-            <i class="fa fa-file-text-o" style="color: #7C3AED;"></i> Detalle del Pedido
+            <i class="fa fa-file-text-o" style="color: var(--primary);"></i> Detalle del Pedido
         </h5>
         <button type="button" class="close" (click)="closeModal()">
             <span>&times;</span>
@@ -222,9 +222,9 @@
 
 <!-- Agregar Item Manual Modal -->
 <ng-template #itemModal>
-    <div class="modal-header" style="background: #DBEAFE; border-bottom: 2px solid #2563EB;">
+    <div class="modal-header" style="background: var(--table-header); border-bottom: 1px solid var(--border);">
         <h5 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
-            <i class="fa fa-pencil" style="color: #1D4ED8;"></i> Agregar Item Manual
+            <i class="fa fa-pencil" style="color: var(--primary);"></i> Agregar Item Manual
         </h5>
         <button type="button" class="close" (click)="closeItemModal()">
             <span>&times;</span>
