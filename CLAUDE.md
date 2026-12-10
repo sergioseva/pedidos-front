@@ -122,6 +122,17 @@ Consulta de Ventas is open to every user. A non-admin gets only today's and yest
 
 The listing also shows **consignment sales** (a shop's `VENTA_CONSIGNACION` remitos, `GET /ventas/consignacion`) merged by date and marked "Consignación", with the shop where the customer goes. They are not counter sales: they never add to the totals above (the shop pays for them) and cannot be deleted here. Their rows are keyed `c<id>` vs `v<id>` because remito and venta ids collide. The admin edits their supplier through `PUT /remitoitems/{id}/proveedor` — the fix for a sale whose delivery had no supplier, which otherwise never reaches Pendientes de Facturar. A failing consignment query must not take down the counter list, so it degrades to empty.
 
+## Screen theme and side menu
+
+The menu is a collapsible sidebar (`NavbarComponent`, still `app-navbar`): groups open and close, and the whole menu shrinks to a 72px icon rail whose groups show on hover. Both choices persist in `localStorage` (`menuColapsado`, `menuGruposAbiertos`); with nothing saved it starts narrow below 1400px, which is also what keeps the remito grid from overflowing at 1280–1400 (rail 72px + content padding leaves ≥1140px). The group of the current route is opened and highlighted. It renders only with a session, so the login page is full width. Routes live in `GRUPOS_MENU`; a spec checks none of the old menu's routes was lost.
+
+The theme is the `@media screen` block at the end of `styles.css`, every selector prefixed with `body`. Both halves of that are load-bearing:
+
+- **`body` prefix**: `bootstrap.min.css` loads *after* `styles.css` and wins every specificity tie, so much of the older theme above never applied on screen — the white page, the blue `.btn-primary`, the blue `.text-hint` labels. Reordering `angular.json` fixed the screen but changed printing.
+- **`@media screen`**: printed documents are laid out against the old cascade, and the new table padding alone re-wrapped remito lines. With the theme screen-only, remito, pedido and recibo PDFs match master (text identical, page images identical within a couple of anti-aliasing pixels). Any new theme rule goes inside that block; check a printout against master if you touch anything outside it.
+
+The app shell keeps Bootstrap's `.container` around both outlets (`.container.app-content`) and only overrides its width and padding on screen, for the same reason.
+
 ## Forms that create records
 
 `ComercioComponent`, `DistribuidoraComponent` and `ClienteComponent` guard against double submission with a `guardando` flag that both disables the button and short-circuits a re-entrant `onSubmit`. Without it the button was only disabled by an invalid form, never while the request was in flight, so two clicks — or Enter followed by the button — created two records. It never showed up locally because the response comes back instantly; over the network that window is hundreds of milliseconds and there was no spinner to suggest anything was happening. Any new create form needs the same guard.

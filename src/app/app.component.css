@@ -1,0 +1,31 @@
+.app-shell {
+    display: flex;
+    align-items: stretch;
+    min-height: 100vh;
+}
+
+.app-main {
+    flex: 1;
+    min-width: 0;
+}
+
+/*
+ * Solo en pantalla: al imprimir, el contenedor tiene que seguir siendo el .container de
+ * Bootstrap de siempre, con el mismo relleno. Su @media print le fuerza min-width:992px y los
+ * comprobantes estan medidos asi (ver "Printing" en CLAUDE.md); no es lugar para estrenar nada.
+ */
+@media screen {
+    .app-content {
+        max-width: 1220px;
+        padding: 28px 32px 48px;
+    }
+}
+
+@media screen and (max-width: 767px) {
+    .app-content { padding: 16px 12px 32px; }
+}
+
+@media print {
+    .app-shell { display: block; min-height: 0; }
+    .app-content { padding-top: 1.5rem; padding-bottom: 2rem; }
+}

@@ -1,7 +1,10 @@
-<app-navbar></app-navbar>
+<div class="app-shell">
+    <app-navbar *ngIf="isLoggedIn$ | async"></app-navbar>
 
-<div class="container" style="padding-top: 1.5rem; padding-bottom: 2rem;">
-    <router-outlet></router-outlet>
-    <router-outlet name="print"></router-outlet>
+    <main class="app-main">
+        <div class="container app-content">
+            <router-outlet></router-outlet>
+            <router-outlet name="print"></router-outlet>
+        </div>
+    </main>
 </div>
-
