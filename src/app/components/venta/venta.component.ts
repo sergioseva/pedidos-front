@@ -10,6 +10,8 @@ import { ClientesServiceService } from '../../providers/clientes-service.service
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
 import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuenta-proveedor.model';
 import { MEDIOS_PAGO } from '../../models/medio-pago.model';
+import { PedidosService } from '../../providers/pedidos.service';
+import { PedidoSeniaModel } from '../../models/pedido-senia.model';
 
 /**
  * The till. Everything here is built around a barcode reader, which behaves as a keyboard that
@@ -44,6 +46,10 @@ export class VentaComponent implements OnInit, AfterViewInit {
 
   mediosPago = MEDIOS_PAGO;
 
+  /** Pedidos señados sin retirar (todos); la lista que se ofrece se filtra por el cliente elegido. */
+  pedidosSeniados: (PedidoSeniaModel & { label: string })[] = [];
+  pedidoSeniado: PedidoSeniaModel & { label: string } = null;
+
   // Quick-add cliente, same inline panel the pedido screen uses.
   showNuevoCliente = false;
   nuevoCliente: ClienteModel = new ClienteModel();
@@ -72,7 +78,8 @@ export class VentaComponent implements OnInit, AfterViewInit {
               private cs: ClientesServiceService,
               private cuentaProveedorService: CuentaProveedorService,
               private modalService: BsModalService,
-              private cdr: ChangeDetectorRef) { }
+              private cdr: ChangeDetectorRef,
+              private pedidosService: PedidosService) { }
 
   ngOnInit(): void {
     // Same source and label shape the pedido screen's ng-select uses.
@@ -87,6 +94,8 @@ export class VentaComponent implements OnInit, AfterViewInit {
         this.clientes = [];
         this.cdr.markForCheck();
       });
+
+    this.cargarPedidosSeniados();
 
     // ng-select necesita una propiedad plana para bindLabel, igual que en RemitoComponent.
     this.cuentaProveedorService.getCuentasProveedor().subscribe(
@@ -338,20 +347,64 @@ export class VentaComponent implements OnInit, AfterViewInit {
     this.resetScan();
   }
 
+  private cargarPedidosSeniados(): void {
+    this.pedidosService.getSeniasSinRetirar().subscribe(
+      (pedidos: PedidoSeniaModel[]) => {
+        this.pedidosSeniados = (pedidos ?? []).map(p => ({
+          ...p,
+          label: `#${p.id} - ${p.cliente} - seña $${p.senia.toLocaleString('es-AR')}${p.libros ? ' - ' + p.libros : ''}`
+        }));
+        this.cdr.markForCheck();
+      },
+      () => {
+        // Igual que con los clientes: si esto falla, se puede vender igual (sin descontar seña).
+        this.pedidosSeniados = [];
+        this.cdr.markForCheck();
+      });
+  }
+
+  /** Con un cliente elegido, solo sus pedidos; sin cliente, todos (se busca por nombre o libro). */
+  get pedidosSeniadosDelCliente(): (PedidoSeniaModel & { label: string })[] {
+    if (!this.clienteSeleccionado?.id) {
+      return this.pedidosSeniados;
+    }
+    return this.pedidosSeniados.filter(p => p.clienteId === this.clienteSeleccionado.id);
+  }
+
+  /** Elegir el pedido que retira: descuenta su seña y, si no habia cliente, toma el del pedido. */
+  elegirPedidoSeniado(pedido: PedidoSeniaModel & { label: string }): void {
+    this.pedidoSeniado = pedido ?? null;
+    this.venta.pedidoId = pedido ? pedido.id : null;
+    this.venta.senia = pedido ? pedido.senia : null;
+    if (pedido && !this.clienteSeleccionado) {
+      this.clienteSeleccionado = this.clientes.find(c => c.id === pedido.clienteId) ?? null;
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** El servidor rechaza una seña mayor que el ticket; aca se avisa antes de intentar. */
+  get seniaSuperaTotal(): boolean {
+    return !!this.venta.senia && this.venta.senia > this.venta.total;
+  }
+
   recalcular(): void {
     this.venta.calcularTotal();
     this.cdr.markForCheck();
   }
 
   finalizar(): void {
-    if (!this.venta.items.length || !this.venta.medioPago || this.guardando) {
+    if (!this.venta.items.length || !this.venta.medioPago || this.guardando || this.seniaSuperaTotal) {
       return;
     }
     this.venta.cliente = this.clienteSeleccionado ?? null;
 
+    const texto = this.venta.senia
+      ? `Total: $${this.venta.total.toLocaleString('es-AR')} - seña del pedido #${this.venta.pedidoId}: `
+        + `$${this.venta.senia.toLocaleString('es-AR')}. A cobrar: $${this.venta.aCobrar.toLocaleString('es-AR')}`
+      : `Total: $${this.venta.total.toLocaleString('es-AR')}`;
     Swal.fire({
       title: 'Confirmar venta',
-      text: `Total: $${this.venta.total.toLocaleString('es-AR')}`,
+      text: texto,
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Registrar',
@@ -367,11 +420,17 @@ export class VentaComponent implements OnInit, AfterViewInit {
         (guardada: any) => {
           this.guardando = false;
           // Show the server's total, not ours: if they ever disagree, the server is right.
+          const cobrado = (guardada.total as number) - (guardada.senia || 0);
           Swal.fire({
             title: 'Venta registrada',
-            text: `Venta #${guardada.id} - Total: $${(guardada.total as number).toLocaleString('es-AR')}`,
+            text: `Venta #${guardada.id} - Total: $${(guardada.total as number).toLocaleString('es-AR')}`
+              + (guardada.senia ? ` - Cobrado: $${cobrado.toLocaleString('es-AR')}` : ''),
             icon: 'success'
           });
+          if (guardada.pedidoId) {
+            // Ya retirado: que no se pueda volver a elegir.
+            this.pedidosSeniados = this.pedidosSeniados.filter(p => p.id !== guardada.pedidoId);
+          }
           this.nuevaVenta();
         },
         (err: any) => {
@@ -390,6 +449,7 @@ export class VentaComponent implements OnInit, AfterViewInit {
   nuevaVenta(): void {
     this.venta = new VentaModel();
     this.clienteSeleccionado = null;
+    this.pedidoSeniado = null;
     this.error = false;
     this.resetScan();
   }

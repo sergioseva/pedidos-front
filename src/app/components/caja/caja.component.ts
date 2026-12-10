@@ -9,7 +9,7 @@ import { FacturaService } from '../../providers/factura.service';
 import { MovimientoSocioService } from '../../providers/movimiento-socio.service';
 import { etiquetaTipoMovimiento } from '../../models/movimiento-socio.model';
 import { DetalleCajaModel, MovimientoCajaModel, ResumenCajaModel, TIPO_EGRESO, TIPOS_MOVIMIENTO_CAJA,
-         ORIGEN_VENTA, ORIGEN_CONSIGNACION, ORIGEN_SOCIO, ORIGEN_MANUAL, ORIGEN_FACTURA, ORIGEN_GASTO,
+         ORIGEN_VENTA, ORIGEN_CONSIGNACION, ORIGEN_SOCIO, ORIGEN_MANUAL, ORIGEN_FACTURA, ORIGEN_GASTO, ORIGEN_SENIA,
          etiquetaTipoMovimientoCaja, etiquetaOrigenCaja } from '../../models/caja.model';
 import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
 
@@ -218,6 +218,7 @@ export class CajaComponent implements OnInit {
       case ORIGEN_SOCIO:
         this.movimientoSocioService.getById(d.origenId).subscribe((m) => { this.movimientoSocioDetalle = m; listo(); }, fallo);
         break;
+      case ORIGEN_SENIA:
       case ORIGEN_GASTO:
         // La fila ya trae categoria, detalle, medio y monto: el modal solo ofrece ir a editarlo.
         listo();

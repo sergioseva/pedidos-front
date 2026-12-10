@@ -13,9 +13,11 @@ import { NgSelectModule } from '@ng-select/ng-select';
 registerLocaleData(localeAr);
 
 import { VentaComponent } from './venta.component';
+import { VentaItemModel } from '../../models/venta.item';
 import { VentasService } from '../../providers/ventas.service';
 import { ClientesServiceService } from '../../providers/clientes-service.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
+import { PedidosService } from '../../providers/pedidos.service';
 
 const LIBRO = {
   isbn: '9789871051014',
@@ -32,6 +34,12 @@ describe('VentaComponent', () => {
   let clientesService: any;
   let cuentaProveedorService: any;
   let modalService: any;
+  let pedidosService: any;
+
+  const PEDIDO_SENIADO = { id: 12, fecha: '2026-12-01T10:00:00', clienteId: 7, cliente: 'Ana', senia: 5000,
+                           total: 20000, medioPago: 'EFECTIVO', libros: 'Rayuela' };
+  const OTRO_PEDIDO = { id: 13, fecha: '2026-12-02T10:00:00', clienteId: 8, cliente: 'Beto', senia: 1000,
+                        total: 4000, medioPago: 'EFECTIVO', libros: 'Ficciones' };
 
   beforeEach(waitForAsync(() => {
     ventasService = {
@@ -50,6 +58,9 @@ describe('VentaComponent', () => {
     cuentaProveedorService = {
       getCuentasProveedor: jasmine.createSpy('getCuentasProveedor').and.returnValue(of([]))
     };
+    pedidosService = {
+      getSeniasSinRetirar: jasmine.createSpy('getSeniasSinRetirar').and.returnValue(of([PEDIDO_SENIADO, OTRO_PEDIDO]))
+    };
 
     TestBed.configureTestingModule({
       declarations: [VentaComponent],
@@ -59,7 +70,8 @@ describe('VentaComponent', () => {
         { provide: VentasService, useValue: ventasService },
         { provide: ClientesServiceService, useValue: clientesService },
         { provide: CuentaProveedorService, useValue: cuentaProveedorService },
-        { provide: BsModalService, useValue: modalService }
+        { provide: BsModalService, useValue: modalService },
+        { provide: PedidosService, useValue: pedidosService }
       ]
     }).compileComponents();
   }));
@@ -245,6 +257,52 @@ describe('VentaComponent', () => {
 
   describe('finalizar', () => {
     it('does nothing with an empty ticket', () => {
+      component.finalizar();
+      expect(ventasService.crearVenta).not.toHaveBeenCalled();
+    });
+  });
+
+  // El cliente que retira un pedido señado paga solo el resto: la seña ya entro a Caja.
+  describe('pedido señado', () => {
+    it('carga los pedidos con seña sin retirar', () => {
+      expect(pedidosService.getSeniasSinRetirar).toHaveBeenCalled();
+      expect(component.pedidosSeniados.length).toBe(2);
+      expect(component.pedidosSeniados[0].label).toContain('#12 - Ana');
+      expect(component.pedidosSeniados[0].label).toContain('Rayuela');
+    });
+
+    it('con un cliente elegido ofrece solo sus pedidos', () => {
+      component.clienteSeleccionado = { id: 8 };
+      expect(component.pedidosSeniadosDelCliente.map(p => p.id)).toEqual([13]);
+      component.clienteSeleccionado = null;
+      expect(component.pedidosSeniadosDelCliente.length).toBe(2);
+    });
+
+    it('al elegirlo descuenta la seña y toma el cliente del pedido', () => {
+      component.clientes = [{ id: 7, nombre: 'Ana', label: 'Ana - 1' }];
+      component.venta.addItem(Object.assign(new VentaItemModel(), { isbn: '1', libro: 'Rayuela', cantidad: 1, precio: 20000 }));
+
+      component.elegirPedidoSeniado(component.pedidosSeniados[0]);
+
+      expect(component.venta.pedidoId).toBe(12);
+      expect(component.venta.senia).toBe(5000);
+      expect(component.venta.aCobrar).toBe(15000);
+      expect(component.clienteSeleccionado.id).toBe(7);
+    });
+
+    it('quitarlo vuelve a cobrar el total', () => {
+      component.elegirPedidoSeniado(component.pedidosSeniados[0]);
+      component.elegirPedidoSeniado(null);
+      expect(component.venta.pedidoId).toBeNull();
+      expect(component.venta.senia).toBeNull();
+    });
+
+    it('no deja finalizar si la seña supera el total', () => {
+      component.venta.addItem(Object.assign(new VentaItemModel(), { isbn: '1', libro: 'X', cantidad: 1, precio: 1000 }));
+      component.venta.medioPago = 'EFECTIVO';
+      component.elegirPedidoSeniado(component.pedidosSeniados[0]);
+
+      expect(component.seniaSuperaTotal).toBeTrue();
       component.finalizar();
       expect(ventasService.crearVenta).not.toHaveBeenCalled();
     });

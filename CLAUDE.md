@@ -114,6 +114,12 @@ The API sends dates as ISO instants with an explicit offset (`2026-08-23T00:30:0
 
 The remito and pedido lists show date **and** time (`dd/MM/yyyy HH:mm`): one day can hold a shop's delivery, pickup and sale, and without the hour there is no way to tell what happened first. Both `pe_fecha` and `re_fecha` store a real timestamp, so the hour is meaningful and not a row of `00:00`.
 
+## Señas and Consulta de Ventas
+
+A pedido with a seña must say how it was paid (`medioPago`): it is money in, and Caja adds it to that account on the pedido's date. When the customer picks the books up, the venta screen offers that customer's señado pedidos; choosing one sends `pedidoId`, the server copies the seña into the venta, and the screen shows "A cobrar" (total minus seña) because that is what goes into Caja. The ticket total stays the full price.
+
+Consulta de Ventas is open to every user. A non-admin gets the history only — no totals, per-day table, Excel, delete, or supplier/margin columns — and the backend sends them a `VentaHistorialDTO` without those fields, so hiding them here is not the protection, just not asking for what would be refused.
+
 ## Forms that create records
 
 `ComercioComponent`, `DistribuidoraComponent` and `ClienteComponent` guard against double submission with a `guardando` flag that both disables the button and short-circuits a re-entrant `onSubmit`. Without it the button was only disabled by an invalid form, never while the request was in flight, so two clicks — or Enter followed by the button — created two records. It never showed up locally because the response comes back instantly; over the network that window is hundreds of milliseconds and there was no spinner to suggest anything was happening. Any new create form needs the same guard.

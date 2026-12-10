@@ -4,6 +4,8 @@ export class PedidoModel {
     id: number;
     fecha: Date;
     senia: number;
+    /** Por donde entro la seña (uno de MEDIOS_PAGO); obligatorio si hay seña: Caja la suma ahi. */
+    medioPago: string;
     total = 0 ;
     observaciones: string;
     pedidoItems: PedidoItemModel[] = new Array();

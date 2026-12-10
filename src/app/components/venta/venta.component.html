@@ -156,12 +156,22 @@
                 </button>
             </div>
         </div>
+        <div style="flex: 1; min-width: 260px;" *ngIf="pedidosSeniadosDelCliente.length || pedidoSeniado">
+            <label class="text-hint">Retira un pedido señado (opcional)</label>
+            <ng-select [items]="pedidosSeniadosDelCliente"
+                       bindLabel="label"
+                       placeholder="No retira ningún pedido"
+                       notFoundText="Ese cliente no tiene pedidos señados sin retirar"
+                       [ngModel]="pedidoSeniado"
+                       (ngModelChange)="elegirPedidoSeniado($event)">
+            </ng-select>
+        </div>
         <div style="min-width: 220px;">
             <label class="text-hint">Observaciones (opcional)</label>
             <input type="text" class="form-control" [(ngModel)]="venta.observaciones">
         </div>
         <div style="min-width: 220px;">
-            <label class="text-hint">Medio de pago <span class="text-error">*</span></label>
+            <label class="text-hint">{{ venta.senia ? 'Medio de pago del resto' : 'Medio de pago' }} <span class="text-error">*</span></label>
             <select class="form-control" [(ngModel)]="venta.medioPago">
                 <option [ngValue]="null" disabled>Seleccione...</option>
                 <option *ngFor="let m of mediosPago" [ngValue]="m.valor">{{ m.etiqueta }}</option>
@@ -169,9 +179,15 @@
         </div>
         <div style="margin-left: auto; text-align: right;">
             <div class="text-hint">Total</div>
-            <div style="font-size: 1.75rem; font-weight: 700;">
+            <div style="font-size: 1.75rem; font-weight: 700;" [style.font-size]="venta.senia ? '1.1rem' : null">
                 $ {{ venta.total | number:'1.0-2':'es-AR' }}
             </div>
+            <ng-container *ngIf="venta.senia">
+                <div class="text-hint">Seña del pedido #{{ venta.pedidoId }}: -$ {{ venta.senia | number:'1.0-2':'es-AR' }}</div>
+                <div class="text-hint">A cobrar</div>
+                <div style="font-size: 1.75rem; font-weight: 700;">$ {{ venta.aCobrar | number:'1.0-2':'es-AR' }}</div>
+                <div *ngIf="seniaSuperaTotal" class="small text-error">La seña es mayor que el total de la venta.</div>
+            </ng-container>
         </div>
     </div>
 
@@ -217,7 +233,7 @@
     </div>
 
     <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-        <button class="btn btn-action" [disabled]="!venta.items.length || !venta.medioPago || guardando" (click)="finalizar()">
+        <button class="btn btn-action" [disabled]="!venta.items.length || !venta.medioPago || guardando || seniaSuperaTotal" (click)="finalizar()">
             <i class="fa fa-check" style="margin-right: 0.375rem;"></i>Finalizar venta
         </button>
         <button class="btn btn-action-secondary" [disabled]="!venta.items.length || guardando" (click)="nuevaVenta()">

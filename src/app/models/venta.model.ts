@@ -14,6 +14,13 @@ export class VentaModel {
     /** Uno de MEDIOS_PAGO. Obligatorio: el backend rechaza la venta sin esto. */
     medioPago: string = null;
     items: VentaItemModel[] = new Array();
+    /** El pedido señado que el cliente retira con esta venta, si hay uno. */
+    pedidoId: number = null;
+    /**
+     * La seña de ese pedido. La pone el servidor al registrar (copiandola del pedido); aca es solo
+     * para mostrar cuanto queda por cobrar.
+     */
+    senia: number = null;
 
     addItem(item: VentaItemModel) {
         this.items.push(item);
@@ -31,6 +38,11 @@ export class VentaModel {
     /** Lets a repeated scan bump the quantity instead of adding a second identical line. */
     buscarPorIsbn(isbn: string): VentaItemModel {
         return this.items.find(i => i.isbn === isbn);
+    }
+
+    /** Lo que el cliente paga ahora: el ticket menos la seña que ya dejo con el pedido. */
+    get aCobrar(): number {
+        return this.total - (this.senia || 0);
     }
 
     calcularTotal() {

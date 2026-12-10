@@ -8,6 +8,7 @@ import { FormGroup, Validators, FormControl } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { PrintPedidoService } from '../../providers/print-pedido.service';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { MEDIOS_PAGO } from '../../models/medio-pago.model';
 
 @Component({
   selector: 'app-pedido',
@@ -19,6 +20,7 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 export class PedidoComponent implements OnInit {
 
   forma: FormGroup;
+  readonly mediosPago = MEDIOS_PAGO;
   pedido: PedidoModel;
   pitems: PedidoItemModel[];
   clienteSeleccionado: ClienteModel;
@@ -45,8 +47,18 @@ export class PedidoComponent implements OnInit {
                           [ Validators.required,
                             Validators.pattern('^[0-9]*$')
                             ]),
+      'medioPagoSenia': new FormControl(null),
     });
 
+  }
+
+  get haySenia(): boolean {
+    return Number(this.forma.controls.senia.value) > 0;
+  }
+
+  /** Una seña es plata que entra a Caja: sin decir por donde entro, no se puede guardar. */
+  get faltaMedioSenia(): boolean {
+    return this.haySenia && !this.forma.controls.medioPagoSenia.value;
   }
 
   get seniaExceedsTotal(): boolean {
@@ -59,7 +71,7 @@ export class PedidoComponent implements OnInit {
   }
 
   onReiniciar(){
-    this.forma.reset({ senia: 0 });
+    this.forma.reset({ senia: 0, medioPagoSenia: null });
     this.forma.enable();
     this.clienteSeleccionado = null;
     this.pedidosService.generarNuevoPedido();
@@ -81,7 +93,8 @@ export class PedidoComponent implements OnInit {
   }
 
   private guardarPedido() {
-    this.pedidosService.asignarDatos(this.clienteSeleccionado, this.forma.controls.senia.value, this.forma.controls.observaciones.value);
+    this.pedidosService.asignarDatos(this.clienteSeleccionado, this.forma.controls.senia.value,
+      this.forma.controls.observaciones.value, this.forma.controls.medioPagoSenia.value);
     Swal.fire({
       title: 'Espere',
       text: 'Generando el pedido',

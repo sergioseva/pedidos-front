@@ -131,6 +131,18 @@
                             La seña no puede superar el total ($ {{pedido.total}}).
                         </div>
                     </div>
+                    <div class="form-group" *ngIf="haySenia">
+                        <label>¿Cómo pagó la seña?</label>
+                        <select class="form-control" formControlName="medioPagoSenia"
+                            [disableControl]="pedido.finalizado"
+                            [ngClass]="{ 'is-invalid': faltaMedioSenia && forma.controls['medioPagoSenia'].touched }">
+                            <option [ngValue]="null" disabled>Seleccione un medio de pago</option>
+                            <option *ngFor="let m of mediosPago" [ngValue]="m.valor">{{m.etiqueta}}</option>
+                        </select>
+                        <div *ngIf="faltaMedioSenia && forma.controls['medioPagoSenia'].touched" class="small text-error">
+                            Elija el medio: la seña entra a Caja por esa cuenta.
+                        </div>
+                    </div>
                 </div>
                 <div class="col-md-3">
                     <div class="form-group">
@@ -197,7 +209,7 @@
             <i class="fa fa-times" style="margin-right: 0.25rem;"></i> Cerrar
         </button>
         <button *ngIf="!pedido.finalizado"
-                [disabled]="!forma.valid || pedido.pedidoItems.length<=0 || seniaExceedsTotal"
+                [disabled]="!forma.valid || pedido.pedidoItems.length<=0 || seniaExceedsTotal || faltaMedioSenia"
                 class="btn btn-action" (click)="onSubmit()">
             <i class="fa fa-save" style="margin-right: 0.25rem;"></i> Guardar Pedido
         </button>

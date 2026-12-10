@@ -28,4 +28,16 @@ describe('DisableControlDirective', () => {
 
     expect(control.enabled).toBe(true);
   });
+
+  it('no falla si el control todavia no existe, y lo aplica cuando aparece', () => {
+    const mockNgControl = { control: undefined } as unknown as NgControl;
+    const directive = new DisableControlDirective(mockNgControl);
+
+    expect(() => directive.disableControl = true).not.toThrow();
+
+    const control = new FormControl();
+    (mockNgControl as any).control = control;
+    directive.ngDoCheck();
+    expect(control.disabled).toBe(true);
+  });
 });

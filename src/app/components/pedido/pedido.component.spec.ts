@@ -101,6 +101,22 @@ describe('PedidoComponent', () => {
     });
   });
 
+  // La seña es plata que entra a Caja: hay que decir por donde entro.
+  describe('medio de pago de la seña', () => {
+    it('sin seña no hace falta', () => {
+      component.forma.controls.senia.setValue(0);
+      expect(component.haySenia).toBe(false);
+      expect(component.faltaMedioSenia).toBe(false);
+    });
+
+    it('con seña y sin medio, falta', () => {
+      component.forma.controls.senia.setValue(500);
+      expect(component.faltaMedioSenia).toBe(true);
+      component.forma.controls.medioPagoSenia.setValue('EFECTIVO');
+      expect(component.faltaMedioSenia).toBe(false);
+    });
+  });
+
   describe('seniaExceedsTotal', () => {
     it('should return true when senia exceeds total', () => {
       component.pedido = new PedidoModel();

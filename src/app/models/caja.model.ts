@@ -31,7 +31,10 @@ export class MovimientoCajaModel {
  */
 export class ResumenCajaModel {
   medioPago: string;
+  /** Lo que entro con las ventas: el ticket menos la seña del pedido que retiraron (esa va en senias). */
   ventas: number;
+  /** Señas de pedidos cobradas por este medio, el dia del pedido. */
+  senias: number;
   consignacion: number;
   socios: number;
   manual: number;
@@ -47,6 +50,7 @@ export const ORIGEN_SOCIO = 'SOCIO';
 export const ORIGEN_MANUAL = 'MANUAL';
 export const ORIGEN_FACTURA = 'FACTURA';
 export const ORIGEN_GASTO = 'GASTO';
+export const ORIGEN_SENIA = 'SENIA';
 
 const ETIQUETAS_ORIGEN: { [key: string]: string } = {
   [ORIGEN_VENTA]: 'Venta',
@@ -54,7 +58,8 @@ const ETIQUETAS_ORIGEN: { [key: string]: string } = {
   [ORIGEN_SOCIO]: 'Socio',
   [ORIGEN_MANUAL]: 'Manual',
   [ORIGEN_FACTURA]: 'Factura',
-  [ORIGEN_GASTO]: 'Gasto'
+  [ORIGEN_GASTO]: 'Gasto',
+  [ORIGEN_SENIA]: 'Seña de pedido'
 };
 
 export function etiquetaOrigenCaja(origen: string): string {

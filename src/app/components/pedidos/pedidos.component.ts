@@ -5,6 +5,7 @@ import { DatePipe } from '@angular/common';
 import { PedidoModel } from '../../models/pedido.model';
 import { PrintPedidoService } from 'src/app/providers/print-pedido.service';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { etiquetaMedioPago } from '../../models/medio-pago.model';
 
 @Component({
   selector: 'app-pedidos',
@@ -150,5 +151,9 @@ export class PedidosComponent implements OnInit {
     this.fromDate = this.datePipe.transform(past, 'yyyy-MM-dd');
     this.toDate = this.datePipe.transform(today, 'yyyy-MM-dd');
     this.buscarTermino('');
+  }
+
+  etiquetaMedio(medioPago: string): string {
+    return etiquetaMedioPago(medioPago);
   }
 }

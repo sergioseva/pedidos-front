@@ -148,6 +148,7 @@
                 </div>
                 <div class="col-md-3" *ngIf="pedidoDetalle.senia">
                     <strong>Seña:</strong> $ {{pedidoDetalle.senia | number:'1.0-0':'es-AR'}}
+                    <span *ngIf="pedidoDetalle.medioPago" class="text-hint">({{ etiquetaMedio(pedidoDetalle.medioPago) }})</span>
                 </div>
             </div>
             <div *ngIf="pedidoDetalle.observaciones" style="margin-bottom: 1rem;">

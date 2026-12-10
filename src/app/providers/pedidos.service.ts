@@ -99,11 +99,18 @@ export class PedidosService {
     this.pedidosSource.next(new PedidoModel());
   }
 
-  asignarDatos(cliente: ClienteModel, senia: number, observaciones: string) {
+  asignarDatos(cliente: ClienteModel, senia: number, observaciones: string, medioPago: string = null) {
     this.pedidosSource.getValue().cliente = cliente;
     this.pedidosSource.getValue().senia = senia;
+    // Sin seña no hay plata que registrar: el medio se descarta (el backend hace lo mismo).
+    this.pedidosSource.getValue().medioPago = Number(senia) > 0 ? medioPago : null;
     this.pedidosSource.getValue().observaciones = observaciones;
     this.pedidosSource.next(this.pedidosSource.getValue());
+  }
+
+  /** Pedidos con seña sin retirar, para vincularlos a la venta con la que el cliente se los lleva. */
+  getSeniasSinRetirar() {
+    return this.chttp.get(`${this.URLPedidosService}/seniasSinRetirar`);
   }
 
   grabarPedido() {

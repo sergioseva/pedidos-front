@@ -7,8 +7,8 @@
 
 <div class="alert alert-info" style="margin-bottom: 1rem;">
     <i class="fa fa-info-circle" style="margin-right: 0.375rem;"></i>
-    Reemplaza la hoja de "caja" del Excel. Lo vendido de mostrador y lo cobrado a comercios en consignacion se
-    suman solos, agrupados por medio de pago, igual que los gastos (cada uno resta del medio del que salió la
+    Reemplaza la hoja de "caja" del Excel. Lo vendido de mostrador, las señas de pedidos y lo cobrado a comercios
+    en consignacion se suman solos, agrupados por medio de pago, igual que los gastos (cada uno resta del medio del que salió la
     plata) y las facturas pagadas; cargue aca lo que no sea nada de eso (depositos, retiros para el banco, ajustes).
 </div>
 
@@ -77,6 +77,7 @@
             <tr>
                 <th>Medio de pago</th>
                 <th class="text-right">Ventas</th>
+                <th class="text-right">Señas</th>
                 <th class="text-right">Consignacion</th>
                 <th class="text-right">Socios</th>
                 <th class="text-right">Cargado a mano</th>
@@ -89,6 +90,7 @@
             <tr *ngFor="let r of resumen">
                 <td>{{ etiquetaDeMedio(r.medioPago) }}</td>
                 <td class="text-right">{{ formatPrecio(r.ventas) }}</td>
+                <td class="text-right">{{ formatPrecio(r.senias) }}</td>
                 <td class="text-right">{{ formatPrecio(r.consignacion) }}</td>
                 <td class="text-right">{{ formatPrecio(r.socios) }}</td>
                 <td class="text-right">{{ formatPrecio(r.manual) }}</td>
@@ -100,6 +102,7 @@
         <tfoot>
             <tr style="font-weight: 700; border-top: 2px solid #E8DED3;">
                 <td>Total</td>
+                <td class="text-right"></td>
                 <td class="text-right"></td>
                 <td class="text-right"></td>
                 <td class="text-right"></td>
@@ -247,6 +250,14 @@
                             <td colspan="3" class="text-right">Total</td>
                             <td class="text-right">{{ formatPrecio(ventaDetalle.total) }}</td>
                         </tr>
+                        <tr *ngIf="ventaDetalle.senia">
+                            <td colspan="3" class="text-right">Seña del pedido #{{ ventaDetalle.pedidoId }} (ya entró ese día)</td>
+                            <td class="text-right">{{ formatPrecio(-ventaDetalle.senia) }}</td>
+                        </tr>
+                        <tr *ngIf="ventaDetalle.senia" style="font-weight: 600;">
+                            <td colspan="3" class="text-right">Cobrado con la venta</td>
+                            <td class="text-right">{{ formatPrecio(ventaDetalle.total - ventaDetalle.senia) }}</td>
+                        </tr>
                     </tfoot>
                 </table>
             </div>
@@ -306,6 +317,16 @@
                 <div>Medio de pago: {{ etiquetaDeMedio(movimientoSocioDetalle.medioPago) }}</div>
                 <div style="font-weight: 600; margin-top: 0.5rem;">
                     Monto: {{ formatPrecio(movimientoSocioDetalle.monto) }}
+                </div>
+            </div>
+
+            <!-- SENIA: la fila ya dice pedido, cliente, medio y monto. -->
+            <div *ngIf="detalleAbierto.origen === 'SENIA'">
+                <div>{{ detalleAbierto.descripcion }}</div>
+                <div>Medio de pago: {{ etiquetaDeMedio(detalleAbierto.medioPago) }}</div>
+                <div style="font-weight: 600; margin-top: 0.5rem;">Monto: {{ formatPrecio(detalleAbierto.monto) }}</div>
+                <div class="text-hint" style="margin-top: 0.5rem;">
+                    Cuando el cliente retire el pedido, la venta descuenta esta seña: en Caja entra solo el resto.
                 </div>
             </div>
 

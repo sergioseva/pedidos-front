@@ -6,10 +6,15 @@ import { VentasService } from '../../providers/ventas.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
 import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuenta-proveedor.model';
 import { etiquetaMedioPago } from '../../models/medio-pago.model';
+import { AuthService } from '../../services/auth.service';
 
 /**
  * Sales reporting for the owner. Deliberately tables, not charts: the per-day table answers
  * "how did last week go", prints, and adds no dependency.
+ *
+ * Un empleado (no admin) entra igual, pero solo al historial y en modo lectura: sin totales ni
+ * ventas por dia, sin Excel, sin borrar y sin la cuenta de proveedor/margen de cada libro. El
+ * backend ya le manda las ventas sin esos datos; esto solo evita pedir lo que le va a negar.
  */
 @Component({
   selector: 'app-ventas',
@@ -45,13 +50,22 @@ export class VentasComponent implements OnInit {
   /** Para el selector de proveedor en el detalle de una venta. */
   cuentasProveedor: (CuentaProveedorModel & { descripcion: string })[] = [];
 
+  /** Admin: ve totales, estadisticas, Excel, borrar y lo contable. El resto, solo el historial. */
+  readonly esAdmin: boolean;
+
   constructor(private vs: VentasService,
               private cuentaProveedorService: CuentaProveedorService,
               private datePipe: DatePipe,
-              private cdr: ChangeDetectorRef) { }
+              private cdr: ChangeDetectorRef,
+              auth: AuthService) {
+    this.esAdmin = auth.isAdmin();
+  }
 
   ngOnInit(): void {
     this.dateFilter('mes');
+    if (!this.esAdmin) {
+      return;
+    }
     this.cuentaProveedorService.getCuentasProveedor().subscribe((cuentas: CuentaProveedorModel[]) => {
       this.cuentasProveedor = cuentas.map((c: any) => ({ ...c, descripcion: etiquetaCuentaProveedor(c) }));
       this.cdr.markForCheck();
@@ -114,13 +128,15 @@ export class VentasComponent implements OnInit {
     this.error = false;
     this.cdr.markForCheck();
 
-    this.vs.resumen(this.fromDate, this.toDate).subscribe(
-      (r: any) => { this.resumen = r; this.cdr.markForCheck(); },
-      (err: any) => this.fallo(err));
+    if (this.esAdmin) {
+      this.vs.resumen(this.fromDate, this.toDate).subscribe(
+        (r: any) => { this.resumen = r; this.cdr.markForCheck(); },
+        (err: any) => this.fallo(err));
 
-    this.vs.ventasPorDia(this.fromDate, this.toDate).subscribe(
-      (r: any) => { this.porDia = r ?? []; this.cdr.markForCheck(); },
-      (err: any) => this.fallo(err));
+      this.vs.ventasPorDia(this.fromDate, this.toDate).subscribe(
+        (r: any) => { this.porDia = r ?? []; this.cdr.markForCheck(); },
+        (err: any) => this.fallo(err));
+    }
 
     this.vs.buscarVentas(this.termino, this.fromDate, this.toDate).subscribe(
       (r: any) => {

@@ -61,7 +61,8 @@ export const ROUTES: Routes = [
     { path: 'pedido', component: PedidoComponent, canActivate: [AuthGuard] },
     // Anyone at the counter can ring up a sale; only admins may read the money back.
     { path: 'venta', component: VentaComponent, canActivate: [AuthGuard] },
-    { path: 'ventas', component: VentasComponent, canActivate: [AdminGuard] },
+    // Cualquier usuario: un empleado consulta el historial (solo lectura, sin totales ni datos contables).
+    { path: 'ventas', component: VentasComponent, canActivate: [AuthGuard] },
     // Los dos tipos de remito comparten componente; `data.tipo` decide destinatario, textos e impresion.
     { path: 'remito', component: RemitoComponent, canActivate: [AuthGuard], data: { tipo: TIPO_DEVOLUCION } },
     { path: 'remitos', component: RemitosComponent, canActivate: [AuthGuard], data: { tipo: TIPO_DEVOLUCION } },

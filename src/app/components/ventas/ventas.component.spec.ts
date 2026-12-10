@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import { VentasComponent } from './ventas.component';
 import { VentasService } from '../../providers/ventas.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
+import { AuthService } from '../../services/auth.service';
 
 registerLocaleData(localeAr);
 
@@ -20,8 +21,10 @@ describe('VentasComponent', () => {
   let component: VentasComponent;
   let fixture: ComponentFixture<VentasComponent>;
   let ventasService: any;
+  let esAdmin: boolean;
 
   beforeEach(waitForAsync(() => {
+    esAdmin = true;
     ventasService = {
       resumen: jasmine.createSpy('resumen').and.returnValue(of(RESUMEN)),
       ventasPorDia: jasmine.createSpy('ventasPorDia').and.returnValue(of(POR_DIA)),
@@ -41,6 +44,7 @@ describe('VentasComponent', () => {
         { provide: CuentaProveedorService, useValue: {
             getCuentasProveedor: jasmine.createSpy('getCuentasProveedor').and.returnValue(of([]))
           } },
+        { provide: AuthService, useValue: { isAdmin: () => esAdmin } },
         DatePipe
       ]
     }).compileComponents();
@@ -54,6 +58,34 @@ describe('VentasComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  /** Un empleado ve el historial, pero no pide (ni ve) totales, estadisticas, Excel ni lo contable. */
+  describe('como empleado (no admin)', () => {
+    beforeEach(() => {
+      esAdmin = false;
+      ventasService.resumen.calls.reset();
+      ventasService.ventasPorDia.calls.reset();
+      ventasService.buscarVentas.calls.reset();
+      ventasService.buscarVentas.and.returnValue(of([{ id: 1, total: 300, items: [{ libro: 'L', cantidad: 1, precio: 300 }] }]));
+      fixture = TestBed.createComponent(VentasComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+    });
+
+    it('carga solo el listado', () => {
+      expect(ventasService.buscarVentas).toHaveBeenCalled();
+      expect(ventasService.resumen).not.toHaveBeenCalled();
+      expect(ventasService.ventasPorDia).not.toHaveBeenCalled();
+      expect(component.ventas.length).toBe(1);
+    });
+
+    it('no muestra Excel, ventas por dia ni el boton de borrar', () => {
+      const html: string = fixture.nativeElement.textContent;
+      expect(html).not.toContain('Descargar Excel');
+      expect(html).not.toContain('Ventas por dia');
+      expect(fixture.nativeElement.querySelector('button[title="Eliminar venta"]')).toBeNull();
+    });
   });
 
   describe('unidades', () => {
