@@ -65,9 +65,15 @@ describe('CierreCajaComponent', () => {
     expect(component.diferencia).toBe(0);
   });
 
-  it('una cuenta sin contar no muestra diferencia', () => {
+  it('una cuenta sin contar no muestra diferencia, y el total espera a las tres', () => {
     crear(cierre('2025-11'));
     expect(component.diferenciaDe(component.cierre.cuentas[0])).toBeNull();
+    expect(component.diferencia).toBeNull();
+    component.efectivo = 1500;
+    expect(component.diferencia).toBeNull();
+    component.banco = 1700;
+    component.mercadopago = 0;
+    expect(component.diferencia).toBe(0);
   });
 
   it('sin cierre anterior avisa y no dice que falta ni que sobra', () => {

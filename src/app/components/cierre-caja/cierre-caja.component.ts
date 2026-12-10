@@ -104,8 +104,12 @@ export class CierreCajaComponent implements OnInit {
     return (this.efectivo || 0) + (this.banco || 0) + (this.mercadopago || 0);
   }
 
+  /** Null hasta que esten las tres cuentas: una vacia no es cero, es que falta contarla. */
   get diferencia(): number | null {
     if (!this.haySaldo || this.cierre.saldoTeorico === null) {
+      return null;
+    }
+    if ([this.efectivo, this.banco, this.mercadopago].some(v => v === null || v === undefined)) {
       return null;
     }
     return Math.round((this.totalContado - this.cierre.saldoTeorico) * 100) / 100;
