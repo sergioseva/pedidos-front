@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 import { VentasService } from '../../providers/ventas.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
@@ -45,7 +47,7 @@ export class VentasComponent implements OnInit {
   sortDirection: 'asc' | 'desc' | null = null;
 
   /** Ids de las ventas con el acordeon de libros abierto. */
-  private expandidas = new Set<number>();
+  private expandidas = new Set<string>();
 
   /** Para el selector de proveedor en el detalle de una venta. */
   cuentasProveedor: (CuentaProveedorModel & { descripcion: string })[] = [];
@@ -142,14 +144,42 @@ export class VentasComponent implements OnInit {
         (err: any) => this.fallo(err));
     }
 
-    this.vs.buscarVentas(this.termino, this.fromDate, this.toDate).subscribe(
-      (r: any) => {
-        this.ventas = r ?? [];
+    // Las de consignacion no pueden tirar abajo el listado de mostrador: si fallan, se muestran las otras.
+    forkJoin([
+      this.vs.buscarVentas(this.termino, this.fromDate, this.toDate),
+      this.vs.buscarVentasConsignacion(this.termino, this.fromDate, this.toDate).pipe(catchError(() => of([])))
+    ]).subscribe(
+      ([mostrador, consignacion]: [any, any]) => {
+        this.ventas = [...(mostrador ?? []), ...(consignacion ?? []).map((c: any) => this.comoFila(c))]
+          .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+        this.aplicarOrden();
         this.loading = false;
         this.searchPerformed = true;
         this.cdr.markForCheck();
       },
       (err: any) => this.fallo(err));
+  }
+
+  /**
+   * Una venta en consignacion (un remito de venta de un comercio) con la forma de una venta, para
+   * el mismo listado: el comercio va donde va el cliente. No es una venta de mostrador: no suma en
+   * los totales de arriba (se cobra al comercio) y no se borra desde aca.
+   */
+  private comoFila(c: any): any {
+    return {
+      id: c.remitoId,
+      consignacion: true,
+      fecha: c.fecha,
+      cliente: { nombre: c.comercio },
+      pagado: c.pagado,
+      total: c.total,
+      items: (c.items ?? []).map((i: any) => ({ ...i, factura: i.facturado ? true : null }))
+    };
+  }
+
+  /** Mostrador y consignacion tienen ids de tablas distintas: la clave no puede ser solo el id. */
+  private clave(venta: any): string {
+    return (venta.consignacion ? 'c' : 'v') + venta.id;
   }
 
   private fallo(err: any): void {
@@ -205,14 +235,15 @@ export class VentasComponent implements OnInit {
   }
 
   isExpandida(venta: any): boolean {
-    return this.expandidas.has(venta.id);
+    return this.expandidas.has(this.clave(venta));
   }
 
   toggleExpandir(venta: any): void {
-    if (this.expandidas.has(venta.id)) {
-      this.expandidas.delete(venta.id);
+    if (this.expandidas.has(this.clave(venta))) {
+      this.expandidas.delete(this.clave(venta));
     } else {
-      this.expandidas.add(venta.id);
+      this.expandidas.add(this.clave(venta));
+      (venta.items ?? []).forEach((i: any) => i._consignacion = !!venta.consignacion);
       // Para poder revertir en pantalla si el cambio de proveedor o de margen falla en el servidor.
       (venta.items ?? []).forEach((i: any) => {
         i._proveedorAnterior = i.cuentaProveedor;
@@ -262,7 +293,7 @@ export class VentasComponent implements OnInit {
    */
   cambiarProveedor(item: any): void {
     const cuentaProveedorId = item.cuentaProveedor ? item.cuentaProveedor.id : null;
-    this.vs.actualizarProveedorItem(item.id, cuentaProveedorId).subscribe(
+    this.actualizarProveedor(item, cuentaProveedorId, null).subscribe(
       () => {
         const cuenta = this.cuentasProveedor.find(c => c.id === cuentaProveedorId);
         item.margenPct = cuenta ? cuenta.margen : null;
@@ -298,7 +329,7 @@ export class VentasComponent implements OnInit {
       return;
     }
     const cuentaProveedorId = item.cuentaProveedor ? item.cuentaProveedor.id : null;
-    this.vs.actualizarProveedorItem(item.id, cuentaProveedorId, item.margenPct).subscribe(
+    this.actualizarProveedor(item, cuentaProveedorId, item.margenPct).subscribe(
       () => {
         item._margenAnterior = item.margenPct;
         this.cdr.markForCheck();
@@ -312,6 +343,13 @@ export class VentasComponent implements OnInit {
           icon: 'error'
         });
       });
+  }
+
+  /** Un libro vendido en consignacion es un item de remito, no de venta: otro endpoint, mismo criterio. */
+  private actualizarProveedor(item: any, cuentaProveedorId: number | null, margenPct: number | null) {
+    return item._consignacion
+      ? this.vs.actualizarProveedorConsignacion(item.id, cuentaProveedorId, margenPct)
+      : this.vs.actualizarProveedorItem(item.id, cuentaProveedorId, margenPct);
   }
 
   /**

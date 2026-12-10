@@ -32,7 +32,9 @@ describe('VentasComponent', () => {
       eliminarVenta: jasmine.createSpy('eliminarVenta').and.returnValue(of({})),
       descargarReporte: jasmine.createSpy('descargarReporte').and.returnValue(
         of(new Blob(['x'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))),
-      actualizarProveedorItem: jasmine.createSpy('actualizarProveedorItem').and.returnValue(of({}))
+      actualizarProveedorItem: jasmine.createSpy('actualizarProveedorItem').and.returnValue(of({})),
+      buscarVentasConsignacion: jasmine.createSpy('buscarVentasConsignacion').and.returnValue(of([])),
+      actualizarProveedorConsignacion: jasmine.createSpy('actualizarProveedorConsignacion').and.returnValue(of({}))
     };
 
     TestBed.configureTestingModule({
@@ -58,6 +60,52 @@ describe('VentasComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('ventas en consignacion', () => {
+    const CONSIGNACION = [{
+      remitoId: 10, fecha: '2026-12-10T15:00:00.000+00:00', comercio: 'Hotel Costa Azul', pagado: false, total: 3000,
+      items: [{ id: 13, libro: 'El Principito', isbn: '978', cantidad: 3, precio: 1000, cuentaProveedor: null,
+        margenPct: null, facturado: false }]
+    }];
+
+    beforeEach(() => {
+      ventasService.buscarVentas.and.returnValue(of([{ id: 10, fecha: '2026-12-09T15:00:00.000+00:00', total: 500,
+        medioPago: 'EFECTIVO', items: [{ id: 1, libro: 'Otro', cantidad: 1, precio: 500 }] }]));
+      ventasService.buscarVentasConsignacion.and.returnValue(of(CONSIGNACION));
+      component.buscar();
+      fixture.detectChanges();
+    });
+
+    it('aparecen en el listado junto a las de mostrador, la mas nueva primero', () => {
+      expect(component.ventas.length).toBe(2);
+      expect(component.ventas[0].consignacion).toBeTrue();
+      expect(component.ventas[0].cliente.nombre).toBe('Hotel Costa Azul');
+      expect(fixture.nativeElement.textContent).toContain('Consignación');
+    });
+
+    it('una venta y un remito con el mismo numero se expanden por separado', () => {
+      component.toggleExpandir(component.ventas[0]);
+      expect(component.isExpandida(component.ventas[0])).toBeTrue();
+      expect(component.isExpandida(component.ventas[1])).toBeFalse();
+    });
+
+    it('cambiar el proveedor de un libro en consignacion usa el endpoint de remitos', () => {
+      const fila = component.ventas[0];
+      component.toggleExpandir(fila);
+      const item = fila.items[0];
+      item.cuentaProveedor = { id: 3 };
+      component.cambiarProveedor(item);
+      expect(ventasService.actualizarProveedorConsignacion).toHaveBeenCalledWith(13, 3, null);
+      expect(ventasService.actualizarProveedorItem).not.toHaveBeenCalled();
+    });
+
+    it('si falla la consulta de consignacion, igual muestra las de mostrador', () => {
+      ventasService.buscarVentasConsignacion.and.returnValue(throwError(() => ({ status: 500 })));
+      component.buscar();
+      expect(component.ventas.length).toBe(1);
+      expect(component.error).toBeFalse();
+    });
   });
 
   /** Un empleado ve el historial, pero no pide (ni ve) totales, estadisticas, Excel ni lo contable. */
@@ -281,7 +329,7 @@ describe('VentasComponent', () => {
 
       component.cambiarProveedor(item);
 
-      expect(ventasService.actualizarProveedorItem).toHaveBeenCalledWith(10, 2);
+      expect(ventasService.actualizarProveedorItem).toHaveBeenCalledWith(10, 2, null);
       expect(item.margenPct).toBe(45);
     });
 
