@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import Swal from 'sweetalert2';
 import { CierreCajaService } from '../../providers/cierre-caja.service';
 import { CierreCajaModel, CierreCajaRequestModel } from '../../models/cierre-caja.model';
+import { SaldoCuentaModel, etiquetaCuenta, etiquetaMesCierre } from '../../models/saldo-caja.model';
 
 @Component({
   selector: 'app-cierre-caja',
@@ -25,6 +26,8 @@ export class CierreCajaComponent implements OnInit {
   guardando = false;
   error = false;
   errMessage: string;
+  etiquetaCuenta = etiquetaCuenta;
+  etiquetaMesCierre = etiquetaMesCierre;
 
   constructor(private cierreCajaService: CierreCajaService,
               private datePipe: DatePipe) { }
@@ -73,16 +76,49 @@ export class CierreCajaComponent implements OnInit {
       });
   }
 
-  /** Lo contado con lo que ya se tipeo, para que el total y la diferencia respondan en vivo. */
-  get totalContado(): number {
-    return (this.efectivo || 0) + (this.banco || 0) + (this.mercadopago || 0) + (this.dolares || 0);
+  /** Si hay un cierre anterior del que partir: sin el, no hay saldo con que comparar. */
+  get haySaldo(): boolean {
+    return !!this.cierre && !!this.cierre.cierreBase;
   }
 
-  get diferencia(): number {
-    if (!this.cierre) {
-      return 0;
+  /** Lo tipeado para una cuenta, para que cada diferencia responda en vivo. */
+  contadoDe(cuenta: string): number | null {
+    switch (cuenta) {
+      case 'EFECTIVO': return this.efectivo;
+      case 'BANCO': return this.banco;
+      default: return this.mercadopago;
     }
-    return this.totalContado - this.cierre.saldoTeorico;
+  }
+
+  /** Positiva: sobra. Negativa: falta. Null si no hay saldo o no se conto esa cuenta. */
+  diferenciaDe(c: SaldoCuentaModel): number | null {
+    const contado = this.contadoDe(c.cuenta);
+    if (c.saldoFinal === null || contado === null || contado === undefined) {
+      return null;
+    }
+    return Math.round((contado - c.saldoFinal) * 100) / 100;
+  }
+
+  /** Lo contado en las tres cuentas; los dolares quedan afuera porque no tienen saldo calculado. */
+  get totalContado(): number {
+    return (this.efectivo || 0) + (this.banco || 0) + (this.mercadopago || 0);
+  }
+
+  get diferencia(): number | null {
+    if (!this.haySaldo || this.cierre.saldoTeorico === null) {
+      return null;
+    }
+    return Math.round((this.totalContado - this.cierre.saldoTeorico) * 100) / 100;
+  }
+
+  etiquetaDiferencia(valor: number | null): string {
+    if (valor === null) {
+      return '—';
+    }
+    if (valor === 0) {
+      return 'Cuadra';
+    }
+    return (valor < 0 ? 'Falta ' : 'Sobra ') + this.formatPrecio(Math.abs(valor));
   }
 
   guardar() {

@@ -1,6 +1,12 @@
+import { SaldoCuentaModel } from './saldo-caja.model';
+
 /**
  * Lo contado (si ya se cargo algo para este mes) contra lo que el sistema calcula que deberia
- * haber. `saldoTeorico` y `diferencia` nunca se guardan: se recalculan siempre.
+ * haber en cada cuenta. Nada de lo calculado se guarda: se recalcula siempre.
+ *
+ * Lo calculado es un saldo: arranca de lo contado en el cierre anterior (`cierreBase`). Sin cierre
+ * anterior `saldoTeorico` y `diferencia` vienen null. Los dolares se cuentan pero no se calculan
+ * (son plata aparte), asi que no entran en el total contado ni en la diferencia.
  */
 export class CierreCajaModel {
   mes: string;
@@ -10,9 +16,12 @@ export class CierreCajaModel {
   dolares: number;
   observaciones: string;
   guardado: boolean;
+  cierreBase: string | null;
+  cuentas: SaldoCuentaModel[];
+  sinCuenta: number;
   totalContado: number;
-  saldoTeorico: number;
-  diferencia: number;
+  saldoTeorico: number | null;
+  diferencia: number | null;
 }
 
 /** Lo que la pantalla manda al guardar. `mes` va como 'yyyy-MM-dd' (primer dia del mes). */

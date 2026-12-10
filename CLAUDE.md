@@ -136,3 +136,7 @@ ESLint with `@angular-eslint` and `@typescript-eslint`. Config in `eslint.config
 ## Deployment
 
 Multi-stage Dockerfile: Node 22 builder (`@angular/build:application`, esbuild) → Nginx Alpine. Output goes to `dist/libreria/`.
+
+## Saldos de caja
+
+Caja shows two different things and they must not be confused: "Movimientos por medio de pago" (what moved in the chosen range, so it changes with the range) and "Saldo por cuenta" (`GET /caja/saldos`: what each account should hold, which does not). Cierre de Caja compares the count per account (efectivo, banco — cards included —, Mercado Pago) against that balance, live as it is typed. The balance starts from the previous saved cierre; without one both screens say so and show no "falta/sobra". Dollars are saved but never compared.

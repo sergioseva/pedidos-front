@@ -4,6 +4,7 @@ import { map } from 'rxjs/operators';
 import { CustomHttpClientService } from '../services/custom-http-client.service';
 import { ConfigService } from './config.service';
 import { DetalleCajaModel, MovimientoCajaModel, ResumenCajaModel } from '../models/caja.model';
+import { SaldosCajaModel } from '../models/saldo-caja.model';
 
 @Injectable({
   providedIn: 'root'
@@ -31,6 +32,15 @@ export class CajaService {
   resumen(fechaDesde: string, fechaHasta: string): Observable<ResumenCajaModel[]> {
     const url = `${this.URLCajaService}/resumen?fechaDesde=${fechaDesde}&fechaHasta=${fechaHasta}`;
     return this.chttp.get(url).pipe(map((resumen: ResumenCajaModel[]) => resumen));
+  }
+
+  /**
+   * Por cuenta: con cuanto arranco el periodo, cuanto se movio y con cuanto deberia terminar. El
+   * saldo final no depende del rango: es lo que deberia haber ese dia.
+   */
+  saldos(fechaDesde: string, fechaHasta: string): Observable<SaldosCajaModel> {
+    const url = `${this.URLCajaService}/saldos?fechaDesde=${fechaDesde}&fechaHasta=${fechaHasta}`;
+    return this.chttp.get(url).pipe(map((saldos: SaldosCajaModel) => saldos));
   }
 
   /** Los movimientos concretos (ventas, cobros de consignacion, cargas manuales) detras del resumen. */

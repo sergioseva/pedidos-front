@@ -70,7 +70,44 @@
     </div>
 </div>
 
-<div class="section-title" style="font-size: 1rem;"><i class="fa fa-bar-chart"></i> Resumen por medio de pago</div>
+<div class="section-title" style="font-size: 1rem;"><i class="fa fa-university"></i> Saldo por cuenta</div>
+<div class="card" style="margin-bottom: 0.5rem;" *ngIf="saldos">
+    <table class="table table-sm" style="margin-bottom: 0;">
+        <thead>
+            <tr>
+                <th>Cuenta</th>
+                <th class="text-right">Al empezar el {{ fromDate | date:'dd/MM' }}</th>
+                <th class="text-right">Movimientos del período</th>
+                <th class="text-right">Debería haber al terminar el {{ toDate | date:'dd/MM' }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr *ngFor="let c of saldos.cuentas">
+                <td>{{ etiquetaCuenta(c.cuenta) }}</td>
+                <td class="text-right">{{ c.saldoInicial === null ? '—' : formatPrecio(c.saldoInicial) }}</td>
+                <td class="text-right" [style.color]="c.movimientos < 0 ? '#B4463A' : null">{{ formatPrecio(c.movimientos) }}</td>
+                <td class="text-right" style="font-weight: 600;">{{ c.saldoFinal === null ? '—' : formatPrecio(c.saldoFinal) }}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+<p class="text-hint" style="margin-bottom: 1.5rem;" *ngIf="saldos">
+    <ng-container *ngIf="saldos.cierreBase">
+        Parte de lo contado en el cierre de caja de {{ etiquetaMesCierre(saldos.cierreBase) }}. El saldo no cambia
+        con el rango elegido: es lo que debería haber ese día, y es lo que se compara con lo que se cuenta.
+    </ng-container>
+    <ng-container *ngIf="!saldos.cierreBase">
+        <i class="fa fa-exclamation-triangle" style="color: #B4463A; margin-right: 0.25rem;"></i>
+        No hay ningún cierre de caja guardado antes de este período, así que el sistema no sabe con cuánto
+        arrancó cada cuenta: solo puede mostrar lo que se movió. Guardá en
+        <a [routerLink]="['/cierre-caja']">Cierre de Caja</a> lo que se contó al final de un mes anterior.
+    </ng-container>
+    <ng-container *ngIf="saldos.sinCuenta !== 0">
+        Además se movieron {{ formatPrecio(saldos.sinCuenta) }} sin medio de pago, que no caen en ninguna cuenta.
+    </ng-container>
+</p>
+
+<div class="section-title" style="font-size: 1rem;"><i class="fa fa-bar-chart"></i> Movimientos por medio de pago</div>
 <div class="card" style="margin-bottom: 1.5rem;">
     <table class="table table-sm" style="margin-bottom: 0;">
         <thead>

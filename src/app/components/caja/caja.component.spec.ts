@@ -27,6 +27,16 @@ const DETALLE = [
   { origen: ORIGEN_GASTO, fecha: '2026-01-01', medioPago: null, descripcion: 'Gasto luz', monto: -150, origenId: 9 }
 ];
 
+const SALDOS = {
+  cierreBase: '2025-11',
+  cuentas: [
+    { cuenta: 'EFECTIVO', saldoInicial: 1000, movimientos: 500, saldoFinal: 1500 },
+    { cuenta: 'BANCO', saldoInicial: 2000, movimientos: -300, saldoFinal: 1700 },
+    { cuenta: 'MERCADOPAGO', saldoInicial: 0, movimientos: 0, saldoFinal: 0 }
+  ],
+  sinCuenta: 0
+};
+
 describe('CajaComponent', () => {
   let component: CajaComponent;
   let fixture: ComponentFixture<CajaComponent>;
@@ -40,6 +50,7 @@ describe('CajaComponent', () => {
   beforeEach(waitForAsync(() => {
     cajaService = {
       resumen: jasmine.createSpy('resumen').and.returnValue(of(RESUMEN)),
+      saldos: jasmine.createSpy('saldos').and.returnValue(of(SALDOS)),
       detalle: jasmine.createSpy('detalle').and.returnValue(of(DETALLE)),
       buscar: jasmine.createSpy('buscar').and.returnValue(of(MOVIMIENTOS)),
       insertMovimiento: jasmine.createSpy('insertMovimiento').and.returnValue(of({})),
@@ -82,6 +93,26 @@ describe('CajaComponent', () => {
     fixture = TestBed.createComponent(CajaComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('muestra el saldo de cada cuenta y de que cierre parte', () => {
+    expect(cajaService.saldos).toHaveBeenCalledWith(component.fromDate, component.toDate);
+    const texto = fixture.nativeElement.textContent;
+    expect(texto).toContain('Saldo por cuenta');
+    expect(texto).toContain('Banco Francés (incluye tarjetas)');
+    expect(texto).toContain('cierre de caja de noviembre 2025');
+  });
+
+  it('sin cierre anterior avisa que no hay saldo y muestra solo los movimientos', () => {
+    cajaService.saldos.and.returnValue(of({
+      cierreBase: null, sinCuenta: 0,
+      cuentas: [{ cuenta: 'EFECTIVO', saldoInicial: null, movimientos: 500, saldoFinal: null }]
+    }));
+    component.cargar();
+    fixture.detectChanges();
+    const texto = fixture.nativeElement.textContent;
+    expect(texto).toContain('No hay ningún cierre de caja guardado');
+    expect(texto).toContain('—');
   });
 
   it('should create and load resumen, detalle and movimientos on init', () => {

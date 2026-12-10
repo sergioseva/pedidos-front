@@ -12,6 +12,7 @@ import { DetalleCajaModel, MovimientoCajaModel, ResumenCajaModel, TIPO_EGRESO, T
          ORIGEN_VENTA, ORIGEN_CONSIGNACION, ORIGEN_SOCIO, ORIGEN_MANUAL, ORIGEN_FACTURA, ORIGEN_GASTO, ORIGEN_SENIA,
          etiquetaTipoMovimientoCaja, etiquetaOrigenCaja } from '../../models/caja.model';
 import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
+import { SaldosCajaModel, etiquetaCuenta, etiquetaMesCierre } from '../../models/saldo-caja.model';
 
 @Component({
   selector: 'app-caja',
@@ -22,6 +23,10 @@ import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
 })
 export class CajaComponent implements OnInit {
   resumen: ResumenCajaModel[] = [];
+  /** El saldo de cada cuenta: lo que no cambia con el rango y sirve para controlar. */
+  saldos: SaldosCajaModel = null;
+  etiquetaCuenta = etiquetaCuenta;
+  etiquetaMesCierre = etiquetaMesCierre;
   detalle: DetalleCajaModel[] = [];
   movimientos: MovimientoCajaModel[] = [];
 
@@ -86,6 +91,9 @@ export class CajaComponent implements OnInit {
       },
       (err) => this.manejarError(err, 'Error al consultar el resumen de caja'));
 
+    this.cajaService.saldos(this.fromDate, this.toDate).subscribe(
+      (saldos) => this.saldos = saldos,
+      () => this.saldos = null);
     this.cajaService.detalle(this.fromDate, this.toDate).subscribe(
       (detalle) => this.detalle = detalle,
       (err) => this.manejarError(err, 'Error al consultar el detalle de caja'));
