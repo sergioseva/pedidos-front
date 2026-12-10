@@ -10,15 +10,23 @@
                 [class.active]="filtroActivo === 'hoy'">Hoy</button>
         <button class="btn btn-sm pill" type="button" (click)="dateFilter('ayer')"
                 [class.active]="filtroActivo === 'ayer'">Ayer</button>
+        <button *ngIf="!esAdmin" class="btn btn-sm pill" type="button" (click)="dateFilter('hoyYAyer')"
+                [class.active]="filtroActivo === 'hoyYAyer'">Hoy y ayer</button>
+        <ng-container *ngIf="esAdmin">
         <button class="btn btn-sm pill" type="button" (click)="dateFilter('semana')"
                 [class.active]="filtroActivo === 'semana'">Ultima Semana</button>
         <button class="btn btn-sm pill" type="button" (click)="dateFilter('mes')"
                 [class.active]="filtroActivo === 'mes'">Ultimo Mes</button>
         <button class="btn btn-sm pill" type="button" (click)="dateFilter('anio')"
                 [class.active]="filtroActivo === 'anio'">Ultimo Año</button>
+        </ng-container>
     </div>
+    <p *ngIf="!esAdmin" class="text-hint" style="margin-top: -0.25rem;">
+        Se muestran las ventas de hoy y de ayer.
+    </p>
 
     <div class="search-row" style="display: flex; align-items: flex-end; gap: 0.75rem; flex-wrap: wrap;">
+        <ng-container *ngIf="esAdmin">
         <div>
             <label class="text-hint">Desde</label>
             <input type="date" class="form-control" [(ngModel)]="fromDate" (ngModelChange)="onFechaChange()">
@@ -27,6 +35,7 @@
             <label class="text-hint">Hasta</label>
             <input type="date" class="form-control" [(ngModel)]="toDate" (ngModelChange)="onFechaChange()">
         </div>
+        </ng-container>
         <div style="flex: 1; min-width: 200px;">
             <label class="text-hint">Buscar (libro, cliente, ISBN)</label>
             <input type="text" class="form-control" [(ngModel)]="termino" (keyup.enter)="buscar()">

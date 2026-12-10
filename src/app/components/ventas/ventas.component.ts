@@ -12,7 +12,7 @@ import { AuthService } from '../../services/auth.service';
  * Sales reporting for the owner. Deliberately tables, not charts: the per-day table answers
  * "how did last week go", prints, and adds no dependency.
  *
- * Un empleado (no admin) entra igual, pero solo al historial y en modo lectura: sin totales ni
+ * Un empleado (no admin) entra igual, pero solo a las ventas de hoy y de ayer, en modo lectura: sin totales ni
  * ventas por dia, sin Excel, sin borrar y sin la cuenta de proveedor/margen de cada libro. El
  * backend ya le manda las ventas sin esos datos; esto solo evita pedir lo que le va a negar.
  */
@@ -62,7 +62,8 @@ export class VentasComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.dateFilter('mes');
+    // Un empleado solo puede ver hoy y ayer (el backend recorta cualquier otro rango).
+    this.dateFilter(this.esAdmin ? 'mes' : 'hoyYAyer');
     if (!this.esAdmin) {
       return;
     }
@@ -81,7 +82,7 @@ export class VentasComponent implements OnInit {
    * The backend already covers the whole of fechaHasta (it ends the range at 23:59:59.999), so
    * there is no need for the +1 day the pedidos screen uses to reach today's rows.
    */
-  dateFilter(preset: 'hoy' | 'ayer' | 'semana' | 'mes' | 'anio'): void {
+  dateFilter(preset: 'hoy' | 'ayer' | 'hoyYAyer' | 'semana' | 'mes' | 'anio'): void {
     const hoy = new Date();
     let desde = new Date();
     let hasta = new Date();
@@ -94,6 +95,9 @@ export class VentasComponent implements OnInit {
       case 'ayer':
         desde = this.restarDias(hoy, 1);
         hasta = this.restarDias(hoy, 1);
+        break;
+      case 'hoyYAyer':
+        desde = this.restarDias(hoy, 1);
         break;
       case 'semana':
         desde = this.restarDias(hoy, 7);

@@ -118,7 +118,7 @@ The remito and pedido lists show date **and** time (`dd/MM/yyyy HH:mm`): one day
 
 A pedido with a seña must say how it was paid (`medioPago`): it is money in, and Caja adds it to that account on the pedido's date. When the customer picks the books up, the venta screen offers that customer's señado pedidos; choosing one sends `pedidoId`, the server copies the seña into the venta, and the screen shows "A cobrar" (total minus seña) because that is what goes into Caja. The ticket total stays the full price.
 
-Consulta de Ventas is open to every user. A non-admin gets the history only — no totals, per-day table, Excel, delete, or supplier/margin columns — and the backend sends them a `VentaHistorialDTO` without those fields, so hiding them here is not the protection, just not asking for what would be refused.
+Consulta de Ventas is open to every user. A non-admin gets only today's and yesterday's sales (the backend clips any range to that; the screen just offers Hoy / Ayer / Hoy y ayer and no date inputs) — no totals, per-day table, Excel, delete, or supplier/margin columns — and the backend sends them a `VentaHistorialDTO` without those fields, so hiding them here is not the protection, just not asking for what would be refused.
 
 ## Forms that create records
 

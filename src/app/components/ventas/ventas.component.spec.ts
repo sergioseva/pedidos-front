@@ -73,6 +73,17 @@ describe('VentasComponent', () => {
       fixture.detectChanges();
     });
 
+    it('arranca con hoy y ayer, y sin rangos mas largos ni fechas a mano', () => {
+      expect(component.filtroActivo).toBe('hoyYAyer');
+      const ayer = new Date();
+      ayer.setDate(ayer.getDate() - 1);
+      expect(component.fromDate).toBe(TestBed.inject(DatePipe).transform(ayer, 'yyyy-MM-dd'));
+      expect(component.toDate).toBe(TestBed.inject(DatePipe).transform(new Date(), 'yyyy-MM-dd'));
+      const html: string = fixture.nativeElement.textContent;
+      expect(html).not.toContain('Ultimo Mes');
+      expect(fixture.nativeElement.querySelector('input[type=date]')).toBeNull();
+    });
+
     it('carga solo el listado', () => {
       expect(ventasService.buscarVentas).toHaveBeenCalled();
       expect(ventasService.resumen).not.toHaveBeenCalled();
