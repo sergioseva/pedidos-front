@@ -98,6 +98,12 @@ Note that list responses arrive as **plain JSON, not model instances**, so the g
 CHROME_BIN=/usr/bin/google-chrome npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
+### Karma and the `glob` alert
+
+Karma is deprecated upstream and pins `glob` 7, which has no patched release for its Dependabot advisory (the fix is in `glob` 14.0.6). It cannot be forced with an `overrides` entry: Karma's `file-list.js` uses the old `new Glob(pattern, opts)` event/callback API that `glob` 9+ removed, so the test run would break. The alert was dismissed on GitHub as *tolerable risk* on 11 Dec 2026 — it only runs in development and CI, never in what is served. Dependabot will keep logging a failed `glob` update attempt for the same reason; that is not the project CI. The real fix is migrating the suite to Vitest (Angular's `@angular/build:unit-test`), which means rewriting the Jasmine-specific parts (`jasmine.createSpy`, `and.returnValue`, …) of the specs.
+
+Everything else `npm audit fix --legacy-peer-deps` reports can just be applied: those packages are test and dev-server tooling, and after the December 2026 round the production bundle came out byte-identical, so it needed no deploy. Comparing the `dist/` hashes before and after is a cheap way to confirm that.
+
 Build expectations from dates in **local** time, never `toISOString()` — the components format with `DatePipe`, which is local by design (a till report's "Hoy" must mean today in the shop). Comparing a local value against a UTC expectation makes tests fail every evening after 21:00 in UTC-3.
 
 ## Remito drafts
