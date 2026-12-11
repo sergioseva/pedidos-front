@@ -523,6 +523,44 @@ describe('EstadoCuentaConsignacionComponent', () => {
       expect(remitosService.liquidarConsignacion.calls.mostRecent().args[0].medioPago).toBe('Transferencia');
     });
 
+    it('should send no montoPago when the shop pays everything', () => {
+      component.registrarPago = true;
+      component.confirmarLiquidacion();
+
+      expect(remitosService.liquidarConsignacion.calls.mostRecent().args[0].montoPago).toBeNull();
+      expect(component.saldoAlLiquidar).toBe(0);
+    });
+
+    /** El comercio deposita lo que puede: se registra esa parte y se avisa lo que quedo. */
+    it('should send a partial montoPago and report what is still owed', () => {
+      const neto = component.netoAPagarDe(hotel());
+      component.registrarPago = true;
+      component.montoPago = 1000;
+      expect(component.montoPagoValido(hotel())).toBe(true);
+
+      component.confirmarLiquidacion();
+
+      expect(remitosService.liquidarConsignacion.calls.mostRecent().args[0].montoPago).toBe(1000);
+      expect(component.montoPagadoAlLiquidar).toBe(1000);
+      expect(component.saldoAlLiquidar).toBeCloseTo(neto - 1000, 2);
+    });
+
+    it('should reject a montoPago of zero or above the neto', () => {
+      component.registrarPago = true;
+      component.montoPago = 0;
+      expect(component.montoPagoValido(hotel())).toBe(false);
+      component.montoPago = component.netoAPagarDe(hotel()) + 1;
+      expect(component.montoPagoValido(hotel())).toBe(false);
+    });
+
+    it('should not send a montoPago without a payment', () => {
+      component.registrarPago = false;
+      component.montoPago = 1000;
+      component.confirmarLiquidacion();
+
+      expect(remitosService.liquidarConsignacion.calls.mostRecent().args[0].montoPago).toBeNull();
+    });
+
     it('should keep the emitted documents to offer printing', () => {
       component.confirmarLiquidacion();
 
@@ -652,16 +690,16 @@ describe('EstadoCuentaConsignacionComponent', () => {
       expect(printService.imprimirRemito).toHaveBeenCalledWith(10);
     });
 
-    it('should print the recibo through its venta remito', () => {
-      component.imprimirRecibo(11);
-      expect(printService.imprimirRecibo).toHaveBeenCalledWith(11);
+    it('should print the recibo through its venta remito and its number', () => {
+      component.imprimirRecibo(11, 12);
+      expect(printService.imprimirRecibo).toHaveBeenCalledWith(11, 12);
     });
 
     /** Una liquidacion emite hasta tres comprobantes y hay que poder imprimirlos todos. */
     it('should print every document one after another', () => {
       component.imprimirRemito(10);
       component.imprimirRemito(11);
-      component.imprimirRecibo(11);
+      component.imprimirRecibo(11, 12);
 
       expect(printService.imprimirRemito).toHaveBeenCalledTimes(2);
       expect(printService.imprimirRecibo).toHaveBeenCalledTimes(1);

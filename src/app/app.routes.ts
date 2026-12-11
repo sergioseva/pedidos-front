@@ -101,6 +101,7 @@ export const ROUTES: Routes = [
                         { path: 'printpedido/:pedidoId', component: PedidoImpresoComponent },
                         { path: 'printremito/:remitoId', component: RemitoImpresoComponent },
                         { path: 'printrecibo/:remitoId', component: ReciboImpresoComponent },
+                        { path: 'printrecibo/:remitoId/:reciboId', component: ReciboImpresoComponent },
                         { path: 'printestadocuenta/:comercioId', component: EstadoCuentaImpresoComponent },
                         { path: 'printpendientesfacturar', component: PendientesFacturarImpresoComponent }
             ]

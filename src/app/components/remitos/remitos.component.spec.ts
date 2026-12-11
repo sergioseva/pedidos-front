@@ -161,9 +161,9 @@ describe('RemitosComponent', () => {
     /** Los dos filtros se combinan: negocio 1 y ademas impago. */
     it('should combine the comercio filter with solo impagos', () => {
       component.remitos = [
-        { re_tipo: TIPO_VENTA_CONSIGNACION, re_comercio_cm: { id: 1 }, recibo: null, items: [] },
-        { re_tipo: TIPO_VENTA_CONSIGNACION, re_comercio_cm: { id: 1 }, recibo: { rc_recibo_k: 1 }, items: [] },
-        { re_tipo: TIPO_VENTA_CONSIGNACION, re_comercio_cm: { id: 2 }, recibo: null, items: [] }
+        { re_tipo: TIPO_VENTA_CONSIGNACION, re_comercio_cm: { id: 1 }, pagado: false, recibos: [], items: [] },
+        { re_tipo: TIPO_VENTA_CONSIGNACION, re_comercio_cm: { id: 1 }, pagado: true, recibos: [{ rc_recibo_k: 1 }], items: [] },
+        { re_tipo: TIPO_VENTA_CONSIGNACION, re_comercio_cm: { id: 2 }, pagado: false, recibos: [], items: [] }
       ];
       component.comercioFiltro = { id: 1 } as any;
       component.soloImpagos = true;
@@ -224,25 +224,41 @@ describe('RemitosComponent', () => {
   });
 
   describe('cobro diferido', () => {
-    const venta = (recibo: any = null) => ({
-      re_remito_k: 5, re_tipo: TIPO_VENTA_CONSIGNACION, re_comision: 20, recibo,
-      re_comercio_cm: { descripcion: 'Hotel Costa Azul' },
-      items: [{ ri_cantidad: 3, ri_precio: 1000 }]
-    });
+    /** Neto 2400 (3000 de tapa con 20% de comision); los recibos dicen cuanto se pago. */
+    const venta = (recibos: any[] = []) => {
+      const cobrado = recibos.reduce((acc, r) => acc + r.rc_monto, 0);
+      return {
+        re_remito_k: 5, re_tipo: TIPO_VENTA_CONSIGNACION, re_comision: 20, recibos,
+        cobrado, saldo: 2400 - cobrado, pagado: cobrado >= 2400,
+        re_comercio_cm: { descripcion: 'Hotel Costa Azul' },
+        items: [{ ri_cantidad: 3, ri_precio: 1000 }]
+      } as any;
+    };
+    const pagada = () => venta([{ rc_recibo_k: 1, rc_monto: 2400 }]);
+    const enParte = () => venta([{ rc_recibo_k: 1, rc_monto: 1000 }]);
 
     beforeEach(() => {
       configurar(TIPO_CONSIGNACION);
     });
 
-    it('should treat a venta without recibo as unpaid', () => {
+    it('should treat a venta not fully paid as unpaid', () => {
       expect(component.estaImpago(venta())).toBe(true);
-      expect(component.estaImpago(venta({ rc_recibo_k: 1 }))).toBe(false);
+      expect(component.estaImpago(enParte())).toBe(true);
+      expect(component.estaImpago(pagada())).toBe(false);
+    });
+
+    it('should tell a partly paid venta apart', () => {
+      expect(component.pagadoEnParte(enParte())).toBe(true);
+      expect(component.pagadoEnParte(venta())).toBe(false);
+      expect(component.pagadoEnParte(pagada())).toBe(false);
+      expect(component.cobrado(enParte())).toBe(1000);
+      expect(component.saldo(enParte())).toBe(1400);
     });
 
     /** Entregas y retiros no son cobrables, asi que nunca cuentan como impagos. */
     it('should never mark a retiro or an entrega as unpaid', () => {
-      expect(component.estaImpago({ re_tipo: TIPO_RETIRO, recibo: null })).toBe(false);
-      expect(component.estaImpago({ re_tipo: TIPO_CONSIGNACION, recibo: null })).toBe(false);
+      expect(component.estaImpago({ re_tipo: TIPO_RETIRO, pagado: false })).toBe(false);
+      expect(component.estaImpago({ re_tipo: TIPO_CONSIGNACION, pagado: false })).toBe(false);
     });
 
     it('should compute the neto with the frozen comision', () => {
@@ -269,18 +285,19 @@ describe('RemitosComponent', () => {
       expect(component.tieneComision({ re_tipo: TIPO_RETIRO, re_comision: 20, items: [] })).toBe(false);
     });
 
-    it('should filter down to unpaid ventas', () => {
-      component.remitos = [venta(), venta({ rc_recibo_k: 1 }), { re_tipo: TIPO_RETIRO, items: [] }];
+    /** Una venta pagada en parte se sigue debiendo: tiene que quedar en el filtro. */
+    it('should filter down to unpaid ventas, partly paid included', () => {
+      component.remitos = [venta(), pagada(), enParte(), { re_tipo: TIPO_RETIRO, items: [] }];
       component.soloImpagos = true;
 
       component.applySort();
 
-      expect(component.filteredRemitos.length).toBe(1);
-      expect(component.filteredRemitos[0].recibo).toBeNull();
+      expect(component.filteredRemitos.length).toBe(2);
+      expect(component.filteredRemitos.every(r => !r.pagado)).toBe(true);
     });
 
     it('should show everything when the filter is off', () => {
-      component.remitos = [venta(), venta({ rc_recibo_k: 1 }), { re_tipo: TIPO_RETIRO, items: [] }];
+      component.remitos = [venta(), pagada(), { re_tipo: TIPO_RETIRO, items: [] }];
       component.soloImpagos = false;
 
       component.applySort();
@@ -288,7 +305,12 @@ describe('RemitosComponent', () => {
       expect(component.filteredRemitos.length).toBe(3);
     });
 
-    it('should post the payment and mark the row paid in place', () => {
+    it('should offer the whole saldo by default', () => {
+      component.abrirCobro(enParte(), {} as any);
+      expect(component.montoCobro).toBe(1400);
+    });
+
+    it('should post the full payment and mark the row paid in place', () => {
       const impago = venta();
       component.remitos = [impago];
       component.applySort();
@@ -297,26 +319,69 @@ describe('RemitosComponent', () => {
       component.medioPago = 'Transferencia';
       component.confirmarCobro();
 
-      expect(remitosService.pagarRemito).toHaveBeenCalledWith(5, 'Transferencia');
-      expect(impago.recibo).toEqual(jasmine.objectContaining({ rc_recibo_k: 9 }));
+      expect(remitosService.pagarRemito).toHaveBeenCalledWith(5, 'Transferencia', 2400);
+      expect(impago.recibos).toEqual([jasmine.objectContaining({ rc_recibo_k: 9 })]);
       expect(component.estaImpago(impago)).toBe(false);
       expect(component.cobrando).toBe(false);
     });
 
-    it('should keep the row unpaid when the server rejects', () => {
+    /** El comercio deposita lo que puede: la fila queda debiendo el resto. */
+    it('should register a partial payment and keep the rest owed', () => {
       const impago = venta();
-      remitosService.pagarRemito.and.returnValue(throwError(() => ({ error: { message: 'ya tiene recibo' } })));
+      remitosService.pagarRemito.and.returnValue(of({ rc_recibo_k: 9, rc_monto: 1000, rc_medio_pago: 'EFECTIVO' }));
+      component.abrirCobro(impago, {} as any);
+      component.montoCobro = 1000;
+
+      component.confirmarCobro();
+
+      expect(remitosService.pagarRemito).toHaveBeenCalledWith(5, 'EFECTIVO', 1000);
+      expect(impago.cobrado).toBe(1000);
+      expect(impago.saldo).toBe(1400);
+      expect(component.estaImpago(impago)).toBe(true);
+      expect(component.pagadoEnParte(impago)).toBe(true);
+    });
+
+    it('should complete a partly paid venta with a second payment', () => {
+      const impago = enParte();
+      remitosService.pagarRemito.and.returnValue(of({ rc_recibo_k: 10, rc_monto: 1400, rc_medio_pago: 'EFECTIVO' }));
       component.abrirCobro(impago, {} as any);
 
       component.confirmarCobro();
 
-      expect(impago.recibo).toBeNull();
+      expect(impago.recibos.length).toBe(2);
+      expect(impago.saldo).toBe(0);
+      expect(component.estaImpago(impago)).toBe(false);
+    });
+
+    it('should not post a payment of zero or above the saldo', () => {
+      component.abrirCobro(enParte(), {} as any);
+
+      component.montoCobro = 0;
+      expect(component.montoCobroValido).toBe(false);
+      component.confirmarCobro();
+
+      component.montoCobro = 1400.5;
+      expect(component.montoCobroValido).toBe(false);
+      component.confirmarCobro();
+
+      expect(remitosService.pagarRemito).not.toHaveBeenCalled();
+    });
+
+    it('should keep the row unpaid when the server rejects', () => {
+      const impago = venta();
+      remitosService.pagarRemito.and.returnValue(throwError(() => ({ error: { message: 'supera el saldo' } })));
+      component.abrirCobro(impago, {} as any);
+
+      component.confirmarCobro();
+
+      expect(impago.recibos).toEqual([]);
+      expect(component.estaImpago(impago)).toBe(true);
       expect(component.cobrando).toBe(false);
     });
 
-    it('should reprint an existing recibo', () => {
-      component.imprimirRecibo(5);
-      expect(printService.imprimirRecibo).toHaveBeenCalledWith(5);
+    it('should reprint a given recibo of the venta', () => {
+      component.imprimirRecibo(5, 9);
+      expect(printService.imprimirRecibo).toHaveBeenCalledWith(5, 9);
     });
   });
 

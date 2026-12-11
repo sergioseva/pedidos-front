@@ -39,9 +39,13 @@
             <i class="fa fa-print" style="margin-right: 0.25rem;"></i> Remito de venta
         </button>
         <button *ngIf="resultado.reciboId" class="btn btn-action btn-sm"
-                (click)="imprimirRecibo(resultado.remitoVentaId)">
+                (click)="imprimirRecibo(resultado.remitoVentaId, resultado.reciboId)">
             <i class="fa fa-print" style="margin-right: 0.25rem;"></i> Recibo de pago
         </button>
+        <span *ngIf="saldoAlLiquidar > 0" class="small" style="color: #8C7A6A;">
+            Pagó {{formatPrecio(montoPagadoAlLiquidar)}} y quedó debiendo {{formatPrecio(saldoAlLiquidar)}}:
+            el resto se cobra desde Consulta de Consignaciones.
+        </span>
         <span *ngIf="resultado.remitoVentaId && !resultado.reciboId" class="small" style="color: #8C7A6A;">
             Quedo impago: el recibo se emite desde Consulta de Consignaciones cuando el negocio pague.
         </span>
@@ -287,11 +291,25 @@
             </div>
         </div>
 
-        <div class="form-group" *ngIf="registrarPago">
-            <label>Medio de pago</label>
-            <select class="form-control" [(ngModel)]="medioPago">
-                <option *ngFor="let m of mediosPago" [ngValue]="m.valor">{{ m.etiqueta }}</option>
-            </select>
+        <div class="form-row" *ngIf="registrarPago">
+            <div class="form-group col-md-6">
+                <label for="montoPago">Monto que paga ahora</label>
+                <input id="montoPago" type="number" class="form-control" min="0" step="0.01"
+                       [placeholder]="'Todo: ' + formatPrecio(netoAPagarDe(grupoALiquidar))"
+                       [(ngModel)]="montoPago" [class.is-invalid]="!montoPagoValido(grupoALiquidar)">
+                <div class="invalid-feedback">
+                    Tiene que ser mayor que cero y no pasar de {{formatPrecio(netoAPagarDe(grupoALiquidar))}}.
+                </div>
+                <small class="form-text text-muted">
+                    Vacío si paga todo. Si paga una parte, el resto queda pendiente.
+                </small>
+            </div>
+            <div class="form-group col-md-6">
+                <label>Medio de pago</label>
+                <select class="form-control" [(ngModel)]="medioPago">
+                    <option *ngFor="let m of mediosPago" [ngValue]="m.valor">{{ m.etiqueta }}</option>
+                </select>
+            </div>
         </div>
 
         <div class="form-group">
@@ -307,7 +325,7 @@
             <i class="fa fa-times" style="margin-right: 0.25rem;"></i> Cancelar
         </button>
         <button class="btn btn-action"
-                [disabled]="liquidando || !hayMarcas(grupoALiquidar)"
+                [disabled]="liquidando || !hayMarcas(grupoALiquidar) || !montoPagoValido(grupoALiquidar)"
                 (click)="confirmarLiquidacion()">
             <i class="fa fa-check" style="margin-right: 0.25rem;"></i>
             {{ liquidando ? 'Procesando...' : 'Confirmar liquidacion' }}

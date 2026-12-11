@@ -172,6 +172,7 @@ export class VentasComponent implements OnInit {
       fecha: c.fecha,
       cliente: { nombre: c.comercio },
       pagado: c.pagado,
+      cobrado: c.cobrado || 0,
       total: c.total,
       items: (c.items ?? []).map((i: any) => ({ ...i, factura: i.facturado ? true : null }))
     };

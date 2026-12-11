@@ -25,9 +25,13 @@
             {{ formatPrecio(montoNeto) }}
         </div>
 
-        <div>
+        <div *ngIf="!esPagoParcial">
             En concepto de liquidacion de libros vendidos en consignacion, segun remito de venta
             N° {{ remitoId }}.
+        </div>
+        <div *ngIf="esPagoParcial">
+            En concepto de pago parcial de la liquidacion de libros vendidos en consignacion,
+            segun remito de venta N° {{ remitoId }}.
         </div>
         <div *ngIf="recibo?.rc_medio_pago" style="margin-top: 0.5rem;">
             Medio de pago: <strong>{{ recibo?.rc_medio_pago }}</strong>
@@ -63,9 +67,21 @@
                     <td colspan="5" class="text-right">Comision del negocio ({{ comision }}%)</td>
                     <td class="text-right">- {{ formatPrecio(montoComision) }}</td>
                 </tr>
+                <tr *ngIf="esPagoParcial">
+                    <td colspan="5" class="text-right">Neto a pagar del remito</td>
+                    <td class="text-right">{{ formatPrecio(netoRemito) }}</td>
+                </tr>
+                <tr *ngIf="esPagoParcial && pagadoAntes > 0">
+                    <td colspan="5" class="text-right">Pagado anteriormente</td>
+                    <td class="text-right">- {{ formatPrecio(pagadoAntes) }}</td>
+                </tr>
                 <tr style="font-weight: bold;">
                     <td colspan="5" class="text-right">TOTAL RECIBIDO</td>
                     <td class="text-right">{{ formatPrecio(montoNeto) }}</td>
+                </tr>
+                <tr *ngIf="esPagoParcial" style="font-weight: bold;">
+                    <td colspan="5" class="text-right">SALDO PENDIENTE</td>
+                    <td class="text-right">{{ formatPrecio(saldoPendiente) }}</td>
                 </tr>
             </tfoot>
         </table>

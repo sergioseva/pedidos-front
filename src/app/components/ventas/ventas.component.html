@@ -155,7 +155,9 @@
                             <div class="detalle-notas" *ngIf="v.consignacion || v.observaciones || v.senia">
                             <p *ngIf="v.consignacion">
                                 Vendido en consignación por {{ v.cliente?.nombre }} (remito #{{ v.id }}),
-                                {{ v.pagado ? 'ya cobrado al comercio' : 'todavía sin cobrar al comercio' }}.
+                                <ng-container *ngIf="v.pagado">ya cobrado al comercio</ng-container>
+                                <ng-container *ngIf="!v.pagado && v.cobrado > 0">cobrado en parte al comercio ($ {{ v.cobrado | number:'1.0-0':'es-AR' }})</ng-container>
+                                <ng-container *ngIf="!v.pagado && !(v.cobrado > 0)">todavía sin cobrar al comercio</ng-container>.
                                 <ng-container *ngIf="esAdmin">Si un libro no tiene proveedor, no entra en Pendientes de Facturar: elegilo acá.</ng-container>
                             </p>
                             <p *ngIf="v.observaciones">

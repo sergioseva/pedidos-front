@@ -27,8 +27,11 @@ export class RemitoModel {
     re_tipo = TIPO_DEVOLUCION;
     /** Comision congelada del comercio, solo en remitos de venta. */
     re_comision: number;
-    /** Presente solo si el comercio ya pago este remito de venta. */
-    recibo: ReciboModel;
+    /** Los pagos del comercio contra este remito de venta: puede pagar en partes. */
+    recibos: ReciboModel[] = [];
+    /** Lo ya pagado y lo que falta, calculados por el servidor sobre el neto. */
+    cobrado = 0;
+    saldo = 0;
     pagado = false;
     re_observaciones: string;
     items: RemitoItemModel[] = new Array();

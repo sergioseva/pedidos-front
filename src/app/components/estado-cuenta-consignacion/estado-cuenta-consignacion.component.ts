@@ -59,6 +59,10 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
   registrarPago = false;
   mediosPago = MEDIOS_PAGO;
   medioPago = MEDIO_EFECTIVO;
+  /** Cuanto paga en el acto si no es todo; vacio es el neto entero. */
+  montoPago: number = null;
+  /** Lo que se cobro en la ultima liquidacion, para avisar si quedo saldo. */
+  montoPagadoAlLiquidar: number = null;
   liquidando = false;
   descargando = false;
   actualizandoPrecios = false;
@@ -376,6 +380,28 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
     return this.totalTapaDe(grupo) * (100 - (grupo.comision || 0)) / 100;
   }
 
+  get hayMontoPago(): boolean {
+    return this.montoPago != null && (this.montoPago as any) !== '';
+  }
+
+  /** Un pago en el acto puede ser parcial, pero no cero ni mas que el neto. Vacio es todo. */
+  montoPagoValido(grupo: GrupoComercio): boolean {
+    if (!this.registrarPago || !this.hayMontoPago) {
+      return true;
+    }
+    const monto = Number(this.montoPago);
+    return monto > 0 && monto <= this.netoAPagarDe(grupo) + 0.005;
+  }
+
+  /** Lo que quedo debiendo el comercio despues de la liquidacion recien hecha. */
+  get saldoAlLiquidar(): number {
+    if (!this.resultado || !this.resultado.remitoVentaId || this.montoPagadoAlLiquidar == null) {
+      return 0;
+    }
+    const saldo = this.resultado.netoAPagar - this.montoPagadoAlLiquidar;
+    return saldo > 0.005 ? saldo : 0;
+  }
+
   hayMarcas(grupo: GrupoComercio): boolean {
     return this.vendidosDe(grupo) > 0 || this.devueltosDe(grupo) > 0;
   }
@@ -387,6 +413,8 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
     this.observaciones = '';
     this.registrarPago = false;
     this.medioPago = MEDIO_EFECTIVO;
+    this.montoPago = null;
+    this.montoPagadoAlLiquidar = null;
     this.resultado = null;
     this.comercioLiquidado = null;
     this.modalRef = this.modalService.show(template, { class: 'modal-lg', backdrop: 'static', keyboard: false });
@@ -405,6 +433,7 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
     liquidacion.observaciones = this.observaciones;
     liquidacion.registrarPago = this.registrarPago;
     liquidacion.medioPago = this.registrarPago ? this.medioPago : null;
+    liquidacion.montoPago = this.registrarPago && this.hayMontoPago ? Number(this.montoPago) : null;
     liquidacion.lineas = grupo.filas
       .filter(f => (f.vendidos || 0) > 0 || (f.devueltos || 0) > 0)
       .map(f => ({
@@ -422,6 +451,8 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
       (resultado) => {
         this.liquidando = false;
         this.resultado = resultado;
+        this.montoPagadoAlLiquidar = !resultado.reciboId ? null
+          : (liquidacion.montoPago != null ? liquidacion.montoPago : resultado.netoAPagar);
         this.comercioLiquidado = grupo.comercio;
         // Ya se confirmaron: no deben reaplicarse sobre el saldo nuevo que se va a releer.
         liquidacion.lineas.forEach(l => this.marcas.delete(this.claveMarca(grupo.comercioId, l.isbn, l.nombreLibro)));
@@ -488,8 +519,8 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
     this.printService.imprimirRemito(remitoId);
   }
 
-  imprimirRecibo(remitoVentaId: number) {
-    this.printService.imprimirRecibo(remitoVentaId);
+  imprimirRecibo(remitoVentaId: number, reciboId: number = null) {
+    this.printService.imprimirRecibo(remitoVentaId, reciboId);
   }
 
   // --- Totales generales ---

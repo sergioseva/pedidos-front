@@ -16,6 +16,8 @@ export class LiquidacionModel {
     /** Si el comercio pago en el acto se emite el recibo; si no, el remito de venta queda impago. */
     registrarPago = false;
     medioPago: string;
+    /** Cuanto paga en el acto, si no es todo: vacio es el neto completo. */
+    montoPago: number = null;
 }
 
 /** Documentos que emitio una liquidacion. */

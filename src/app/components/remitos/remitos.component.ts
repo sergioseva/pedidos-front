@@ -58,6 +58,8 @@ export class RemitosComponent implements OnInit {
   remitoACobrar: any;
   mediosPago = MEDIOS_PAGO;
   medioPago = MEDIO_EFECTIVO;
+  /** Cuanto se cobra ahora: el saldo entero por defecto, menos si el comercio paga una parte. */
+  montoCobro: number = null;
   cobrando = false;
   modalRef: BsModalRef;
 
@@ -103,9 +105,45 @@ export class RemitosComponent implements OnInit {
     return remito.re_tipo === TIPO_VENTA_CONSIGNACION;
   }
 
-  /** Un remito de venta sin recibo es plata pendiente a cobrar. */
+  /**
+   * Un remito de venta que no se termino de pagar es plata pendiente a cobrar. Con pagos
+   * parciales tener recibos ya no alcanza: manda el `pagado` que calcula el servidor.
+   */
   estaImpago(remito: any): boolean {
-    return this.esVenta(remito) && !remito.recibo;
+    return this.esVenta(remito) && !remito.pagado;
+  }
+
+  /** Lo que el comercio ya pago de este remito. */
+  cobrado(remito: any): number {
+    if (!remito) {
+      return 0;
+    }
+    if (remito.cobrado != null) {
+      return remito.cobrado;
+    }
+    return (remito.recibos || []).reduce((acc, r) => acc + (r.rc_monto || 0), 0);
+  }
+
+  /** Lo que el comercio todavia debe de este remito. */
+  saldo(remito: any): number {
+    if (!remito) {
+      return 0;
+    }
+    if (remito.saldo != null) {
+      return remito.saldo;
+    }
+    return Math.max(0, this.netoAPagar(remito) - this.cobrado(remito));
+  }
+
+  /** Pago en parte: algo cobrado y algo pendiente. */
+  pagadoEnParte(remito: any): boolean {
+    return this.estaImpago(remito) && this.cobrado(remito) > 0;
+  }
+
+  /** El monto a cobrar tiene que ser positivo y no pasarse de lo que se debe. */
+  get montoCobroValido(): boolean {
+    const monto = Number(this.montoCobro);
+    return !!this.remitoACobrar && monto > 0 && monto <= this.saldo(this.remitoACobrar) + 0.005;
   }
 
   /**
@@ -135,6 +173,7 @@ export class RemitosComponent implements OnInit {
   abrirCobro(remito: any, template: TemplateRef<any>) {
     this.remitoACobrar = remito;
     this.medioPago = MEDIO_EFECTIVO;
+    this.montoCobro = Math.round(this.saldo(remito) * 100) / 100;
     this.modalRef = this.modalService.show(template, { backdrop: 'static', keyboard: false });
   }
 
@@ -145,13 +184,19 @@ export class RemitosComponent implements OnInit {
   }
 
   confirmarCobro() {
+    if (this.cobrando || !this.montoCobroValido) {
+      return;
+    }
     this.cobrando = true;
-    this.rs.pagarRemito(this.remitoACobrar.re_remito_k, this.medioPago).subscribe(
+    this.rs.pagarRemito(this.remitoACobrar.re_remito_k, this.medioPago, Number(this.montoCobro)).subscribe(
       (recibo) => {
         this.cobrando = false;
         // Actualizo la fila en el lugar: recargar la busqueda perderia el filtro y el scroll.
-        this.remitoACobrar.recibo = recibo;
-        this.remitoACobrar.pagado = true;
+        const remito = this.remitoACobrar;
+        remito.recibos = [...(remito.recibos || []), recibo];
+        remito.cobrado = Math.round((this.cobrado(remito) + (recibo.rc_monto || 0)) * 100) / 100;
+        remito.saldo = Math.max(0, Math.round((this.netoAPagar(remito) - remito.cobrado) * 100) / 100);
+        remito.pagado = remito.saldo < 0.005;
         this.applySort();
         this.cerrarModal();
         // Aviso no bloqueante y nada mas. Ofrecer aca la impresion disparaba el print mientras
@@ -176,8 +221,8 @@ export class RemitosComponent implements OnInit {
       });
   }
 
-  imprimirRecibo(remitoId: number) {
-    this.printService.imprimirRecibo(remitoId);
+  imprimirRecibo(remitoId: number, reciboId: number = null) {
+    this.printService.imprimirRecibo(remitoId, reciboId);
   }
 
   /** Etiqueta del documento, para distinguirlos en la consulta de consignacion. */

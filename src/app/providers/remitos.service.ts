@@ -183,14 +183,16 @@ export class RemitosService {
     return this.chttp.post(url, liquidacion) as Observable<LiquidacionResultadoModel>;
   }
 
-  /** Emite el recibo de un remito de venta que habia quedado impago. */
-  pagarRemito(remitoId: number, medioPago: string): Observable<ReciboModel> {
-    const url = `${this.URLRemitosService}/${remitoId}/recibo?medioPago=${encodeURIComponent(medioPago || '')}`;
+  /**
+   * Registra un pago, total o parcial, de un remito de venta. Sin monto el servidor cobra todo
+   * lo que queda. Los recibos emitidos viajan despues en el remito (`recibos`).
+   */
+  pagarRemito(remitoId: number, medioPago: string, monto: number = null): Observable<ReciboModel> {
+    let url = `${this.URLRemitosService}/${remitoId}/recibo?medioPago=${encodeURIComponent(medioPago || '')}`;
+    if (monto != null) {
+      url += `&monto=${monto}`;
+    }
     return this.chttp.post(url, {}) as Observable<ReciboModel>;
-  }
-
-  getRecibo(remitoId: number): Observable<ReciboModel> {
-    return this.chttp.get(`${this.URLRemitosService}/${remitoId}/recibo`) as Observable<ReciboModel>;
   }
 
   /** El detalle de consignacion de un comercio como .xlsx, con el filtro de la pantalla. */

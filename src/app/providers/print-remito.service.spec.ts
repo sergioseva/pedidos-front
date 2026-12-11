@@ -110,6 +110,12 @@ describe('PrintRemitoService', () => {
       }, 50);
     });
 
+    /** Con pagos parciales un remito tiene varios recibos: la ruta lleva cual imprimir. */
+    it('routes to a given recibo of the remito', () => {
+      service.imprimirRecibo(5, 9);
+      expect(router.navigate).toHaveBeenCalledWith(['/', { outlets: { print: ['print', 'printrecibo', 5, 9] } }]);
+    });
+
     /** Imprimir dos veces seguidas tiene que armar y desarmar cada una por su cuenta. */
     it('handles a second print after the first one finished', (done) => {
       spyOn(window, 'print');

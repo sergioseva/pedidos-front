@@ -35,12 +35,19 @@ export class PrintRemitoService {
     }}]);
   }
 
-  /** El recibo se imprime por el remito de venta al que pertenece. */
-  imprimirRecibo(remitoVentaId: number) {
+  /**
+   * Un recibo se imprime por el remito de venta al que pertenece y su numero: con pagos
+   * parciales un remito tiene varios. Sin numero sale el ultimo pago registrado.
+   */
+  imprimirRecibo(remitoVentaId: number, reciboId: number = null) {
     this.isPrinting = true;
+    const ruta: any[] = ['print', 'printrecibo', remitoVentaId];
+    if (reciboId != null) {
+      ruta.push(reciboId);
+    }
     this.router.navigate(['/',
     { outlets: {
-      'print': ['print', 'printrecibo', remitoVentaId]
+      'print': ruta
     }}]);
   }
 

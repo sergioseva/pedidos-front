@@ -7,8 +7,9 @@ import { PrintRemitoService } from '../../../providers/print-remito.service';
 import { ConfiguracionRemitoService } from '../../../providers/configuracion-remito.service';
 
 /**
- * Recibo de pago de una liquidacion de consignacion. Se imprime por el remito de venta al que
- * pertenece, que es lo que el operador tiene a mano.
+ * Recibo de un pago de una liquidacion de consignacion. Se imprime por el remito de venta al que
+ * pertenece, que es lo que el operador tiene a mano, y el numero de recibo: el comercio puede
+ * pagar en partes y cada pago lleva su propio recibo. Los recibos vienen con el remito.
  */
 @Component({
   selector: 'app-recibo-impreso',
@@ -19,12 +20,12 @@ import { ConfiguracionRemitoService } from '../../../providers/configuracion-rem
 })
 export class ReciboImpresoComponent implements OnInit {
   remitoId: number;
+  reciboId: number;
   remito: RemitoModel;
   recibo: ReciboModel;
   remitente: string;
 
   private remitoLoaded = false;
-  private reciboLoaded = false;
   private configLoaded = false;
 
   constructor(route: ActivatedRoute,
@@ -32,26 +33,18 @@ export class ReciboImpresoComponent implements OnInit {
               private printService: PrintRemitoService,
               private configuracionRemitoService: ConfiguracionRemitoService) {
     this.remitoId = route.snapshot.params['remitoId'];
+    const reciboId = route.snapshot.params['reciboId'];
+    this.reciboId = reciboId != null ? Number(reciboId) : null;
 
     this.remitosService.getRemito(this.remitoId).subscribe(
       (remito: RemitoModel) => {
         this.remito = remito;
+        this.recibo = this.elegirRecibo(remito && remito.recibos || []);
         this.remitoLoaded = true;
         this.checkDataReady();
       },
       () => {
         this.remitoLoaded = true;
-        this.checkDataReady();
-      });
-
-    this.remitosService.getRecibo(this.remitoId).subscribe(
-      (recibo: ReciboModel) => {
-        this.recibo = recibo;
-        this.reciboLoaded = true;
-        this.checkDataReady();
-      },
-      () => {
-        this.reciboLoaded = true;
         this.checkDataReady();
       });
 
@@ -85,7 +78,12 @@ export class ReciboImpresoComponent implements OnInit {
   }
 
   get montoComision(): number {
-    return this.totalTapa - this.montoNeto;
+    return this.totalTapa - this.netoRemito;
+  }
+
+  /** Lo que el comercio debe por todo el remito. */
+  get netoRemito(): number {
+    return this.totalTapa * (100 - this.comision) / 100;
   }
 
   /** El monto que vale es el del recibo: es el que se firmo. */
@@ -93,7 +91,38 @@ export class ReciboImpresoComponent implements OnInit {
     if (this.recibo && this.recibo.rc_monto != null) {
       return this.recibo.rc_monto;
     }
-    return this.totalTapa * (100 - this.comision) / 100;
+    return this.netoRemito;
+  }
+
+  /** Lo pagado con recibos anteriores a este. */
+  get pagadoAntes(): number {
+    if (!this.recibo || !this.remito) {
+      return 0;
+    }
+    return (this.remito.recibos || [])
+      .filter(r => r.rc_recibo_k < this.recibo.rc_recibo_k)
+      .reduce((acc, r) => acc + (r.rc_monto || 0), 0);
+  }
+
+  /** Lo que el comercio sigue debiendo despues de este pago. */
+  get saldoPendiente(): number {
+    const saldo = this.netoRemito - this.pagadoAntes - this.montoNeto;
+    return saldo > 0.005 ? saldo : 0;
+  }
+
+  /**
+   * Un pago parcial lo dice y muestra la cuenta (lo anterior y lo que queda). Un pago unico por
+   * el total se imprime igual que siempre.
+   */
+  get esPagoParcial(): boolean {
+    return this.pagadoAntes > 0.005 || this.saldoPendiente > 0;
+  }
+
+  private elegirRecibo(recibos: ReciboModel[]): ReciboModel {
+    if (this.reciboId != null) {
+      return recibos.find(r => r.rc_recibo_k === this.reciboId) || null;
+    }
+    return recibos.length ? recibos[recibos.length - 1] : null;
   }
 
   formatPrecio(value: number): string {
@@ -101,7 +130,7 @@ export class ReciboImpresoComponent implements OnInit {
   }
 
   private checkDataReady() {
-    if (this.remitoLoaded && this.reciboLoaded && this.configLoaded) {
+    if (this.remitoLoaded && this.configLoaded) {
       this.printService.onDataReady();
     }
   }
