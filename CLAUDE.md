@@ -166,6 +166,10 @@ ESLint with `@angular-eslint` and `@typescript-eslint`. Config in `eslint.config
 
 Multi-stage Dockerfile: Node 22 builder (`@angular/build:application`, esbuild) → Nginx Alpine. Output goes to `dist/libreria/`.
 
+## Facturas and credit notes
+
+A credit note is applied to an invoice of the same account from its row ("Aplicar a una factura", then Cambiar / Quitar). The choices come from the server by account, not from the grid, which may be filtered by type; paid invoices are offered too, because that is how a note already deducted from a past payment gets corrected in Caja. An invoice with notes shows the discount and "A pagar" / "Se pagó" with the net, and the payment dialog says the net. Deuda total counts each pending invoice net of its notes and subtracts only the notes applied to nothing — an applied note has already lowered its invoice or been spent. Notes ticked "aplicada" before this existed show a hint asking for the invoice.
+
 ## Saldos de caja
 
 Caja shows two different things and they must not be confused: "Movimientos por medio de pago" (what moved in the chosen range, so it changes with the range) and "Saldo por cuenta" (`GET /caja/saldos`: what each account should hold, which does not). Cierre de Caja compares the count per account (efectivo, banco — cards included —, Mercado Pago) against that balance, live as it is typed. The balance starts from the most recent counted starting point: a saved cierre (valid from the 1st of the next month) or a **saldo inicial** loaded for any day (`POST /caja/saldoinicial`, from the Cierre de Caja screen) — the system went live mid-month (8 Dec 2026), when neither a November cierre (1–7 Dec unloaded) nor waiting for December's would do. When that point falls inside the period, movements count from it (`desde`) and the header says so. Without one both screens say so and show no "falta/sobra". Dollars are saved but never compared.

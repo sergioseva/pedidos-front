@@ -22,7 +22,8 @@
     despues se le asignan los libros vendidos desde "Pendientes de Facturar". <b>Compra en firme</b>: mercaderia
     comprada para stock propio; no tiene libros para asignarle, y al pagarla se registra solo el gasto de
     "Mercadería" por ese monto. Una <b>nota de crédito</b> (de cualquiera de los dos tipos) resta de la deuda
-    apenas se carga: no se paga ni tiene libros para asignar.
+    apenas se carga: no se paga ni tiene libros para asignar. Aplicala a la factura de cuyo pago se descontó
+    (pendiente o ya pagada): esa factura sale de Caja por su monto menos la nota.
 </div>
 
 <div #panelFactura *ngIf="showNuevaFactura" style="border: 1.5px solid var(--primary); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; background: #FEF3C7;">
@@ -125,16 +126,31 @@
             <td>{{ factura.vencimiento | date:'dd/MM/yyyy':'-0300':'es-AR' }}</td>
             <td class="text-right" [style.color]="factura.notaCredito ? '#3C7A5B' : null">
                 {{ factura.notaCredito ? '− ' : '' }}{{ formatPrecio(factura.monto) }}
+                <div *ngIf="!factura.notaCredito && factura.descuentoNotasCredito > 0" class="small" style="color: #3C7A5B; white-space: nowrap;">
+                    − {{ formatPrecio(factura.descuentoNotasCredito) }} nota de crédito
+                </div>
+                <div *ngIf="!factura.notaCredito && factura.descuentoNotasCredito > 0" class="small" style="font-weight: 600; white-space: nowrap;">
+                    {{ factura.pagada ? 'Se pagó' : 'A pagar' }} {{ formatPrecio(montoAPagar(factura)) }}
+                </div>
             </td>
             <td>
                 <div *ngIf="factura.notaCredito">
                     <span class="badge badge-info">Nota de crédito</span>
-                    <div class="custom-control custom-checkbox" style="margin-top: 0.25rem;">
-                        <input type="checkbox" class="custom-control-input" [id]="'aplicada-' + factura.id"
-                               [(ngModel)]="factura.aplicada" (ngModelChange)="toggleAplicada(factura)">
-                        <label class="custom-control-label" [for]="'aplicada-' + factura.id" style="font-size: 0.85rem;">
-                            Ya la aplique a un pago
-                        </label>
+                    <div *ngIf="factura.aplicadaAFacturaId" class="small" style="margin-top: 0.25rem;">
+                        Aplicada a la factura <b>{{ factura.aplicadaAFacturaNumero }}</b>
+                        {{ factura.aplicadaAFacturaPagada ? '(ya pagada)' : '(pendiente)' }}
+                        <div style="display: flex; gap: 0.5rem; margin-top: 0.125rem;">
+                            <button class="btn btn-link btn-sm p-0" (click)="aplicarNotaCredito(factura)">Cambiar</button>
+                            <button class="btn btn-link btn-sm p-0" (click)="quitarNotaCredito(factura)">Quitar</button>
+                        </div>
+                    </div>
+                    <div *ngIf="!factura.aplicadaAFacturaId" style="margin-top: 0.25rem;">
+                        <div *ngIf="factura.aplicada" class="small" style="color: #8C7A6A; max-width: 14rem;">
+                            Marcada como aplicada, sin decir a qué factura: elegila para que se descuente de Caja.
+                        </div>
+                        <button class="btn btn-action-secondary btn-sm" style="margin-top: 0.25rem;" (click)="aplicarNotaCredito(factura)">
+                            Aplicar a una factura
+                        </button>
                     </div>
                 </div>
                 <span *ngIf="!factura.notaCredito" class="badge" [ngClass]="factura.pagada ? 'badge-success' : 'badge-warning'">

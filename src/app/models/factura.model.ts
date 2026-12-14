@@ -22,9 +22,10 @@ export function etiquetaTipoFactura(tipo: string): string {
  *   pagarla se registra el gasto de "Mercadería" por el mismo monto.
  *
  * notaCredito es ortogonal al tipo: reduce la deuda en vez de sumarla, y no se paga ni se le
- * asignan libros. aplicada solo tiene sentido en una nota de credito: si ya se la uso para cubrir
- * parte de un pago real, o todavia esta pendiente de usar -- es una aclaracion manual, nunca se
- * infiere de ningun pago en particular.
+ * asignan libros. Se aplica a una factura de la misma cuenta (aplicadaAFacturaId): esa factura
+ * sale de Caja por montoAPagar, su monto menos sus notas, que es lo que de verdad se pago.
+ * aplicada sigue a aplicadaAFacturaId; las notas cargadas antes pueden tenerla en true sin
+ * factura (el tilde manual de entonces) hasta que se elija a cual se aplico.
  */
 export class FacturaModel {
   id: number;
@@ -38,6 +39,15 @@ export class FacturaModel {
   fechaPago: Date;
   notaCredito = false;
   aplicada = false;
+  /** En una nota de credito: la factura de cuyo pago se descuenta. */
+  aplicadaAFacturaId: number = null;
+  /** En una nota de credito aplicada: numero de esa factura y si ya se pago. Los arma el servidor. */
+  aplicadaAFacturaNumero: string = null;
+  aplicadaAFacturaPagada = false;
+  /** En una factura: lo que suman sus notas de credito aplicadas. */
+  descuentoNotasCredito = 0;
+  /** En una factura: monto menos descuentoNotasCredito, lo que sale de Caja al pagarla. */
+  montoAPagar: number;
   /** Con que se pago, elegido recien al pagar: descuenta de la Caja por ese medio. */
   medioPago: string;
 }
