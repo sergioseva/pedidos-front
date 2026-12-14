@@ -44,9 +44,14 @@ export class FacturaService {
     return this.chttp.post(`${this.URLFacturasService}/${id}/pagar?fechaPago=${fechaPago}&medioPago=${medioPago}`, {});
   }
 
-  /** Solo tiene efecto en una nota de credito: aclara si ya se la uso para cubrir un pago real. */
-  marcarAplicada(id: number, aplicada: boolean) {
-    return this.chttp.post(`${this.URLFacturasService}/${id}/aplicada?aplicada=${aplicada}`, {});
+  /** Descuenta la nota de credito del pago de una factura de la misma cuenta (pagada o no). */
+  aplicarNotaCredito(notaId: number, facturaId: number) {
+    return this.chttp.post(`${this.URLFacturasService}/${notaId}/aplicar?facturaId=${facturaId}`, {});
+  }
+
+  /** Deja la nota de credito sin aplicar: la factura vuelve a salir de Caja por su monto completo. */
+  quitarNotaCredito(notaId: number) {
+    return this.chttp.delete(`${this.URLFacturasService}/${notaId}/aplicar`);
   }
 
   /** Solo el backend puede borrarla sin problema si todavia no tiene libros asignados. */

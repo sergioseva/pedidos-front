@@ -26,7 +26,8 @@ describe('FacturasProveedorComponent', () => {
       crearFactura: jasmine.createSpy('crearFactura').and.returnValue(of({})),
       actualizarFactura: jasmine.createSpy('actualizarFactura').and.returnValue(of({})),
       marcarPagada: jasmine.createSpy('marcarPagada').and.returnValue(of({})),
-      marcarAplicada: jasmine.createSpy('marcarAplicada').and.returnValue(of({})),
+      aplicarNotaCredito: jasmine.createSpy('aplicarNotaCredito').and.returnValue(of({})),
+      quitarNotaCredito: jasmine.createSpy('quitarNotaCredito').and.returnValue(of({})),
       deleteFactura: jasmine.createSpy('deleteFactura').and.returnValue(of({}))
     };
 
@@ -228,6 +229,21 @@ describe('FacturasProveedorComponent', () => {
       }));
     });
 
+    it('says that the notas de credito come off what is paid, and off the gasto', async () => {
+      spyOn(Swal, 'fire').and.returnValues(
+        Promise.resolve({ value: '2026-01-15' } as any),
+        Promise.resolve({ value: 'EFECTIVO' } as any)
+      );
+
+      component.marcarPagada({ id: 10, tipo: 'COMPRA', monto: 1000, descuentoNotasCredito: 300 } as any);
+      await Promise.resolve();
+
+      const texto = (Swal.fire as jasmine.Spy).calls.first().args[0].text;
+      expect(texto).toContain('700');
+      expect(texto).toContain('notas de crédito');
+      expect(texto).toContain('Mercadería');
+    });
+
     it('does not mention the gasto for CONSIGNACION', async () => {
       spyOn(Swal, 'fire').and.returnValues(
         Promise.resolve({ value: '2026-01-15' } as any),
@@ -296,6 +312,15 @@ describe('FacturasProveedorComponent', () => {
       expect(component.deudaTotal).toBe(700);
     });
 
+    it('counts a factura net of its notas, and does not subtract applied notas again', () => {
+      component.facturas = [
+        { id: 1, monto: 1000, pagada: false, notaCredito: false, descuentoNotasCredito: 300 },
+        { id: 2, monto: 300, notaCredito: true, aplicadaAFacturaId: 1 },
+        { id: 3, monto: 200, notaCredito: true, aplicadaAFacturaId: 99 }
+      ] as any;
+      expect(component.deudaTotal).toBe(700);
+    });
+
     it('can go negative when credit notes exceed what is pending', () => {
       component.facturas = [
         { monto: 100, pagada: false, notaCredito: false },
@@ -323,25 +348,62 @@ describe('FacturasProveedorComponent', () => {
     });
   });
 
-  describe('toggleAplicada', () => {
-    /** El reclamo original: poder aclarar si una nota de credito ya se uso en un pago. */
-    it('persists the value the checkbox already flipped to', () => {
-      const factura = { id: 10, notaCredito: true, aplicada: true } as any;
+  describe('aplicarNotaCredito', () => {
+    const NOTA = { id: 20, notaCredito: true, monto: 300, cuentaProveedor: { id: 1 } } as any;
+    const DE_LA_CUENTA = [
+      { id: 30, numero: 'FC-1', monto: 1000, descuentoNotasCredito: 0, pagada: true, fechaPago: new Date(2026, 10, 30), medioPago: 'EFECTIVO' },
+      { id: 31, numero: 'FC-2', monto: 200, descuentoNotasCredito: 0, pagada: false },
+      { id: 32, numero: 'FC-3', monto: 500, descuentoNotasCredito: 300, pagada: false },
+      { id: 20, numero: 'NC-1', monto: 300, notaCredito: true }
+    ];
 
-      component.toggleAplicada(factura);
+    /** El reclamo: la nota se desconto de un pago en efectivo, y Caja tiene que restar menos. */
+    it('offers the facturas of the same cuenta that can take it, paid ones included, and applies it', async () => {
+      facturaService.buscar.and.returnValue(of(DE_LA_CUENTA));
+      spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ value: '30' } as any));
+      facturaService.buscar.calls.reset();
 
-      expect(facturaService.marcarAplicada).toHaveBeenCalledWith(10, true);
+      component.aplicarNotaCredito(NOTA);
+      await Promise.resolve();
+
+      expect(facturaService.buscar).toHaveBeenCalledWith(1);
+      const opciones = (Swal.fire as jasmine.Spy).calls.mostRecent().args[0].inputOptions;
+      // FC-2 es menor que la nota y FC-3 ya tiene descontado casi todo; la nota misma no se ofrece.
+      expect(Object.keys(opciones)).toEqual(['30']);
+      expect(opciones['30']).toContain('FC-1');
+      expect(opciones['30']).toContain('pagada');
+      expect(facturaService.aplicarNotaCredito).toHaveBeenCalledWith(20, 30);
     });
 
-    it('reverts to the previous value on the server rejecting it', () => {
-      facturaService.marcarAplicada.and.returnValue(throwError(() => ({ error: { message: 'boom' } })));
-      spyOn(Swal, 'fire');
-      const factura = { id: 10, notaCredito: true, aplicada: true } as any;
+    it('applies nothing when the choice is cancelled', async () => {
+      facturaService.buscar.and.returnValue(of(DE_LA_CUENTA));
+      spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ value: undefined } as any));
 
-      component.toggleAplicada(factura);
+      component.aplicarNotaCredito(NOTA);
+      await Promise.resolve();
 
-      expect(factura.aplicada).toBeFalse();
-      expect(Swal.fire).toHaveBeenCalled();
+      expect(facturaService.aplicarNotaCredito).not.toHaveBeenCalled();
+    });
+
+    it('says so when no factura of the cuenta can take it', () => {
+      facturaService.buscar.and.returnValue(of([DE_LA_CUENTA[1]]));
+      spyOn(Swal, 'fire').and.returnValue(Promise.resolve({} as any));
+
+      component.aplicarNotaCredito(NOTA);
+
+      expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({ icon: 'info' }));
+      expect(facturaService.aplicarNotaCredito).not.toHaveBeenCalled();
+    });
+
+    it('quitarNotaCredito removes it after confirmation and reloads', async () => {
+      spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ value: true } as any));
+      facturaService.buscar.calls.reset();
+
+      component.quitarNotaCredito({ id: 20, aplicadaAFacturaNumero: 'FC-1', aplicadaAFacturaPagada: true } as any);
+      await Promise.resolve();
+
+      expect(facturaService.quitarNotaCredito).toHaveBeenCalledWith(20);
+      expect(facturaService.buscar).toHaveBeenCalled();
     });
   });
 

@@ -79,18 +79,24 @@ export class FacturasProveedorComponent implements OnInit {
   }
 
   /**
-   * Deuda de lo que esta filtrado en pantalla: lo pendiente de pagar, menos las notas de credito
-   * (que reducen la deuda apenas se cargan, nunca estan "pendientes" ni "pagadas"). Se calcula
+   * Deuda de lo que esta filtrado en pantalla: lo pendiente de pagar (ya neto de las notas de
+   * credito aplicadas a cada factura), menos las notas que todavia no se aplicaron a ninguna. Una
+   * nota aplicada no se resta aparte: ya bajo su factura, o ya se uso en un pago. Se calcula
    * sobre lo que ya trajo el filtro actual, asi que siempre coincide con la grilla de abajo.
    */
   get deudaTotal(): number {
     const pendiente = this.facturas
       .filter(f => !f.notaCredito && !f.pagada)
+      .reduce((total, f) => total + (f.monto ?? 0) - (f.descuentoNotasCredito ?? 0), 0);
+    const notasSinAplicar = this.facturas
+      .filter(f => f.notaCredito && !f.aplicadaAFacturaId)
       .reduce((total, f) => total + (f.monto ?? 0), 0);
-    const notasDeCredito = this.facturas
-      .filter(f => f.notaCredito)
-      .reduce((total, f) => total + (f.monto ?? 0), 0);
-    return pendiente - notasDeCredito;
+    return Math.round((pendiente - notasSinAplicar) * 100) / 100;
+  }
+
+  /** Lo que sale de Caja al pagarla: el monto menos sus notas de credito aplicadas. */
+  montoAPagar(factura: FacturaModel): number {
+    return Math.round(((factura.monto ?? 0) - (factura.descuentoNotasCredito ?? 0)) * 100) / 100;
   }
 
   toggleNuevaFactura() {
@@ -176,10 +182,19 @@ export class FacturasProveedorComponent implements OnInit {
    * tambien el gasto de mercaderia (mismo paso, en el backend).
    */
   marcarPagada(factura: FacturaModel) {
+    const conNotas = (factura.descuentoNotasCredito ?? 0) > 0;
+    const aPagar = this.formatPrecio(this.montoAPagar(factura));
+    const avisos: string[] = [];
+    if (conNotas) {
+      avisos.push(`Se pagan ${aPagar}: el monto menos las notas de crédito aplicadas `
+        + `(${this.formatPrecio(factura.descuentoNotasCredito)}).`);
+    }
+    if (factura.tipo === this.tipoCompra) {
+      avisos.push(`Se va a registrar un gasto de "Mercadería" por ${conNotas ? aPagar : 'el mismo monto'}.`);
+    }
     Swal.fire({
       title: 'Marcar como pagada',
-      text: factura.tipo === this.tipoCompra
-        ? 'Se va a registrar un gasto de "Mercadería" por el mismo monto.' : undefined,
+      text: avisos.length ? avisos.join(' ') : undefined,
       input: 'date',
       inputValue: this.datePipe.transform(new Date(), 'yyyy-MM-dd'),
       showCancelButton: true,
@@ -234,24 +249,81 @@ export class FacturasProveedorComponent implements OnInit {
   }
 
   /**
-   * El tilde de "aplicada" en una nota de credito se guarda apenas se lo toca, sin pasar por el
-   * panel de edicion -- es una aclaracion rapida, no un dato que haga falta revisar antes de
-   * confirmar. El [(ngModel)] del checkbox ya cambio factura.aplicada para cuando esto se llama;
-   * si el backend lo rechaza, se revierte en pantalla al valor de antes.
+   * Elige de que factura de la misma cuenta se descuenta la nota: pendiente (se pagara la
+   * diferencia) o ya pagada (corrige ese pago en Caja, el caso de las notas cargadas antes de
+   * esto). Las opciones se piden al servidor por cuenta, no se sacan de la grilla: la grilla
+   * puede estar filtrada por tipo y no mostrar la factura que corresponde.
    */
-  toggleAplicada(factura: FacturaModel) {
-    const nuevoValor = factura.aplicada;
-    this.facturaService.marcarAplicada(factura.id, nuevoValor).subscribe(
-      () => {},
-      (err) => {
-        factura.aplicada = !nuevoValor;
+  aplicarNotaCredito(nota: FacturaModel) {
+    if (!nota.cuentaProveedor) {
+      Swal.fire({ title: 'Nota de crédito', text: 'La nota de crédito no tiene cuenta de proveedor.', icon: 'error' });
+      return;
+    }
+    this.facturaService.buscar(nota.cuentaProveedor.id).subscribe((facturas: FacturaModel[]) => {
+      const candidatas = facturas.filter(f => !f.notaCredito
+        && (f.id === nota.aplicadaAFacturaId || this.montoAPagar(f) >= (nota.monto ?? 0) - 0.005));
+      if (!candidatas.length) {
         Swal.fire({
           title: 'Nota de crédito',
-          text: (err.error && err.error.message) || 'Error al guardar',
-          icon: 'error'
+          text: 'No hay facturas de esa cuenta con monto suficiente para descontarle esta nota.',
+          icon: 'info'
         });
+        return;
       }
-    );
+      Swal.fire({
+        title: '¿A qué factura se aplicó?',
+        text: 'Se descuenta del pago de esa factura: en Caja sale el monto menos la nota.',
+        input: 'select',
+        inputOptions: candidatas.reduce((opciones, f) => ({ ...opciones, [f.id]: this.etiquetaCandidata(f) }), {}),
+        inputValue: nota.aplicadaAFacturaId ? String(nota.aplicadaAFacturaId) : undefined,
+        inputPlaceholder: 'Seleccione...',
+        showCancelButton: true,
+        confirmButtonText: 'Aplicar'
+      }).then(resp => {
+        if (!resp.value) {
+          return;
+        }
+        this.facturaService.aplicarNotaCredito(nota.id, Number(resp.value)).subscribe(
+          () => this.cargar(),
+          (err) => this.errorNota(err)
+        );
+      });
+    });
+  }
+
+  private etiquetaCandidata(f: FacturaModel): string {
+    const estado = f.pagada
+      ? `pagada ${this.datePipe.transform(f.fechaPago, 'dd/MM/yyyy', '-0300')} (${this.etiquetaDeMedio(f.medioPago)})`
+      : 'pendiente';
+    return `${f.numero} · ${this.formatPrecio(this.montoAPagar(f))} · ${estado}`;
+  }
+
+  /** Deja la nota libre: la factura vuelve a salir de Caja por su monto completo. */
+  quitarNotaCredito(nota: FacturaModel) {
+    Swal.fire({
+      title: '¿Quitar la nota de crédito?',
+      text: `Deja de descontarse de la factura ${nota.aplicadaAFacturaNumero || ''}`
+        + (nota.aplicadaAFacturaPagada ? ', que ya está pagada: en Caja vuelve a salir su monto completo.' : '.'),
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Quitar'
+    }).then(resp => {
+      if (!resp.value) {
+        return;
+      }
+      this.facturaService.quitarNotaCredito(nota.id).subscribe(
+        () => this.cargar(),
+        (err) => this.errorNota(err)
+      );
+    });
+  }
+
+  private errorNota(err: any) {
+    Swal.fire({
+      title: 'Nota de crédito',
+      text: (err.error && err.error.message) || 'Error al guardar',
+      icon: 'error'
+    });
   }
 
   etiquetaDeTipo(tipo: string): string {
