@@ -39,9 +39,13 @@ export class FacturaService {
     return this.chttp.put(`${this.URLFacturasService}/${id}`, factura);
   }
 
-  /** Por que medio se pago: resta de la Caja por ese medio, igual que un retiro de socio. */
-  marcarPagada(id: number, fechaPago: string, medioPago: string) {
-    return this.chttp.post(`${this.URLFacturasService}/${id}/pagar?fechaPago=${fechaPago}&medioPago=${medioPago}`, {});
+  /**
+   * Por que medio se pago: resta de la Caja por ese medio, igual que un retiro de socio. Sin
+   * medio solo cuando las notas de credito saldan la factura: no sale plata de ningun lado.
+   */
+  marcarPagada(id: number, fechaPago: string, medioPago: string | null) {
+    const medio = medioPago ? `&medioPago=${medioPago}` : '';
+    return this.chttp.post(`${this.URLFacturasService}/${id}/pagar?fechaPago=${fechaPago}${medio}`, {});
   }
 
   /** Descuenta la nota de credito del pago de una factura de la misma cuenta (pagada o no). */

@@ -168,7 +168,7 @@ Multi-stage Dockerfile: Node 22 builder (`@angular/build:application`, esbuild) 
 
 ## Facturas and credit notes
 
-A credit note is applied to an invoice of the same account from its row ("Aplicar a una factura", then Cambiar / Quitar). The choices come from the server by account, not from the grid, which may be filtered by type; paid invoices are offered too, because that is how a note already deducted from a past payment gets corrected in Caja. An invoice with notes shows the discount and "A pagar" / "Se pagó" with the net, and the payment dialog says the net. Deuda total counts each pending invoice net of its notes and subtracts only the notes applied to nothing — an applied note has already lowered its invoice or been spent. Notes ticked "aplicada" before this existed show a hint asking for the invoice.
+A credit note is applied to an invoice of the same account from its row ("Aplicar a una factura", then Cambiar / Quitar). The choices come from the server by account, not from the grid, which may be filtered by type; paid invoices are offered too, because that is how a note already deducted from a past payment gets corrected in Caja. An invoice with notes shows the discount and "A pagar" / "Se pagó" with the net, and the payment dialog says the net. Deuda total counts each pending invoice net of its notes and subtracts only the notes applied to nothing — an applied note has already lowered its invoice or been spent. Notes ticked "aplicada" before this existed show a hint asking for the invoice. When the notes cover the whole invoice there is nothing to pay: the check button becomes "Marcar como saldada", asks only the date (no medio) and the row shows "Saldada con notas de crédito".
 
 ## Saldos de caja
 

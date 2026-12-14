@@ -181,7 +181,16 @@ export class FacturasProveedorComponent implements OnInit {
    * medio en particular, igual que un retiro de socio. Si es de COMPRA, al confirmar se registra
    * tambien el gasto de mercaderia (mismo paso, en el backend).
    */
+  /** Las notas de credito cubren toda la factura: no queda nada por pagar. */
+  saldadaConNotas(factura: FacturaModel): boolean {
+    return !factura.notaCredito && (factura.descuentoNotasCredito ?? 0) > 0 && this.montoAPagar(factura) <= 0.005;
+  }
+
   marcarPagada(factura: FacturaModel) {
+    if (this.saldadaConNotas(factura)) {
+      this.marcarSaldada(factura);
+      return;
+    }
     const conNotas = (factura.descuentoNotasCredito ?? 0) > 0;
     const aPagar = this.formatPrecio(this.montoAPagar(factura));
     const avisos: string[] = [];
@@ -221,6 +230,27 @@ export class FacturasProveedorComponent implements OnInit {
           () => Swal.fire({ title: 'Factura', text: 'Error al registrar el pago', icon: 'error' })
         );
       });
+    });
+  }
+
+  /** Sin medio de pago: no sale plata, asi que no toca Caja ni registra gasto. */
+  private marcarSaldada(factura: FacturaModel) {
+    Swal.fire({
+      title: 'Marcar como saldada',
+      text: 'Las notas de crédito cubren toda la factura: no hay nada que pagar, así que no se descuenta '
+        + 'de Caja ni se registra un gasto. ¿Con qué fecha queda saldada?',
+      input: 'date',
+      inputValue: this.datePipe.transform(new Date(), 'yyyy-MM-dd'),
+      showCancelButton: true,
+      confirmButtonText: 'Marcar saldada'
+    }).then(resp => {
+      if (!resp.value) {
+        return;
+      }
+      this.facturaService.marcarPagada(factura.id, resp.value, null).subscribe(
+        () => this.cargar(),
+        () => Swal.fire({ title: 'Factura', text: 'Error al marcarla como saldada', icon: 'error' })
+      );
     });
   }
 
@@ -293,7 +323,7 @@ export class FacturasProveedorComponent implements OnInit {
 
   private etiquetaCandidata(f: FacturaModel): string {
     const estado = f.pagada
-      ? `pagada ${this.datePipe.transform(f.fechaPago, 'dd/MM/yyyy', '-0300')} (${this.etiquetaDeMedio(f.medioPago)})`
+      ? `pagada ${this.datePipe.transform(f.fechaPago, 'dd/MM/yyyy', '-0300')} (${this.medioDeFactura(f)})`
       : 'pendiente';
     return `${f.numero} · ${this.formatPrecio(this.montoAPagar(f))} · ${estado}`;
   }
@@ -328,6 +358,14 @@ export class FacturasProveedorComponent implements OnInit {
 
   etiquetaDeTipo(tipo: string): string {
     return etiquetaTipoFactura(tipo);
+  }
+
+  /** Una factura pagada sin medio es una que saldaron sus notas de credito. */
+  medioDeFactura(factura: FacturaModel): string {
+    if (!factura.pagada) {
+      return '';
+    }
+    return factura.medioPago ? this.etiquetaDeMedio(factura.medioPago) : 'Saldada con notas de crédito';
   }
 
   etiquetaDeMedio(medioPago: string): string {

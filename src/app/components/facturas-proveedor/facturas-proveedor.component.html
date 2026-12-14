@@ -130,7 +130,7 @@
                     − {{ formatPrecio(factura.descuentoNotasCredito) }} nota de crédito
                 </div>
                 <div *ngIf="!factura.notaCredito && factura.descuentoNotasCredito > 0" class="small" style="font-weight: 600; white-space: nowrap;">
-                    {{ factura.pagada ? 'Se pagó' : 'A pagar' }} {{ formatPrecio(montoAPagar(factura)) }}
+                    {{ saldadaConNotas(factura) ? 'Nada que pagar' : (factura.pagada ? 'Se pagó' : 'A pagar') + ' ' + formatPrecio(montoAPagar(factura)) }}
                 </div>
             </td>
             <td>
@@ -154,16 +154,16 @@
                     </div>
                 </div>
                 <span *ngIf="!factura.notaCredito" class="badge" [ngClass]="factura.pagada ? 'badge-success' : 'badge-warning'">
-                    {{ factura.pagada ? 'Pagada' : 'Pendiente' }}
+                    {{ factura.pagada ? (factura.medioPago ? 'Pagada' : 'Saldada') : 'Pendiente' }}
                 </span>
             </td>
-            <td>{{ factura.pagada ? etiquetaDeMedio(factura.medioPago) : '' }}</td>
+            <td>{{ medioDeFactura(factura) }}</td>
             <td>
                 <div class="table-actions">
                     <button *ngIf="!factura.pagada" class="btn btn-icon" title="Editar" (click)="editarFactura(factura)">
                         <i class="fa fa-pencil"></i>
                     </button>
-                    <button *ngIf="!factura.pagada && !factura.notaCredito" class="btn btn-icon" title="Marcar como pagada" (click)="marcarPagada(factura)">
+                    <button *ngIf="!factura.pagada && !factura.notaCredito" class="btn btn-icon" [title]="saldadaConNotas(factura) ? 'Marcar como saldada' : 'Marcar como pagada'" (click)="marcarPagada(factura)">
                         <i class="fa fa-check"></i>
                     </button>
                     <button *ngIf="!factura.pagada" class="btn btn-icon btn-icon-danger" title="Borrar" (click)="borrarFactura(factura)">
