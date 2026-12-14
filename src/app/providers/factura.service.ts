@@ -34,6 +34,11 @@ export class FacturaService {
     return this.chttp.post(this.URLFacturasService, factura);
   }
 
+  /** Crea una nota de credito ya aplicada a la factura (id): cuenta y tipo los pone el backend, de la factura. */
+  crearNotaCredito(facturaId: number, nota: { numero: string; fecha: string; monto: number }) {
+    return this.chttp.post(`${this.URLFacturasService}/${facturaId}/notacredito`, nota);
+  }
+
   /** Numero, fechas, monto y tipo: el backend rechaza tocar la cuenta de proveedor aca, y cualquier edicion si ya esta pagada. */
   actualizarFactura(id: number, factura: { tipo: string; numero: string; fecha: string; vencimiento: string; monto: number }) {
     return this.chttp.put(`${this.URLFacturasService}/${id}`, factura);

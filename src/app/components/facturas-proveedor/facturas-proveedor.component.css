@@ -1,0 +1,9 @@
+
+/*
+ * Hasta cuatro acciones por fila (editar, nota de credito, pagar, borrar): en una sola linea
+ * la tabla se pasaba del ancho y aparecia una barra horizontal. De a dos por renglon entra.
+ */
+.table-actions {
+  flex-wrap: wrap;
+  width: calc(2 * 32px + 0.375rem);
+}

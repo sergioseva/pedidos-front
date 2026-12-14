@@ -39,6 +39,8 @@ export class FacturasProveedorComponent implements OnInit {
   guardando = false;
   /** Id de la factura que se esta editando, o null si el panel esta armando una nueva. */
   editandoId: number = null;
+  /** La factura a la que se le carga una nota de credito desde su fila, o null. */
+  notaParaFactura: FacturaModel = null;
   nueva = {
     tipo: null, cuentaProveedorId: null,
     numero: '', fecha: '', vencimiento: '', monto: null, notaCredito: false, aplicada: false
@@ -102,6 +104,7 @@ export class FacturasProveedorComponent implements OnInit {
   toggleNuevaFactura() {
     this.showNuevaFactura = !this.showNuevaFactura;
     this.editandoId = null;
+    this.notaParaFactura = null;
     if (this.showNuevaFactura) {
       this.nueva = {
         tipo: this.tipoFiltro,
@@ -120,6 +123,7 @@ export class FacturasProveedorComponent implements OnInit {
    */
   editarFactura(factura: FacturaModel) {
     this.editandoId = factura.id;
+    this.notaParaFactura = null;
     this.nueva = {
       tipo: factura.tipo,
       cuentaProveedorId: factura.cuentaProveedor ? factura.cuentaProveedor.id : null,
@@ -132,6 +136,34 @@ export class FacturasProveedorComponent implements OnInit {
     };
     this.showNuevaFactura = true;
     this.scrollAlPanel();
+  }
+
+  /**
+   * Atajo desde la fila de una factura: el mismo panel, ya armado como nota de credito de esa
+   * cuenta y ese tipo, con el monto propuesto en lo que queda por pagar (se puede cambiar). Al
+   * guardar queda aplicada a la factura, en un solo paso en el backend.
+   */
+  nuevaNotaCredito(factura: FacturaModel) {
+    this.editandoId = null;
+    this.notaParaFactura = factura;
+    const resto = this.montoAPagar(factura);
+    this.nueva = {
+      tipo: factura.tipo,
+      cuentaProveedorId: factura.cuentaProveedor ? factura.cuentaProveedor.id : null,
+      numero: '', fecha: this.datePipe.transform(new Date(), 'yyyy-MM-dd'), vencimiento: '',
+      monto: resto > 0 ? resto : null,
+      notaCredito: true, aplicada: false
+    };
+    this.showNuevaFactura = true;
+    this.scrollAlPanel();
+  }
+
+  /** Lo que quedaria por pagar de la factura con la nota que se esta cargando. */
+  get restoConNota(): number {
+    if (!this.notaParaFactura) {
+      return 0;
+    }
+    return Math.round((this.montoAPagar(this.notaParaFactura) - (this.nueva.monto ?? 0)) * 100) / 100;
   }
 
   /**
@@ -148,7 +180,8 @@ export class FacturasProveedorComponent implements OnInit {
 
   get puedeGuardar(): boolean {
     return !!this.nueva.tipo && !!this.nueva.cuentaProveedorId && !!this.nueva.numero
-      && !!this.nueva.monto && this.nueva.monto > 0;
+      && !!this.nueva.monto && this.nueva.monto > 0
+      && (!this.notaParaFactura || this.restoConNota >= -0.005);
   }
 
   guardarFactura() {
@@ -158,12 +191,16 @@ export class FacturasProveedorComponent implements OnInit {
     this.guardando = true;
     const peticion = this.editandoId
       ? this.facturaService.actualizarFactura(this.editandoId, this.nueva)
-      : this.facturaService.crearFactura(this.nueva as any);
+      : this.notaParaFactura
+        ? this.facturaService.crearNotaCredito(this.notaParaFactura.id,
+          { numero: this.nueva.numero, fecha: this.nueva.fecha, monto: this.nueva.monto })
+        : this.facturaService.crearFactura(this.nueva as any);
     peticion.subscribe(
       () => {
         this.guardando = false;
         this.showNuevaFactura = false;
         this.editandoId = null;
+        this.notaParaFactura = null;
         this.cargar();
       },
       (err) => {

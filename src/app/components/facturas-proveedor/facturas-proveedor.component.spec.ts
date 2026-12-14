@@ -24,6 +24,7 @@ describe('FacturasProveedorComponent', () => {
     facturaService = {
       buscar: jasmine.createSpy('buscar').and.returnValue(of(FACTURAS)),
       crearFactura: jasmine.createSpy('crearFactura').and.returnValue(of({})),
+      crearNotaCredito: jasmine.createSpy('crearNotaCredito').and.returnValue(of({})),
       actualizarFactura: jasmine.createSpy('actualizarFactura').and.returnValue(of({})),
       marcarPagada: jasmine.createSpy('marcarPagada').and.returnValue(of({})),
       aplicarNotaCredito: jasmine.createSpy('aplicarNotaCredito').and.returnValue(of({})),
@@ -309,6 +310,62 @@ describe('FacturasProveedorComponent', () => {
       await Promise.resolve();
 
       expect(facturaService.marcarPagada).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('nuevaNotaCredito', () => {
+    const factura = { id: 40, tipo: 'COMPRA', numero: 'FC-40', monto: 1000, descuentoNotasCredito: 200,
+      cuentaProveedor: { id: 7 } } as any;
+
+    it('opens the panel as a nota de credito of that cuenta and tipo, proposing what is left to pay', () => {
+      component.nuevaNotaCredito(factura);
+
+      expect(component.showNuevaFactura).toBeTrue();
+      expect(component.notaParaFactura).toBe(factura);
+      expect(component.nueva.tipo).toBe('COMPRA');
+      expect(component.nueva.cuentaProveedorId).toBe(7);
+      expect(component.nueva.notaCredito).toBeTrue();
+      expect(component.nueva.monto).toBe(800);
+      expect(component.restoConNota).toBe(0);
+    });
+
+    it('lets the monto be lowered, and says what is left to pay', () => {
+      component.nuevaNotaCredito(factura);
+      component.nueva.numero = 'NC-1';
+      component.nueva.monto = 300;
+
+      expect(component.restoConNota).toBe(500);
+      expect(component.puedeGuardar).toBeTrue();
+    });
+
+    it('does not let the monto go over what is left to pay', () => {
+      component.nuevaNotaCredito(factura);
+      component.nueva.numero = 'NC-1';
+      component.nueva.monto = 900;
+
+      expect(component.puedeGuardar).toBeFalse();
+    });
+
+    it('saves through crearNotaCredito, not crearFactura, and closes the panel', () => {
+      component.nuevaNotaCredito(factura);
+      component.nueva.numero = 'NC-1';
+      component.nueva.monto = 300;
+      component.guardarFactura();
+
+      expect(facturaService.crearNotaCredito).toHaveBeenCalledWith(40,
+        { numero: 'NC-1', fecha: component.nueva.fecha, monto: 300 });
+      expect(facturaService.crearFactura).not.toHaveBeenCalled();
+      expect(component.showNuevaFactura).toBeFalse();
+      expect(component.notaParaFactura).toBeNull();
+    });
+
+    it('a plain Nueva Factura afterwards is not a nota for that factura anymore', () => {
+      component.nuevaNotaCredito(factura);
+      component.toggleNuevaFactura();
+      component.toggleNuevaFactura();
+
+      expect(component.notaParaFactura).toBeNull();
+      expect(component.nueva.notaCredito).toBeFalse();
     });
   });
 
