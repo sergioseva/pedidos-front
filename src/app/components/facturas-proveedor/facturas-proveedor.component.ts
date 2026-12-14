@@ -39,6 +39,8 @@ export class FacturasProveedorComponent implements OnInit {
   guardando = false;
   /** Id de la factura que se esta editando, o null si el panel esta armando una nueva. */
   editandoId: number = null;
+  /** La factura a la que se le carga una nota de credito desde su fila, o null. */
+  notaParaFactura: FacturaModel = null;
   nueva = {
     tipo: null, cuentaProveedorId: null,
     numero: '', fecha: '', vencimiento: '', monto: null, notaCredito: false, aplicada: false
@@ -102,6 +104,7 @@ export class FacturasProveedorComponent implements OnInit {
   toggleNuevaFactura() {
     this.showNuevaFactura = !this.showNuevaFactura;
     this.editandoId = null;
+    this.notaParaFactura = null;
     if (this.showNuevaFactura) {
       this.nueva = {
         tipo: this.tipoFiltro,
@@ -120,6 +123,7 @@ export class FacturasProveedorComponent implements OnInit {
    */
   editarFactura(factura: FacturaModel) {
     this.editandoId = factura.id;
+    this.notaParaFactura = null;
     this.nueva = {
       tipo: factura.tipo,
       cuentaProveedorId: factura.cuentaProveedor ? factura.cuentaProveedor.id : null,
@@ -132,6 +136,34 @@ export class FacturasProveedorComponent implements OnInit {
     };
     this.showNuevaFactura = true;
     this.scrollAlPanel();
+  }
+
+  /**
+   * Atajo desde la fila de una factura: el mismo panel, ya armado como nota de credito de esa
+   * cuenta y ese tipo, con el monto propuesto en lo que queda por pagar (se puede cambiar). Al
+   * guardar queda aplicada a la factura, en un solo paso en el backend.
+   */
+  nuevaNotaCredito(factura: FacturaModel) {
+    this.editandoId = null;
+    this.notaParaFactura = factura;
+    const resto = this.montoAPagar(factura);
+    this.nueva = {
+      tipo: factura.tipo,
+      cuentaProveedorId: factura.cuentaProveedor ? factura.cuentaProveedor.id : null,
+      numero: '', fecha: this.datePipe.transform(new Date(), 'yyyy-MM-dd'), vencimiento: '',
+      monto: resto > 0 ? resto : null,
+      notaCredito: true, aplicada: false
+    };
+    this.showNuevaFactura = true;
+    this.scrollAlPanel();
+  }
+
+  /** Lo que quedaria por pagar de la factura con la nota que se esta cargando. */
+  get restoConNota(): number {
+    if (!this.notaParaFactura) {
+      return 0;
+    }
+    return Math.round((this.montoAPagar(this.notaParaFactura) - (this.nueva.monto ?? 0)) * 100) / 100;
   }
 
   /**
@@ -148,7 +180,8 @@ export class FacturasProveedorComponent implements OnInit {
 
   get puedeGuardar(): boolean {
     return !!this.nueva.tipo && !!this.nueva.cuentaProveedorId && !!this.nueva.numero
-      && !!this.nueva.monto && this.nueva.monto > 0;
+      && !!this.nueva.monto && this.nueva.monto > 0
+      && (!this.notaParaFactura || this.restoConNota >= -0.005);
   }
 
   guardarFactura() {
@@ -158,12 +191,16 @@ export class FacturasProveedorComponent implements OnInit {
     this.guardando = true;
     const peticion = this.editandoId
       ? this.facturaService.actualizarFactura(this.editandoId, this.nueva)
-      : this.facturaService.crearFactura(this.nueva as any);
+      : this.notaParaFactura
+        ? this.facturaService.crearNotaCredito(this.notaParaFactura.id,
+          { numero: this.nueva.numero, fecha: this.nueva.fecha, monto: this.nueva.monto })
+        : this.facturaService.crearFactura(this.nueva as any);
     peticion.subscribe(
       () => {
         this.guardando = false;
         this.showNuevaFactura = false;
         this.editandoId = null;
+        this.notaParaFactura = null;
         this.cargar();
       },
       (err) => {
@@ -181,7 +218,16 @@ export class FacturasProveedorComponent implements OnInit {
    * medio en particular, igual que un retiro de socio. Si es de COMPRA, al confirmar se registra
    * tambien el gasto de mercaderia (mismo paso, en el backend).
    */
+  /** Las notas de credito cubren toda la factura: no queda nada por pagar. */
+  saldadaConNotas(factura: FacturaModel): boolean {
+    return !factura.notaCredito && (factura.descuentoNotasCredito ?? 0) > 0 && this.montoAPagar(factura) <= 0.005;
+  }
+
   marcarPagada(factura: FacturaModel) {
+    if (this.saldadaConNotas(factura)) {
+      this.marcarSaldada(factura);
+      return;
+    }
     const conNotas = (factura.descuentoNotasCredito ?? 0) > 0;
     const aPagar = this.formatPrecio(this.montoAPagar(factura));
     const avisos: string[] = [];
@@ -221,6 +267,27 @@ export class FacturasProveedorComponent implements OnInit {
           () => Swal.fire({ title: 'Factura', text: 'Error al registrar el pago', icon: 'error' })
         );
       });
+    });
+  }
+
+  /** Sin medio de pago: no sale plata, asi que no toca Caja ni registra gasto. */
+  private marcarSaldada(factura: FacturaModel) {
+    Swal.fire({
+      title: 'Marcar como saldada',
+      text: 'Las notas de crédito cubren toda la factura: no hay nada que pagar, así que no se descuenta '
+        + 'de Caja ni se registra un gasto. ¿Con qué fecha queda saldada?',
+      input: 'date',
+      inputValue: this.datePipe.transform(new Date(), 'yyyy-MM-dd'),
+      showCancelButton: true,
+      confirmButtonText: 'Marcar saldada'
+    }).then(resp => {
+      if (!resp.value) {
+        return;
+      }
+      this.facturaService.marcarPagada(factura.id, resp.value, null).subscribe(
+        () => this.cargar(),
+        () => Swal.fire({ title: 'Factura', text: 'Error al marcarla como saldada', icon: 'error' })
+      );
     });
   }
 
@@ -293,7 +360,7 @@ export class FacturasProveedorComponent implements OnInit {
 
   private etiquetaCandidata(f: FacturaModel): string {
     const estado = f.pagada
-      ? `pagada ${this.datePipe.transform(f.fechaPago, 'dd/MM/yyyy', '-0300')} (${this.etiquetaDeMedio(f.medioPago)})`
+      ? `pagada ${this.datePipe.transform(f.fechaPago, 'dd/MM/yyyy', '-0300')} (${this.medioDeFactura(f)})`
       : 'pendiente';
     return `${f.numero} · ${this.formatPrecio(this.montoAPagar(f))} · ${estado}`;
   }
@@ -328,6 +395,14 @@ export class FacturasProveedorComponent implements OnInit {
 
   etiquetaDeTipo(tipo: string): string {
     return etiquetaTipoFactura(tipo);
+  }
+
+  /** Una factura pagada sin medio es una que saldaron sus notas de credito. */
+  medioDeFactura(factura: FacturaModel): string {
+    if (!factura.pagada) {
+      return '';
+    }
+    return factura.medioPago ? this.etiquetaDeMedio(factura.medioPago) : 'Saldada con notas de crédito';
   }
 
   etiquetaDeMedio(medioPago: string): string {
