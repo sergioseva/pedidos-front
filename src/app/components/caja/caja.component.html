@@ -264,7 +264,7 @@
             <div *ngIf="detalleAbierto.origen === 'VENTA' && ventaDetalle">
                 <div class="row" style="margin-bottom: 0.75rem;">
                     <div class="col-6">Fecha: {{ ventaDetalle.fecha | date:'dd/MM/yyyy HH:mm':'-0300':'es-AR' }}</div>
-                    <div class="col-6 text-right">Medio de pago: {{ etiquetaDeMedio(ventaDetalle.medioPago) }}</div>
+                    <div class="col-6 text-right">Medio de pago: {{ etiquetaDeMedio(ventaDetalle.medioPago) }}<ng-container *ngIf="ventaDetalle.segundoMedioPago"> + {{ etiquetaDeMedio(ventaDetalle.segundoMedioPago) }} ($ {{ ventaDetalle.montoSegundoMedio | number:'1.0-2':'es-AR' }})</ng-container></div>
                 </div>
                 <div *ngIf="ventaDetalle.cliente">Cliente: {{ ventaDetalle.cliente.nombre }}</div>
                 <div *ngIf="ventaDetalle.observaciones">Observaciones: {{ ventaDetalle.observaciones }}</div>
