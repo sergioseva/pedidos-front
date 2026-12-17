@@ -13,6 +13,12 @@ export class VentaModel {
     cliente: ClienteModel;
     /** Uno de MEDIOS_PAGO. Obligatorio: el backend rechaza la venta sin esto. */
     medioPago: string = null;
+    /**
+     * Pago dividido: una parte por un segundo medio, por montoSegundoMedio; el principal se queda
+     * con el resto de lo cobrado. Los dos null si se paga con un solo medio.
+     */
+    segundoMedioPago: string = null;
+    montoSegundoMedio: number = null;
     items: VentaItemModel[] = new Array();
     /** El pedido señado que el cliente retira con esta venta, si hay uno. */
     pedidoId: number = null;
@@ -43,6 +49,11 @@ export class VentaModel {
     /** Lo que el cliente paga ahora: el ticket menos la seña que ya dejo con el pedido. */
     get aCobrar(): number {
         return this.total - (this.senia || 0);
+    }
+
+    /** Lo que entra por el medio principal: lo cobrado menos la parte del segundo medio. */
+    get montoMedioPrincipal(): number {
+        return Math.round((this.aCobrar - (this.segundoMedioPago ? (this.montoSegundoMedio || 0) : 0)) * 100) / 100;
     }
 
     calcularTotal() {

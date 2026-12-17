@@ -49,6 +49,10 @@ export class VentaComponent implements OnInit, AfterViewInit {
   /** Pedidos señados sin retirar (todos); la lista que se ofrece se filtra por el cliente elegido. */
   pedidosSeniados: (PedidoSeniaModel & { label: string })[] = [];
   pedidoSeniado: PedidoSeniaModel & { label: string } = null;
+  /** Los items que se cargaron solos al elegir el pedido: se sacan si se cambia de pedido. */
+  private itemsDelPedido: VentaItemModel[] = [];
+  /** Si se cobra con dos medios (ver errorPagoDividido). */
+  pagoDividido = false;
 
   // Quick-add cliente, same inline panel the pedido screen uses.
   showNuevoCliente = false;
@@ -371,8 +375,31 @@ export class VentaComponent implements OnInit, AfterViewInit {
     return this.pedidosSeniados.filter(p => p.clienteId === this.clienteSeleccionado.id);
   }
 
-  /** Elegir el pedido que retira: descuenta su seña y, si no habia cliente, toma el del pedido. */
+  /**
+   * Elegir el pedido que retira: descuenta su seña, carga sus libros si el ticket esta vacio (asi
+   * "A cobrar" es el resto del pedido sin volver a escanearlos) y, si no habia cliente, toma el
+   * del pedido. Al cambiar o quitar el pedido se sacan los libros que se habian cargado de el.
+   */
   elegirPedidoSeniado(pedido: PedidoSeniaModel & { label: string }): void {
+    this.itemsDelPedido.forEach(item => {
+      if (this.venta.items.includes(item)) {
+        this.venta.removeItem(item);
+      }
+    });
+    this.itemsDelPedido = [];
+    if (pedido && !this.venta.items.length) {
+      (pedido.items ?? []).forEach(i => {
+        const item = new VentaItemModel();
+        item.isbn = this.normalizarIsbn(i.isbn) || null;
+        item.libro = i.libro;
+        item.autor = i.autor ?? '';
+        item.editorial = i.editorial ?? '';
+        item.precio = i.precio ?? 0;
+        item.cantidad = i.cantidad || 1;
+        this.venta.addItem(item);
+        this.itemsDelPedido.push(item);
+      });
+    }
     this.pedidoSeniado = pedido ?? null;
     this.venta.pedidoId = pedido ? pedido.id : null;
     this.venta.senia = pedido ? pedido.senia : null;
@@ -380,6 +407,44 @@ export class VentaComponent implements OnInit, AfterViewInit {
       this.clienteSeleccionado = this.clientes.find(c => c.id === pedido.clienteId) ?? null;
     }
     this.cdr.markForCheck();
+  }
+
+  /** Abre o cierra el pago con dos medios; al cerrarlo, se paga todo por el principal. */
+  togglePagoDividido(): void {
+    this.pagoDividido = !this.pagoDividido;
+    if (!this.pagoDividido) {
+      this.venta.segundoMedioPago = null;
+      this.venta.montoSegundoMedio = null;
+    }
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * Lo mismo que valida el servidor: dos medios distintos, y la parte del segundo mayor a cero y
+   * menor que lo cobrado (si fuera todo, se paga con ese medio solo). null si esta bien.
+   */
+  get errorPagoDividido(): string {
+    if (!this.pagoDividido) {
+      return null;
+    }
+    if (!this.venta.segundoMedioPago) {
+      return 'Elegí el segundo medio de pago.';
+    }
+    if (this.venta.segundoMedioPago === this.venta.medioPago) {
+      return 'Los dos medios de pago tienen que ser distintos.';
+    }
+    const monto = Number(this.venta.montoSegundoMedio);
+    if (!monto || monto <= 0) {
+      return 'Poné cuánto se paga con el segundo medio.';
+    }
+    if (monto >= this.venta.aCobrar) {
+      return 'Tiene que ser menos que lo que se cobra: si es todo, elegí ese medio solo.';
+    }
+    return null;
+  }
+
+  etiquetaMedio(medio: string): string {
+    return this.mediosPago.find(m => m.valor === medio)?.etiqueta ?? medio;
   }
 
   /** El servidor rechaza una seña mayor que el ticket; aca se avisa antes de intentar. */
@@ -393,7 +458,8 @@ export class VentaComponent implements OnInit, AfterViewInit {
   }
 
   finalizar(): void {
-    if (!this.venta.items.length || !this.venta.medioPago || this.guardando || this.seniaSuperaTotal) {
+    if (!this.venta.items.length || !this.venta.medioPago || this.guardando || this.seniaSuperaTotal
+      || this.errorPagoDividido) {
       return;
     }
     this.venta.cliente = this.clienteSeleccionado ?? null;
@@ -402,9 +468,13 @@ export class VentaComponent implements OnInit, AfterViewInit {
       ? `Total: $${this.venta.total.toLocaleString('es-AR')} - seña del pedido #${this.venta.pedidoId}: `
         + `$${this.venta.senia.toLocaleString('es-AR')}. A cobrar: $${this.venta.aCobrar.toLocaleString('es-AR')}`
       : `Total: $${this.venta.total.toLocaleString('es-AR')}`;
+    const pago = this.pagoDividido
+      ? `. ${this.etiquetaMedio(this.venta.medioPago)}: $${this.venta.montoMedioPrincipal.toLocaleString('es-AR')}`
+        + ` + ${this.etiquetaMedio(this.venta.segundoMedioPago)}: $${Number(this.venta.montoSegundoMedio).toLocaleString('es-AR')}`
+      : '';
     Swal.fire({
       title: 'Confirmar venta',
-      text: texto,
+      text: texto + pago,
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Registrar',
@@ -450,6 +520,8 @@ export class VentaComponent implements OnInit, AfterViewInit {
     this.venta = new VentaModel();
     this.clienteSeleccionado = null;
     this.pedidoSeniado = null;
+    this.itemsDelPedido = [];
+    this.pagoDividido = false;
     this.error = false;
     this.resetScan();
   }

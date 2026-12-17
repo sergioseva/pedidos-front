@@ -1,3 +1,4 @@
+import Swal from 'sweetalert2';
 import { waitForAsync, ComponentFixture, TestBed, fakeAsync, flush } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -305,6 +306,99 @@ describe('VentaComponent', () => {
       expect(component.seniaSuperaTotal).toBeTrue();
       component.finalizar();
       expect(ventasService.crearVenta).not.toHaveBeenCalled();
+    });
+  });
+
+  // El caso del pedido #23971: libro de 27900 con seña de 14000. Sin cargar el libro la venta
+  // daba "A cobrar -14000" y no dejaba finalizar; ahora el libro se carga solo y quedan 13900.
+  describe('libros del pedido señado', () => {
+    const CON_LIBROS = {
+      id: 20, fecha: '2026-12-14T15:32:45', clienteId: 7, cliente: 'Ana', senia: 14000, total: 27900,
+      medioPago: 'TRANSFERENCIA_MERCADOPAGO', libros: 'Calma Color',
+      items: [{ isbn: '9789504976905', libro: 'Calma Color', autor: 'Disney', editorial: 'PLANETA', cantidad: 1, precio: 27900 }]
+    } as any;
+
+    it('con el ticket vacio carga los libros del pedido y cobra el resto', () => {
+      component.elegirPedidoSeniado(CON_LIBROS);
+
+      expect(component.venta.items.length).toBe(1);
+      expect(component.venta.items[0].libro).toBe('Calma Color');
+      expect(component.venta.total).toBe(27900);
+      expect(component.venta.aCobrar).toBe(13900);
+      expect(component.seniaSuperaTotal).toBeFalse();
+    });
+
+    it('si ya habia libros escaneados no agrega los del pedido', () => {
+      component.venta.addItem(Object.assign(new VentaItemModel(), { isbn: '1', libro: 'Otro', cantidad: 1, precio: 30000 }));
+
+      component.elegirPedidoSeniado(CON_LIBROS);
+
+      expect(component.venta.items.map(i => i.libro)).toEqual(['Otro']);
+    });
+
+    it('quitar el pedido saca los libros que se habian cargado de el', () => {
+      component.elegirPedidoSeniado(CON_LIBROS);
+      component.elegirPedidoSeniado(null);
+
+      expect(component.venta.items.length).toBe(0);
+      expect(component.venta.total).toBe(0);
+    });
+  });
+
+  describe('pago dividido', () => {
+    beforeEach(() => {
+      component.venta.addItem(Object.assign(new VentaItemModel(), { isbn: '1', libro: 'X', cantidad: 1, precio: 13900 }));
+      component.venta.medioPago = 'EFECTIVO';
+      component.togglePagoDividido();
+    });
+
+    it('reparte lo cobrado: el principal se queda con el resto', () => {
+      component.venta.segundoMedioPago = 'TARJETA_DEBITO';
+      component.venta.montoSegundoMedio = 3900;
+
+      expect(component.errorPagoDividido).toBeNull();
+      expect(component.venta.montoMedioPrincipal).toBe(10000);
+    });
+
+    it('pide dos medios distintos y una parte menor que lo cobrado', () => {
+      expect(component.errorPagoDividido).toContain('segundo medio');
+      component.venta.segundoMedioPago = 'EFECTIVO';
+      expect(component.errorPagoDividido).toContain('distintos');
+      component.venta.segundoMedioPago = 'TARJETA_DEBITO';
+      expect(component.errorPagoDividido).toContain('cuánto');
+      component.venta.montoSegundoMedio = 13900;
+      expect(component.errorPagoDividido).toContain('menos');
+    });
+
+    it('no deja finalizar con el pago dividido incompleto', () => {
+      component.finalizar();
+      expect(ventasService.crearVenta).not.toHaveBeenCalled();
+    });
+
+    it('envia las dos partes y lo dice al confirmar', async () => {
+      spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
+      component.venta.segundoMedioPago = 'TARJETA_DEBITO';
+      component.venta.montoSegundoMedio = 3900;
+
+      component.finalizar();
+      await Promise.resolve();
+
+      const texto = (Swal.fire as jasmine.Spy).calls.first().args[0].text;
+      expect(texto).toContain('10.000');
+      expect(texto).toContain('3.900');
+      const enviada = ventasService.crearVenta.calls.mostRecent().args[0];
+      expect(enviada.segundoMedioPago).toBe('TARJETA_DEBITO');
+      expect(enviada.montoSegundoMedio).toBe(3900);
+    });
+
+    it('volver a un solo medio descarta el segundo', () => {
+      component.venta.segundoMedioPago = 'TARJETA_DEBITO';
+      component.venta.montoSegundoMedio = 3900;
+      component.togglePagoDividido();
+
+      expect(component.venta.segundoMedioPago).toBeNull();
+      expect(component.venta.montoSegundoMedio).toBeNull();
+      expect(component.venta.montoMedioPrincipal).toBe(13900);
     });
   });
 

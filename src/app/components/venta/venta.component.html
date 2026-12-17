@@ -176,6 +176,25 @@
                 <option [ngValue]="null" disabled>Seleccione...</option>
                 <option *ngFor="let m of mediosPago" [ngValue]="m.valor">{{ m.etiqueta }}</option>
             </select>
+            <button class="btn btn-link btn-sm p-0" type="button" style="margin-top: 0.25rem;" (click)="togglePagoDividido()">
+                {{ pagoDividido ? 'Pagar todo con un solo medio' : 'Pagar una parte con otro medio' }}
+            </button>
+            <div *ngIf="pagoDividido" style="margin-top: 0.5rem;">
+                <label class="text-hint">Otro medio y cuánto se paga con él</label>
+                <div style="display: flex; gap: 0.5rem;">
+                    <select class="form-control" [(ngModel)]="venta.segundoMedioPago">
+                        <option [ngValue]="null" disabled>Seleccione...</option>
+                        <option *ngFor="let m of mediosPago" [ngValue]="m.valor" [disabled]="m.valor === venta.medioPago">{{ m.etiqueta }}</option>
+                    </select>
+                    <input type="number" class="form-control" min="0" step="0.01" placeholder="$" style="max-width: 9rem;"
+                           [(ngModel)]="venta.montoSegundoMedio">
+                </div>
+                <div *ngIf="!errorPagoDividido && venta.medioPago" class="small" style="margin-top: 0.25rem;">
+                    {{ etiquetaMedio(venta.medioPago) }}: <b>$ {{ venta.montoMedioPrincipal | number:'1.0-2':'es-AR' }}</b>
+                    + {{ etiquetaMedio(venta.segundoMedioPago) }}: <b>$ {{ venta.montoSegundoMedio | number:'1.0-2':'es-AR' }}</b>
+                </div>
+                <div *ngIf="errorPagoDividido" class="small text-error" style="margin-top: 0.25rem;">{{ errorPagoDividido }}</div>
+            </div>
         </div>
         <div style="margin-left: auto; text-align: right;">
             <div class="text-hint">Total</div>
@@ -233,7 +252,7 @@
     </div>
 
     <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-        <button class="btn btn-action" [disabled]="!venta.items.length || !venta.medioPago || guardando || seniaSuperaTotal" (click)="finalizar()">
+        <button class="btn btn-action" [disabled]="!venta.items.length || !venta.medioPago || guardando || seniaSuperaTotal || !!errorPagoDividido" (click)="finalizar()">
             <i class="fa fa-check" style="margin-right: 0.375rem;"></i>Finalizar venta
         </button>
         <button class="btn btn-action-secondary" [disabled]="!venta.items.length || guardando" (click)="nuevaVenta()">

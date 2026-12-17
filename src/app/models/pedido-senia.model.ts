@@ -9,4 +9,6 @@ export interface PedidoSeniaModel {
   medioPago: string;
   /** Titulos del pedido separados por coma. */
   libros: string;
+  /** Los libros con su precio: la venta que retira el pedido los carga solos. */
+  items?: { isbn: string; libro: string; autor: string; editorial: string; cantidad: number; precio: number }[];
 }
