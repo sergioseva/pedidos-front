@@ -65,6 +65,7 @@ describe('VentasComponent', () => {
   describe('ventas en consignacion', () => {
     const CONSIGNACION = [{
       remitoId: 10, fecha: '2026-12-10T15:00:00.000+00:00', comercio: 'Hotel Costa Azul', pagado: false, total: 3000,
+      comision: 20, neto: 2400,
       items: [{ id: 13, libro: 'El Principito', isbn: '978', cantidad: 3, precio: 1000, cuentaProveedor: null,
         margenPct: null, facturado: false }]
     }];
@@ -82,6 +83,14 @@ describe('VentasComponent', () => {
       expect(component.ventas[0].consignacion).toBeTrue();
       expect(component.ventas[0].cliente.nombre).toBe('Hotel Costa Azul');
       expect(fixture.nativeElement.textContent).toContain('Consignación');
+    });
+
+    /** El total de tapa solo se leia como si hubiera entrado entero a Caja: se muestra el neto. */
+    it('muestra el neto que paga el comercio, sin la comision', () => {
+      expect(component.ventas[0].neto).toBe(2400);
+      const texto = fixture.nativeElement.textContent;
+      expect(texto).toContain('neto $ 2.400');
+      expect(texto).toContain('20% del comercio');
     });
 
     it('una venta y un remito con el mismo numero se expanden por separado', () => {
