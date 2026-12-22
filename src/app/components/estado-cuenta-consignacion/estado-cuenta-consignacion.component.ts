@@ -61,6 +61,8 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
   medioPago = MEDIO_EFECTIVO;
   /** Cuanto paga en el acto si no es todo; vacio es el neto entero. */
   montoPago: number = null;
+  /** Descuento en plata (no porcentaje) que se le hace al comercio al liquidar. */
+  descuento: number = null;
   /** Lo que se cobro en la ultima liquidacion, para avisar si quedo saldo. */
   montoPagadoAlLiquidar: number = null;
   liquidando = false;
@@ -376,8 +378,31 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
     return grupo.filas.reduce((acc, f) => acc + (f.vendidos || 0) * (f.precio || 0), 0);
   }
 
-  netoAPagarDe(grupo: GrupoComercio): number {
+  /** Tapa menos la comision: lo que se puede descontar como mucho. */
+  netoSinDescuentoDe(grupo: GrupoComercio): number {
     return this.totalTapaDe(grupo) * (100 - (grupo.comision || 0)) / 100;
+  }
+
+  /** Lo que se le cobra al comercio: tapa, menos comision, menos el descuento en plata. */
+  netoAPagarDe(grupo: GrupoComercio): number {
+    return Math.max(0, this.netoSinDescuentoDe(grupo) - this.montoDescuento);
+  }
+
+  get hayDescuento(): boolean {
+    return this.descuento != null && (this.descuento as any) !== '' && Number(this.descuento) !== 0;
+  }
+
+  get montoDescuento(): number {
+    return this.hayDescuento ? Number(this.descuento) : 0;
+  }
+
+  /** El descuento no puede ser negativo ni comerse mas que el neto. */
+  descuentoValido(grupo: GrupoComercio): boolean {
+    if (!this.hayDescuento) {
+      return true;
+    }
+    const d = Number(this.descuento);
+    return d > 0 && d <= this.netoSinDescuentoDe(grupo) + 0.005;
   }
 
   get hayMontoPago(): boolean {
@@ -414,6 +439,7 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
     this.registrarPago = false;
     this.medioPago = MEDIO_EFECTIVO;
     this.montoPago = null;
+    this.descuento = null;
     this.montoPagadoAlLiquidar = null;
     this.resultado = null;
     this.comercioLiquidado = null;
@@ -434,6 +460,7 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
     liquidacion.registrarPago = this.registrarPago;
     liquidacion.medioPago = this.registrarPago ? this.medioPago : null;
     liquidacion.montoPago = this.registrarPago && this.hayMontoPago ? Number(this.montoPago) : null;
+    liquidacion.descuento = this.vendidosDe(grupo) > 0 && this.hayDescuento ? Number(this.descuento) : null;
     liquidacion.lineas = grupo.filas
       .filter(f => (f.vendidos || 0) > 0 || (f.devueltos || 0) > 0)
       .map(f => ({

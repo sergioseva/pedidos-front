@@ -152,7 +152,7 @@ export class RemitosComponent implements OnInit {
    * cargada, repetir el mismo numero es ruido.
    */
   tieneComision(remito: any): boolean {
-    return this.esVenta(remito) && !!remito.re_comision;
+    return this.esVenta(remito) && (!!remito.re_comision || !!remito.re_descuento);
   }
 
   netoFormateado(remito: any): string {
@@ -163,7 +163,7 @@ export class RemitosComponent implements OnInit {
   netoAPagar(remito: any): number {
     const tapa = ((remito && remito.items) || []).reduce((acc, i) => acc + i.ri_cantidad * (i.ri_precio || 0), 0);
     const porcentaje = remito.re_comision || 0;
-    return tapa * (100 - porcentaje) / 100;
+    return Math.max(0, tapa * (100 - porcentaje) / 100 - (remito.re_descuento || 0));
   }
 
   get accionPago(): string {

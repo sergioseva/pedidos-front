@@ -27,6 +27,8 @@ export class RemitoModel {
     re_tipo = TIPO_DEVOLUCION;
     /** Comision congelada del comercio, solo en remitos de venta. */
     re_comision: number;
+    /** Descuento en plata hecho al liquidar, restado del neto. Solo en remitos de venta. */
+    re_descuento: number;
     /** Los pagos del comercio contra este remito de venta: puede pagar en partes. */
     recibos: ReciboModel[] = [];
     /** Lo ya pagado y lo que falta, calculados por el servidor sobre el neto. */

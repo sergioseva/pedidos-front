@@ -67,6 +67,10 @@
                     <td colspan="5" class="text-right">Comision del negocio ({{ comision }}%)</td>
                     <td class="text-right">- {{ formatPrecio(montoComision) }}</td>
                 </tr>
+                <tr *ngIf="descuento">
+                    <td colspan="5" class="text-right">Descuento</td>
+                    <td class="text-right">- {{ formatPrecio(descuento) }}</td>
+                </tr>
                 <tr *ngIf="esPagoParcial">
                     <td colspan="5" class="text-right">Neto a pagar del remito</td>
                     <td class="text-right">{{ formatPrecio(netoRemito) }}</td>

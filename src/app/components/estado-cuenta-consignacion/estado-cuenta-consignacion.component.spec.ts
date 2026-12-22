@@ -545,6 +545,47 @@ describe('EstadoCuentaConsignacionComponent', () => {
       expect(component.saldoAlLiquidar).toBeCloseTo(neto - 1000, 2);
     });
 
+    /** El descuento es plata: se resta del neto, despues de la comision. */
+    it('should subtract a money discount from the neto', () => {
+      component.descuento = 400;
+      expect(component.netoSinDescuentoDe(hotel())).toBe(2400);
+      expect(component.netoAPagarDe(hotel())).toBe(2000);
+      expect(component.descuentoValido(hotel())).toBe(true);
+
+      component.confirmarLiquidacion();
+
+      expect(remitosService.liquidarConsignacion.calls.mostRecent().args[0].descuento).toBe(400);
+    });
+
+    it('should send no descuento when none was entered', () => {
+      component.confirmarLiquidacion();
+      expect(remitosService.liquidarConsignacion.calls.mostRecent().args[0].descuento).toBeNull();
+    });
+
+    it('should reject a descuento that is negative or above the neto', () => {
+      component.descuento = -1;
+      expect(component.descuentoValido(hotel())).toBe(false);
+      component.descuento = 2400.5;
+      expect(component.descuentoValido(hotel())).toBe(false);
+      component.descuento = 2400;
+      expect(component.descuentoValido(hotel())).toBe(true);
+    });
+
+    it('should cap a partial payment at the neto after the discount', () => {
+      component.descuento = 400;
+      component.registrarPago = true;
+      component.montoPago = 2100;
+      expect(component.montoPagoValido(hotel())).toBe(false);
+      component.montoPago = 2000;
+      expect(component.montoPagoValido(hotel())).toBe(true);
+    });
+
+    it('should forget the descuento when opening another settlement', () => {
+      component.descuento = 400;
+      component.abrirLiquidacion(hotel(), {} as any);
+      expect(component.descuento).toBeNull();
+    });
+
     it('should reject a montoPago of zero or above the neto', () => {
       component.registrarPago = true;
       component.montoPago = 0;

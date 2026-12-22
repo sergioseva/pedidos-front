@@ -18,6 +18,8 @@ export class LiquidacionModel {
     medioPago: string;
     /** Cuanto paga en el acto, si no es todo: vacio es el neto completo. */
     montoPago: number = null;
+    /** Descuento en plata que se le hace al comercio, restado del neto. Vacio: ninguno. */
+    descuento: number = null;
 }
 
 /** Documentos que emitio una liquidacion. */
@@ -27,5 +29,6 @@ export class LiquidacionResultadoModel {
     reciboId: number;
     totalTapa: number;
     comision: number;
+    descuento: number;
     netoAPagar: number;
 }

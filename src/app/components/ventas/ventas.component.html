@@ -140,9 +140,11 @@
                         <td class="text-right">{{ unidades(v) }}</td>
                         <td class="text-right">
                             $ {{ v.total | number:'1.0-0':'es-AR' }}
-                            <div *ngIf="v.consignacion && v.comision > 0" class="small" style="white-space: nowrap;"
-                                 title="Lo que paga el comercio y entra a Caja">
-                                neto $ {{ v.neto | number:'1.0-0':'es-AR' }} ({{ v.comision | number:'1.0-2':'es-AR' }}% del comercio)
+                            <div *ngIf="v.consignacion && (v.comision > 0 || v.descuento > 0)" class="small"
+                                 style="white-space: nowrap;" title="Lo que paga el comercio y entra a Caja">
+                                neto $ {{ v.neto | number:'1.0-0':'es-AR' }}
+                                <span *ngIf="v.comision > 0">({{ v.comision | number:'1.0-2':'es-AR' }}% del comercio)</span>
+                                <span *ngIf="v.descuento > 0">(desc. $ {{ v.descuento | number:'1.0-0':'es-AR' }})</span>
                             </div>
                         </td>
                         <td (click)="$event.stopPropagation()">

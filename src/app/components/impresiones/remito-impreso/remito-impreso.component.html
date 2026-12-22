@@ -73,7 +73,8 @@
         </table>
         <!-- Solo el remito de venta lleva plata a cobrar; el de retiro es puro movimiento. -->
         <div *ngIf="esVenta" style="margin-top: 0.5rem;">
-            <div *ngIf="comision">Comision del negocio ({{ comision }}%): - {{ formatPrecio(total - netoAPagar) }}</div>
+            <div *ngIf="comision">Comision del negocio ({{ comision }}%): - {{ formatPrecio(total * comision / 100) }}</div>
+            <div *ngIf="descuento">Descuento: - {{ formatPrecio(descuento) }}</div>
             <div style="font-weight: bold;">NETO A COBRAR: {{ formatPrecio(netoAPagar) }}</div>
         </div>
 

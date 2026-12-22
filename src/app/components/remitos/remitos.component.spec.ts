@@ -265,6 +265,16 @@ describe('RemitosComponent', () => {
       expect(component.netoAPagar(venta())).toBe(2400);
     });
 
+    it('should subtract the money discount from the neto', () => {
+      const v = { ...venta(), re_descuento: 400 };
+      expect(component.netoAPagar(v)).toBe(2000);
+      expect(component.netoFormateado(v)).toBe('$ 2.000');
+    });
+
+    it('should show the neto when there is only a discount', () => {
+      expect(component.tieneComision({ ...venta(), re_comision: null, re_descuento: 500 })).toBe(true);
+    });
+
     /** En una venta lo que se cobra es el neto, no el precio de tapa. */
     it('should show both amounts on a sale with comision', () => {
       const v = venta();

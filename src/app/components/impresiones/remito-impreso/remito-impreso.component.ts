@@ -87,8 +87,12 @@ export class RemitoImpresoComponent implements OnInit {
     return this.remito && this.remito.re_comision ? this.remito.re_comision : 0;
   }
 
+  get descuento(): number {
+    return this.remito && this.remito.re_descuento ? this.remito.re_descuento : 0;
+  }
+
   get netoAPagar(): number {
-    return this.total * (100 - this.comision) / 100;
+    return Math.max(0, this.total * (100 - this.comision) / 100 - this.descuento);
   }
 
   get destinatario(): string {
