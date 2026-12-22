@@ -241,6 +241,11 @@
     display: flex;
 }
 
+/* Recien elegido un item: el panel se va aunque el mouse siga encima, hasta que el mouse salga. */
+.grupo.flotante-cerrado .grupo-flotante {
+    display: none;
+}
+
 .grupo-flotante .menu-item.activo { box-shadow: none; background: var(--primary-light); }
 
 .flotante-titulo {

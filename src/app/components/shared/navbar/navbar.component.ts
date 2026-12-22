@@ -113,6 +113,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
   abiertos: { [grupo: string]: boolean } = {};
   /** Grupo que contiene la pantalla actual: se resalta y se abre al entrar. */
   grupoActivo: string | null = null;
+  /** Menu angosto: grupo cuyo panel flotante se cerro al elegir un item (vuelve al sacar el mouse). */
+  flotanteCerrado: string | null = null;
 
   private subs = new Subscription();
 
@@ -172,6 +174,18 @@ export class NavbarComponent implements OnInit, OnDestroy {
       this.abiertos[grupo.nombre] = !this.abiertos[grupo.nombre];
     }
     this.guardar(CLAVE_GRUPOS, this.abiertos);
+  }
+
+  /**
+   * El panel flotante se muestra con :hover y :focus-within, asi que despues del clic seguiria
+   * abierto (el mouse sigue encima y el link queda con foco). Se suelta el foco y se lo oculta.
+   */
+  cerrarFlotante(grupo: GrupoMenu, event?: Event) {
+    this.flotanteCerrado = grupo.nombre;
+    const link = event && event.currentTarget as HTMLElement;
+    if (link && link.blur) {
+      link.blur();
+    }
   }
 
   logout() {
