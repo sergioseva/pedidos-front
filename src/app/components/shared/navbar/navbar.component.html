@@ -24,7 +24,9 @@
         </a>
 
         <ng-container *ngFor="let grupo of grupos">
-            <div class="grupo" *ngIf="visible(grupo, acceso.admin, acceso.contabilidad)">
+            <div class="grupo" *ngIf="visible(grupo, acceso.admin, acceso.contabilidad)"
+                 [class.flotante-cerrado]="flotanteCerrado === grupo.nombre"
+                 (mouseleave)="flotanteCerrado = null">
                 <button type="button" class="menu-grupo" (click)="alternarGrupo(grupo)"
                         [class.contiene-activo]="grupoActivo === grupo.nombre"
                         [attr.aria-expanded]="!colapsado && !!abiertos[grupo.nombre]"
@@ -49,7 +51,7 @@
                 <div class="grupo-flotante" *ngIf="colapsado">
                     <span class="flotante-titulo">{{ grupo.nombre }}</span>
                     <a *ngFor="let item of grupo.items" class="menu-item" [routerLink]="[item.ruta]"
-                       routerLinkActive="activo">{{ item.nombre }}</a>
+                       routerLinkActive="activo" (click)="cerrarFlotante(grupo, $event)">{{ item.nombre }}</a>
                 </div>
             </div>
         </ng-container>

@@ -105,6 +105,13 @@ describe('NavbarComponent', () => {
       expect(component.abiertos['Ventas']).toBeTrue();
     });
 
+    it('choosing an item in the narrow menu closes its floating panel until the mouse leaves', () => {
+      const link = { blur: jasmine.createSpy('blur') };
+      component.cerrarFlotante(GRUPOS_MENU[0], { currentTarget: link } as any);
+      expect(component.flotanteCerrado).toBe('Ventas');
+      expect(link.blur).toHaveBeenCalled();
+    });
+
     it('starts narrow on small screens unless a choice was saved', () => {
       const angosta = window.innerWidth < ANCHO_MENU_ANGOSTO;
       expect(component.colapsado).toBe(angosta);
