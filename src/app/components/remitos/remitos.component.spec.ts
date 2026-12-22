@@ -9,6 +9,7 @@ import { PrintRemitoService } from '../../providers/print-remito.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { ComercioService } from '../../providers/comercio.service';
+import { UrlEstadoService } from '../../services/url-estado.service';
 import { mockBsModalService } from '../../testing/test-helpers';
 import { TIPO_CONSIGNACION, TIPO_DEVOLUCION, TIPO_RETIRO,
          TIPO_VENTA_CONSIGNACION } from '../../models/remito.model';
@@ -23,8 +24,12 @@ describe('RemitosComponent', () => {
   let fixture: ComponentFixture<RemitosComponent>;
   let remitosService: any;
   let printService: any;
+  let urlParams: any;
+  let urlEstado: any;
 
   beforeEach(waitForAsync(() => {
+    urlParams = {};
+    urlEstado = { leer: () => urlParams, escribir: jasmine.createSpy('escribir') };
     remitosService = {
       buscarRemitos: jasmine.createSpy('buscarRemitos').and.returnValue(of([]))
     };
@@ -57,6 +62,7 @@ describe('RemitosComponent', () => {
             getComercios: jasmine.createSpy('getComercios').and.returnValue(
               of([{ id: 1, descripcion: 'Hotel Costa Azul' }, { id: 2, descripcion: 'El Gauchito' }]))
           } },
+        { provide: UrlEstadoService, useValue: urlEstado },
         DatePipe
       ]
     });
@@ -444,6 +450,55 @@ describe('RemitosComponent', () => {
     it('should call printService', () => {
       component.imprimir({ re_remito_k: 5 } as any);
       expect(printService.imprimirRemito).toHaveBeenCalledWith(5);
+    });
+  });
+  describe('link compartible', () => {
+    it('guarda la consulta en la URL', () => {
+      configurar(TIPO_CONSIGNACION);
+      component.tipoFiltro = TIPO_VENTA_CONSIGNACION;
+      component.soloImpagos = true;
+      component.comercioFiltro = { id: 2, descripcion: 'El Gauchito' } as any;
+      component.buscarTermino('borges');
+
+      const escrito = urlEstado.escribir.calls.mostRecent().args[0];
+      expect(escrito.desde).toBe(component.fromDate);
+      expect(escrito.rango).toBe('0');
+      expect(escrito.q).toBe('borges');
+      expect(escrito.tipo).toBe(TIPO_VENTA_CONSIGNACION);
+      expect(escrito.negocio).toBe(2);
+      expect(escrito.impagos).toBe('1');
+    });
+
+    it('abre con la consulta del link y elige el negocio cuando llegan', () => {
+      urlParams = { desde: '2026-12-01', hasta: '2026-12-20', q: 'lili', tipo: TIPO_VENTA_CONSIGNACION,
+                    negocio: '2', impagos: '1', remito: '994' };
+      configurar(TIPO_CONSIGNACION);
+
+      expect(remitosService.buscarRemitos).toHaveBeenCalledWith('lili', '2026-12-01', '2026-12-20', TIPO_VENTA_CONSIGNACION);
+      expect(component.soloImpagos).toBeTrue();
+      expect(component.comercioFiltro.id).toBe(2);
+      expect(component.remitoResaltado).toBe(994);
+      expect(component.filtroActivo).toBeNull();
+    });
+
+    it('abre la vista de sin pagar si el link la pide', () => {
+      remitosService.ventasSinPagar = jasmine.createSpy('ventasSinPagar').and.returnValue(of([]));
+      urlParams = { sinpagar: '1' };
+      configurar(TIPO_CONSIGNACION);
+
+      expect(component.modoSinPagar).toBeTrue();
+      expect(remitosService.ventasSinPagar).toHaveBeenCalled();
+    });
+
+    it('copiar el link de un remito lo senala en la URL', () => {
+      configurar(TIPO_CONSIGNACION);
+      spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+
+      component.copiarLinkDe({ re_remito_k: 77 });
+
+      expect(component.remitoResaltado).toBe(77);
+      expect(urlEstado.escribir.calls.mostRecent().args[0].remito).toBe(77);
+      expect((navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0]).toContain('remito=77');
     });
   });
 });

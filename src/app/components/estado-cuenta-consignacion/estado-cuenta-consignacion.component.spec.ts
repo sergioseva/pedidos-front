@@ -11,6 +11,7 @@ import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service
 import { mockBsModalService } from '../../testing/test-helpers';
 import { of, throwError } from 'rxjs';
 
+import { UrlEstadoService } from '../../services/url-estado.service';
 describe('EstadoCuentaConsignacionComponent', () => {
   let component: EstadoCuentaConsignacionComponent;
   let fixture: ComponentFixture<EstadoCuentaConsignacionComponent>;
@@ -18,6 +19,8 @@ describe('EstadoCuentaConsignacionComponent', () => {
   let comercioService: any;
   let printService: any;
   let cuentaProveedorService: any;
+  let urlParams: any;
+  let urlEstado: any;
 
   /** Hotel (comision 20%) con dos titulos; Almacen (sin comision) con uno. */
   const filas: any[] = [
@@ -30,6 +33,8 @@ describe('EstadoCuentaConsignacionComponent', () => {
   ];
 
   beforeEach(waitForAsync(() => {
+    urlParams = {};
+    urlEstado = { leer: () => urlParams, escribir: jasmine.createSpy('escribir') };
     remitosService = {
       estadoCuentaConsignacion: jasmine.createSpy('estadoCuentaConsignacion').and.returnValue(of(filas)),
       actualizarPrecioConsignacion: jasmine.createSpy('actualizarPrecioConsignacion').and.returnValue(of({})),
@@ -70,7 +75,8 @@ describe('EstadoCuentaConsignacionComponent', () => {
         { provide: ComercioService, useValue: comercioService },
         { provide: PrintRemitoService, useValue: printService },
         { provide: CuentaProveedorService, useValue: cuentaProveedorService },
-        { provide: BsModalService, useValue: mockBsModalService() }
+        { provide: BsModalService, useValue: mockBsModalService() },
+        { provide: UrlEstadoService, useValue: urlEstado }
       ]
     }).compileComponents();
   }));
@@ -790,6 +796,41 @@ describe('EstadoCuentaConsignacionComponent', () => {
     it('should total across groups', () => {
       expect(component.unidadesGenerales).toBe(11);
       expect(component.totalGeneral).toBe(23000);
+    });
+  });
+  describe('link compartible', () => {
+    const crear = () => {
+      fixture = TestBed.createComponent(EstadoCuentaConsignacionComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+    };
+
+    it('guarda el negocio y el libro buscados en la URL', () => {
+      component.comercioSeleccionado = component.comercios[0];
+      component.libro = ' principito ';
+      component.buscar();
+      expect(urlEstado.escribir).toHaveBeenCalledWith({ negocio: component.comercios[0].id, libro: 'principito' });
+    });
+
+    it('abre con el negocio del link y busca solo', () => {
+      remitosService.estadoCuentaConsignacion.calls.reset();
+      urlParams = { negocio: '1' };
+      crear();
+      expect(component.comercioSeleccionado.id).toBe(1);
+      expect(remitosService.estadoCuentaConsignacion).toHaveBeenCalledWith(1, '');
+    });
+
+    it('abre con el libro del link, sin negocio', () => {
+      remitosService.estadoCuentaConsignacion.calls.reset();
+      urlParams = { libro: 'rayuela' };
+      crear();
+      expect(component.libro).toBe('rayuela');
+      expect(remitosService.estadoCuentaConsignacion).toHaveBeenCalledWith(null, 'rayuela');
+    });
+
+    it('limpiar deja el link vacio', () => {
+      component.limpiar();
+      expect(urlEstado.escribir).toHaveBeenCalledWith({});
     });
   });
 });

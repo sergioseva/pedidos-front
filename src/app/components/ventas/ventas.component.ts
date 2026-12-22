@@ -9,6 +9,10 @@ import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service
 import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuenta-proveedor.model';
 import { etiquetaMedioPago } from '../../models/medio-pago.model';
 import { AuthService } from '../../services/auth.service';
+import { UrlEstadoService } from '../../services/url-estado.service';
+
+type Preset = 'hoy' | 'ayer' | 'hoyYAyer' | 'semana' | 'mes' | 'anio';
+const PRESETS: Preset[] = ['hoy', 'ayer', 'hoyYAyer', 'semana', 'mes', 'anio'];
 
 /**
  * Sales reporting for the owner. Deliberately tables, not charts: the per-day table answers
@@ -49,6 +53,9 @@ export class VentasComponent implements OnInit {
   /** Ids de las ventas con el acordeon de libros abierto. */
   private expandidas = new Set<string>();
 
+  /** Ventas que pidio abrir el link (?abierta=v33,c994): se abren cuando llega el listado. */
+  private abiertasDelLink = new Set<string>();
+
   /** Para el selector de proveedor en el detalle de una venta. */
   cuentasProveedor: (CuentaProveedorModel & { descripcion: string })[] = [];
 
@@ -59,13 +66,13 @@ export class VentasComponent implements OnInit {
               private cuentaProveedorService: CuentaProveedorService,
               private datePipe: DatePipe,
               private cdr: ChangeDetectorRef,
+              private urlEstado: UrlEstadoService,
               auth: AuthService) {
     this.esAdmin = auth.isAdmin();
   }
 
   ngOnInit(): void {
-    // Un empleado solo puede ver hoy y ayer (el backend recorta cualquier otro rango).
-    this.dateFilter(this.esAdmin ? 'mes' : 'hoyYAyer');
+    this.desdeElLink();
     if (!this.esAdmin) {
       return;
     }
@@ -73,6 +80,43 @@ export class VentasComponent implements OnInit {
       this.cuentasProveedor = cuentas.map((c: any) => ({ ...c, descripcion: etiquetaCuentaProveedor(c) }));
       this.cdr.markForCheck();
     });
+  }
+
+  /**
+   * Lo que trae la URL: un link copiado de esta pantalla muestra las mismas fechas, busqueda y
+   * ventas abiertas. Las fechas van siempre explicitas: "hoy" en un link abierto manana tiene que
+   * seguir mostrando lo que se vio. Sin nada en la URL, el periodo por defecto.
+   */
+  private desdeElLink(): void {
+    const p = this.urlEstado.leer();
+    this.termino = p['q'] || '';
+    this.abiertasDelLink = new Set(String(p['abierta'] || '').split(',').filter(Boolean));
+    if (p['desde'] || p['hasta']) {
+      this.fromDate = p['desde'] || p['hasta'];
+      this.toDate = p['hasta'] || p['desde'];
+      // El preset solo se marca si sigue siendo el mismo rango (un "hoy" de ayer ya no lo es).
+      this.filtroActivo = PRESETS.includes(p['rango']) && this.rangoDe(p['rango']).desde === this.fromDate
+        && this.rangoDe(p['rango']).hasta === this.toDate ? p['rango'] : null;
+      this.buscar();
+      return;
+    }
+    // Un empleado solo puede ver hoy y ayer (el backend recorta cualquier otro rango).
+    this.dateFilter(this.esAdmin ? 'mes' : 'hoyYAyer');
+  }
+
+  /** Lo que se ve ahora, en la URL. */
+  private guardarEnUrl(): void {
+    this.urlEstado.escribir({
+      desde: this.fromDate,
+      hasta: this.toDate,
+      rango: this.filtroActivo,
+      q: this.termino ? this.termino.trim() : null,
+      abierta: [...this.expandidas].join(',')
+    });
+  }
+
+  claveDe(venta: any): string {
+    return this.clave(venta);
   }
 
   /**
@@ -84,7 +128,15 @@ export class VentasComponent implements OnInit {
    * The backend already covers the whole of fechaHasta (it ends the range at 23:59:59.999), so
    * there is no need for the +1 day the pedidos screen uses to reach today's rows.
    */
-  dateFilter(preset: 'hoy' | 'ayer' | 'hoyYAyer' | 'semana' | 'mes' | 'anio'): void {
+  dateFilter(preset: Preset): void {
+    const rango = this.rangoDe(preset);
+    this.filtroActivo = preset;
+    this.fromDate = rango.desde;
+    this.toDate = rango.hasta;
+    this.buscar();
+  }
+
+  private rangoDe(preset: Preset): { desde: string, hasta: string } {
     const hoy = new Date();
     let desde = new Date();
     let hasta = new Date();
@@ -112,10 +164,10 @@ export class VentasComponent implements OnInit {
         break;
     }
 
-    this.filtroActivo = preset;
-    this.fromDate = this.datePipe.transform(desde, 'yyyy-MM-dd');
-    this.toDate = this.datePipe.transform(hasta, 'yyyy-MM-dd');
-    this.buscar();
+    return {
+      desde: this.datePipe.transform(desde, 'yyyy-MM-dd'),
+      hasta: this.datePipe.transform(hasta, 'yyyy-MM-dd')
+    };
   }
 
   private restarDias(fecha: Date, dias: number): Date {
@@ -130,6 +182,7 @@ export class VentasComponent implements OnInit {
   }
 
   buscar(): void {
+    this.guardarEnUrl();
     this.loading = true;
     this.error = false;
     this.cdr.markForCheck();
@@ -155,6 +208,7 @@ export class VentasComponent implements OnInit {
         this.aplicarOrden();
         this.loading = false;
         this.searchPerformed = true;
+        this.abrirLasDelLink();
         this.cdr.markForCheck();
       },
       (err: any) => this.fallo(err));
@@ -180,6 +234,25 @@ export class VentasComponent implements OnInit {
       descuento: c.descuento || 0,
       items: (c.items ?? []).map((i: any) => ({ ...i, factura: i.facturado ? true : null }))
     };
+  }
+
+  /** Abre (una sola vez) las ventas que pedia el link y lleva la pantalla a la primera. */
+  private abrirLasDelLink(): void {
+    if (!this.abiertasDelLink.size) {
+      return;
+    }
+    const pedidas = this.abiertasDelLink;
+    this.abiertasDelLink = new Set();
+    const encontradas = this.ventas.filter(v => pedidas.has(this.clave(v)));
+    encontradas.forEach(v => {
+      if (!this.isExpandida(v)) {
+        this.toggleExpandir(v);
+      }
+    });
+    if (encontradas.length) {
+      setTimeout(() => document.getElementById('venta-' + this.clave(encontradas[0]))
+        ?.scrollIntoView({ block: 'center' }));
+    }
   }
 
   /** Mostrador y consignacion tienen ids de tablas distintas: la clave no puede ser solo el id. */
@@ -255,6 +328,7 @@ export class VentasComponent implements OnInit {
         i._margenAnterior = i.margenPct;
       });
     }
+    this.guardarEnUrl();
     this.cdr.markForCheck();
   }
 

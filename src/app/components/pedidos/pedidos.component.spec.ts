@@ -1,4 +1,4 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -6,18 +6,29 @@ import { PedidosComponent } from './pedidos.component';
 import { PedidosService } from '../../providers/pedidos.service';
 import { PrintPedidoService } from '../../providers/print-pedido.service';
 import { PedidoLibrosPipe } from '../../pipes/pedido-libros.pipe';
-import { of, throwError } from 'rxjs';
+import { of, throwError, Subject } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { UrlEstadoService } from '../../services/url-estado.service';
 
 describe('PedidosComponent', () => {
   let component: PedidosComponent;
   let fixture: ComponentFixture<PedidosComponent>;
   let pedidosService: any;
   let printService: any;
+  let urlParams: any;
+  let urlEstado: any;
+  let modalService: any;
+  let cerrado: Subject<any>;
 
   beforeEach(waitForAsync(() => {
+    urlParams = {};
+    urlEstado = { leer: () => urlParams, escribir: jasmine.createSpy('escribir') };
+    cerrado = new Subject<any>();
+    modalService = { show: jasmine.createSpy('show').and.returnValue({ hide: () => {}, onHidden: cerrado }),
+                     hide: jasmine.createSpy('hide') };
     pedidosService = {
-      buscarPedidos: jasmine.createSpy('buscarPedidos').and.returnValue(of([]))
+      buscarPedidos: jasmine.createSpy('buscarPedidos').and.returnValue(of([])),
+      getPedidoProjection: jasmine.createSpy('getPedidoProjection').and.returnValue(of({ id: 5, pedidoItems: [] }))
     };
     printService = {
       imprimirPedido: jasmine.createSpy('imprimirPedido'),
@@ -31,7 +42,8 @@ describe('PedidosComponent', () => {
       providers: [
         { provide: PedidosService, useValue: pedidosService },
         { provide: PrintPedidoService, useValue: printService },
-        { provide: BsModalService, useValue: { show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') } },
+        { provide: BsModalService, useValue: modalService },
+        { provide: UrlEstadoService, useValue: urlEstado },
         DatePipe
       ]
     }).compileComponents();
@@ -103,6 +115,48 @@ describe('PedidosComponent', () => {
     // ngOnInit calls dateFilter(0), which is what lights the "Hoy" pill on load.
     it('should mark Hoy as active on load', () => {
       expect(component.filtroActivo).toBe(0);
+    });
+  });
+  describe('link compartible', () => {
+    const crear = () => {
+      fixture = TestBed.createComponent(PedidosComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+    };
+
+    it('guarda fechas, periodo y busqueda en la URL', () => {
+      component.buscarTermino('borges');
+      const escrito = urlEstado.escribir.calls.mostRecent().args[0];
+      expect(escrito.desde).toBe(component.fromDate);
+      expect(escrito.hasta).toBe(component.toDate);
+      expect(escrito.rango).toBe('0');
+      expect(escrito.q).toBe('borges');
+    });
+
+    it('abre con las fechas y la busqueda del link', () => {
+      urlParams = { desde: '2026-11-01', hasta: '2026-11-30', q: 'rayuela' };
+      pedidosService.buscarPedidos.calls.reset();
+      crear();
+      expect(component.fromDate).toBe('2026-11-01');
+      expect(component.termino).toBe('rayuela');
+      expect(component.filtroActivo).toBeNull();
+      expect(pedidosService.buscarPedidos).toHaveBeenCalledWith('rayuela', '2026-11-01', '2026-11-30');
+    });
+
+    it('abre el pedido que pide el link', fakeAsync(() => {
+      urlParams = { pedido: '23971' };
+      crear();
+      tick();
+      expect(pedidosService.getPedidoProjection).toHaveBeenCalledWith(23971);
+      expect(component.pedidoAbierto).toBe(23971);
+    }));
+
+    it('al ver un pedido lo pone en el link, y al cerrarlo lo saca', () => {
+      component.verPedido(5, null);
+      const escritos = urlEstado.escribir.calls.all().map((c: any) => c.args[0].pedido);
+      expect(escritos).toContain(5);
+      cerrado.next(null);
+      expect(urlEstado.escribir.calls.mostRecent().args[0].pedido).toBeNull();
     });
   });
 });

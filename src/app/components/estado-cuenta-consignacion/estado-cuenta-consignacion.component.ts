@@ -26,6 +26,7 @@ interface GrupoComercio {
   unidades: number;
   total: number;
 }
+import { UrlEstadoService } from '../../services/url-estado.service';
 
 @Component({
   selector: 'app-estado-cuenta-consignacion',
@@ -84,11 +85,28 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
               private comercioService: ComercioService,
               private cuentaProveedorService: CuentaProveedorService,
               public printService: PrintRemitoService,
-              private modalService: BsModalService) { }
+              private modalService: BsModalService,
+              private urlEstado: UrlEstadoService) { }
 
+  /**
+   * Un link copiado de esta pantalla trae el negocio y/o el libro buscado, y busca solo. Lo que
+   * se marco como vendido o devuelto no viaja: es una liquidacion a medio hacer, no algo que se
+   * comparte.
+   */
   ngOnInit() {
+    const p = this.urlEstado.leer();
+    const negocioDelLink = Number(p['negocio']) || null;
+    this.libro = p['libro'] || '';
     this.comercioService.getResumenConsignacion()
-      .subscribe(comercios => this.comercios = comercios.map(c => this.conEtiqueta(c)));
+      .subscribe(comercios => {
+        this.comercios = comercios.map(c => this.conEtiqueta(c));
+        if (negocioDelLink) {
+          this.comercioSeleccionado = this.comercios.find(c => c.id === negocioDelLink) || null;
+        }
+        if (negocioDelLink || this.libro.trim()) {
+          this.buscar();
+        }
+      });
     this.cuentaProveedorService.getCuentasProveedor().subscribe(
       (cuentas: CuentaProveedorModel[]) => {
         this.cuentasProveedor = cuentas.map((c: any) => ({ ...c, descripcion: etiquetaCuentaProveedor(c) }));
@@ -128,6 +146,10 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
   }
 
   buscar() {
+    this.urlEstado.escribir({
+      negocio: this.comercioSeleccionado ? this.comercioSeleccionado.id : null,
+      libro: this.libro ? this.libro.trim() : null
+    });
     this.grupos = [];
     if (!this.hayFiltro) {
       this.searchPerformed = false;
@@ -152,6 +174,7 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
 
   /** Reinicio explicito de la pantalla: a diferencia de re-buscar, aca si se descarta lo marcado. */
   limpiar() {
+    this.urlEstado.escribir({});
     this.comercioSeleccionado = null;
     this.libro = '';
     this.grupos = [];

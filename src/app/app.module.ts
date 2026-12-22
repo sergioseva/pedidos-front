@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/angular';
 
 import { AppComponent } from './app.component';
 import { NavbarComponent } from './components/shared/navbar/navbar.component';
+import { CopiarLinkComponent } from './components/shared/copiar-link/copiar-link.component';
 import { ClientesComponent } from './components/clientes/clientes.component';
 import { HomeComponent } from './components/home/home.component';
 
@@ -109,6 +110,7 @@ export function load(http: HttpClient, config: ConfigService): (() => Promise<bo
   declarations: [
     AppComponent,
     NavbarComponent,
+    CopiarLinkComponent,
     ClientesComponent,
     HomeComponent,
     PedidosComponent,

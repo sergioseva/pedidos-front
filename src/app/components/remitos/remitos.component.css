@@ -72,3 +72,11 @@
   margin-top: 0.25rem;
   padding-top: 0.25rem;
 }
+
+/* La fila que senala un link (?remito=N). */
+.fila-resaltada > td {
+  background: #FEF3C7 !important;
+}
+.fila-resaltada > td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}

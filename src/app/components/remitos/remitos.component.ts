@@ -10,6 +10,10 @@ import { PrintRemitoService } from 'src/app/providers/print-remito.service';
 import { ComercioService } from 'src/app/providers/comercio.service';
 import { ComercioModel } from '../../models/comercio.model';
 import { MEDIOS_PAGO, MEDIO_EFECTIVO } from '../../models/medio-pago.model';
+import { UrlEstadoService } from '../../services/url-estado.service';
+import { copiarLink } from '../shared/copiar-link/copiar-link.component';
+
+const PRESETS = [0, 1, 7, 30, 365];
 
 @Component({
   selector: 'app-remitos',
@@ -26,7 +30,11 @@ export class RemitosComponent implements OnInit {
   tipo = TIPO_DEVOLUCION;
   esConsignacion = false;
   /** Ultimo termino buscado, para poder repetir la busqueda al cambiar un filtro. */
-  private ultimoTermino = '';
+  ultimoTermino = '';
+  /** El remito que apunta el link (?remito=N): su fila se resalta y se lleva a la vista. */
+  remitoResaltado: number = null;
+  /** Negocio pedido por el link, hasta que lleguen los comercios para poder elegirlo. */
+  private comercioDelLink: number = null;
   /** Which date preset is applied, so the pill shows as selected. */
   filtroActivo: number = null;
   fromDate: string = this.datePipe.transform(new Date(), 'yyyy-MM-dd');
@@ -68,7 +76,8 @@ export class RemitosComponent implements OnInit {
               private route: ActivatedRoute,
               private modalService: BsModalService,
               private comercioService: ComercioService,
-              private datePipe: DatePipe) {
+              private datePipe: DatePipe,
+              private urlEstado: UrlEstadoService) {
     this.tipo = this.route.snapshot.data['tipo'] || TIPO_DEVOLUCION;
     this.esConsignacion = this.tipo === TIPO_CONSIGNACION;
   }
@@ -250,12 +259,77 @@ export class RemitosComponent implements OnInit {
     return this.formatPrecio(items.reduce((acc, i) => acc + i.ri_cantidad * (i.ri_precio || 0), 0));
   }
 
+  /**
+   * Un link copiado de esta pantalla trae fechas, busqueda, tipo, negocio, "solo impagos" (o la
+   * vista de sin pagar) y el remito senalado. Las fechas van explicitas: un "Hoy" abierto otro dia
+   * sigue mostrando lo que se vio.
+   */
   ngOnInit() {
+    const p = this.urlEstado.leer();
+    this.remitoResaltado = Number(p['remito']) || null;
     if (this.esConsignacion) {
-      this.comercioService.getComercios().subscribe(comercios => this.comercios = comercios);
+      this.tipoFiltro = this.tiposDisponibles.some(t => t.valor === p['tipo']) ? p['tipo'] : '';
+      this.soloImpagos = p['impagos'] === '1';
+      this.comercioDelLink = Number(p['negocio']) || null;
+      this.comercioService.getComercios().subscribe(comercios => {
+        this.comercios = comercios;
+        if (this.comercioDelLink) {
+          this.comercioFiltro = comercios.find(c => c.id === this.comercioDelLink) || null;
+          this.comercioDelLink = null;
+          this.applySort();
+          this.guardarEnUrl();
+        }
+      });
+      if (p['sinpagar'] === '1') {
+        this.verSinPagar();
+        return;
+      }
+    }
+    if (p['desde'] || p['hasta']) {
+      this.fromDate = p['desde'] || p['hasta'];
+      this.toDate = p['hasta'] || p['desde'];
+      const dias = Number(p['rango']);
+      const rango = p['rango'] != null && p['rango'] !== '' && PRESETS.includes(dias) ? this.rangoDe(dias) : null;
+      this.filtroActivo = rango && rango.desde === this.fromDate && rango.hasta === this.toDate ? dias : null;
+      this.buscarTermino(p['q'] || '');
+      return;
     }
     this.dateFilter(0);
-    this.buscarTermino('');
+  }
+
+  /** Lo que se ve ahora, en la URL. */
+  guardarEnUrl(): void {
+    if (this.modoSinPagar) {
+      this.urlEstado.escribir({ sinpagar: '1', negocio: this.comercioFiltro?.id, remito: this.remitoResaltado });
+      return;
+    }
+    this.urlEstado.escribir({
+      desde: this.fromDate,
+      hasta: this.toDate,
+      rango: this.filtroActivo == null ? null : String(this.filtroActivo),
+      q: this.ultimoTermino ? this.ultimoTermino.trim() : null,
+      tipo: this.esConsignacion ? this.tipoFiltro : null,
+      negocio: this.comercioFiltro?.id ?? (this.comercioDelLink || null),
+      impagos: this.soloImpagos ? '1' : null,
+      remito: this.remitoResaltado
+    });
+  }
+
+  /** Copia el link que lleva a este remito: la misma consulta, con su fila senalada. */
+  copiarLinkDe(remito: any): void {
+    this.remitoResaltado = remito.re_remito_k;
+    this.guardarEnUrl();
+    // El link es la URL ya escrita; se arma aca para no depender de que el router haya terminado.
+    const url = new URL(window.location.href);
+    url.searchParams.set('remito', String(remito.re_remito_k));
+    copiarLink(url.toString());
+  }
+
+  /** Lleva la pantalla a la fila senalada por el link, si esta en lo que se trajo. */
+  private irAlResaltado(): void {
+    if (this.remitoResaltado && this.filteredRemitos.some(r => r.re_remito_k === this.remitoResaltado)) {
+      setTimeout(() => document.getElementById('remito-' + this.remitoResaltado)?.scrollIntoView({ block: 'center' }));
+    }
   }
 
   /**
@@ -283,6 +357,7 @@ export class RemitosComponent implements OnInit {
   buscarTermino(termino: string) {
     this.modoSinPagar = false;
     this.ultimoTermino = termino;
+    this.guardarEnUrl();
     this.loading = true;
     this.remitos = new Array();
     this.rs.buscarRemitos(termino,
@@ -295,6 +370,7 @@ export class RemitosComponent implements OnInit {
         this.loading = false;
         this.error = false;
         this.searchPerformed = true;
+        this.irAlResaltado();
       },
       (err) => {
         this.loading = false;
@@ -316,6 +392,7 @@ export class RemitosComponent implements OnInit {
     this.tipoFiltro = TIPO_VENTA_CONSIGNACION;
     this.soloImpagos = true;
     this.comercioFiltro = null;
+    this.guardarEnUrl();
     this.loading = true;
     this.remitos = new Array();
     this.rs.ventasSinPagar().subscribe((data: any) => {
@@ -324,6 +401,7 @@ export class RemitosComponent implements OnInit {
         this.loading = false;
         this.error = false;
         this.searchPerformed = true;
+        this.irAlResaltado();
       },
       (err) => {
         this.loading = false;
@@ -384,14 +462,22 @@ export class RemitosComponent implements OnInit {
   }
 
   dateFilter(days: number) {
-
     this.filtroActivo = days;
+    const rango = this.rangoDe(days);
+    this.fromDate = rango.desde;
+    this.toDate = rango.hasta;
+    this.buscarTermino('');
+  }
+
+  /** Hasta es manana: asi lo pedia siempre esta pantalla para alcanzar los remitos de hoy. */
+  private rangoDe(days: number): { desde: string, hasta: string } {
     const past = new Date();
     const today = new Date();
     past.setDate(past.getDate() - days);
     today.setDate(today.getDate() + 1);
-    this.fromDate = this.datePipe.transform(past, 'yyyy-MM-dd');
-    this.toDate = this.datePipe.transform(today, 'yyyy-MM-dd');
-    this.buscarTermino('');
+    return {
+      desde: this.datePipe.transform(past, 'yyyy-MM-dd'),
+      hasta: this.datePipe.transform(today, 'yyyy-MM-dd')
+    };
   }
 }
