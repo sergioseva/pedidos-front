@@ -32,13 +32,13 @@ describe('ContabilidadGuard', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/home']);
   });
 
-  it('should return false and navigate to /home when not authenticated', () => {
+  it('should send to login and back to the same link when not authenticated', () => {
     authService.estaAutenticado.and.returnValue(false);
     authService.tieneAccesoContabilidad.and.returnValue(true);
 
-    const result = guard.canActivate(null, { url: '/caja' } as any);
+    const result = guard.canActivate(null, { url: '/caja?desde=2026-12-01' } as any);
 
     expect(result).toBe(false);
-    expect(router.navigate).toHaveBeenCalledWith(['/home']);
+    expect(router.navigate).toHaveBeenCalledWith(['/login'], { queryParams: { return: '/caja?desde=2026-12-01' } });
   });
 });

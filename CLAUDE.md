@@ -142,8 +142,11 @@ Dates are always written **explicitly** (`desde`, `hasta`); the preset (`rango`)
 | Consulta de pedidos | `desde`, `hasta`, `rango`, `q`, `pedido` (opens its detail dialog; closing it removes the param) |
 | Remitos (both kinds) | `desde`, `hasta`, `rango`, `q`, `tipo`, `negocio`, `impagos`, `sinpagar`, `remito` (row highlighted and scrolled to; each row has a button that copies its own link) |
 | Consignaciones actuales | `negocio`, `libro` — marks in progress are a half-done settlement and never travel |
+| Facturas | `tipo`, `cuenta`, `distribuidora`, `factura` (row highlighted; the number has a button that copies its own link) |
+| Caja | `desde`, `hasta`, `rango`, `detalle` (`ORIGEN-id`, e.g. `VENTA-33`: opens that movement's detail dialog) |
+| Gastos | `mes` (`yyyy-MM`); each gasto already had its own route, `/gasto/:id` |
 
-The link only shows what the opener may see: an employee opening an admin's link to last month's sales still gets today and yesterday, because the server clips it. Someone without a session goes through login and comes back to the full link (`AuthGuard` passes `state.url`, query included). Template refs named like a component property shadow it in the template (`#termino` vs `termino`), which is why those inputs became `#inputTermino`.
+The link only shows what the opener may see: an employee opening an admin's link to last month's sales still gets today and yesterday, because the server clips it. Someone without a session goes through login and comes back to the full link: `AuthGuard`, `ContabilidadGuard` and `AdminGuard` all pass `state.url`, query included (the last two used to send a logged-out user to /home, which lost the link). Template refs named like a component property shadow it in the template (`#termino` vs `termino`), which is why those inputs became `#inputTermino`.
 
 ## Screen theme and side menu
 

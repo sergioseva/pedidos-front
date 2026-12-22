@@ -9,6 +9,8 @@ import { FacturaModel, TIPOS_FACTURA, TIPO_FACTURA_CONSIGNACION, TIPO_FACTURA_CO
 import { CuentaProveedorModel, etiquetaCuentaProveedor } from '../../models/cuenta-proveedor.model';
 import { DistribuidoraModel } from '../../models/distribuidora.model';
 import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
+import { UrlEstadoService } from '../../services/url-estado.service';
+import { copiarLink } from '../shared/copiar-link/copiar-link.component';
 
 @Component({
   selector: 'app-facturas-proveedor',
@@ -31,6 +33,11 @@ export class FacturasProveedorComponent implements OnInit {
   tipoFiltro: string = null;
   cuentaFiltro: CuentaProveedorModel = null;
   distribuidoraFiltro: DistribuidoraModel = null;
+  /** Filtros que pidio el link, hasta que lleguen las listas para elegir el objeto. */
+  private cuentaDelLink: number = null;
+  private distribuidoraDelLink: number = null;
+  /** La factura que senala el link (?factura=N): su fila se resalta y se lleva a la vista. */
+  facturaResaltada: number = null;
   loading = false;
   error = false;
   errMessage: string;
@@ -49,29 +56,71 @@ export class FacturasProveedorComponent implements OnInit {
   constructor(private facturaService: FacturaService,
               private cuentaProveedorService: CuentaProveedorService,
               private distribuidoraService: DistribuidoraService,
-              private datePipe: DatePipe) { }
+              private datePipe: DatePipe,
+              private urlEstado: UrlEstadoService) { }
 
+  /** Un link copiado de esta pantalla trae los filtros y la factura senalada. */
   ngOnInit() {
+    const p = this.urlEstado.leer();
+    this.tipoFiltro = this.tipos.some((t: any) => (t.valor ?? t) === p['tipo']) ? p['tipo'] : null;
+    this.cuentaDelLink = Number(p['cuenta']) || null;
+    this.distribuidoraDelLink = Number(p['distribuidora']) || null;
+    this.facturaResaltada = Number(p['factura']) || null;
     this.cuentaProveedorService.getCuentasProveedor().subscribe((cuentas: CuentaProveedorModel[]) => {
       this.cuentas = cuentas.map((c: any) => ({ ...c, descripcion: etiquetaCuentaProveedor(c) }));
+      if (this.cuentaDelLink) {
+        this.cuentaFiltro = this.cuentas.find(c => c.id === this.cuentaDelLink) || null;
+        this.cuentaDelLink = null;
+      }
     });
     this.distribuidoraService.getDistribuidoras().subscribe((distribuidoras: DistribuidoraModel[]) => {
       this.distribuidoras = distribuidoras;
+      if (this.distribuidoraDelLink) {
+        this.distribuidoraFiltro = distribuidoras.find(d => d.id === this.distribuidoraDelLink) || null;
+        this.distribuidoraDelLink = null;
+      }
     });
     this.cargar();
   }
 
+  /** El filtro elegido, o el que pidio el link si la lista todavia no llego. */
+  private get cuentaId(): number {
+    return this.cuentaFiltro ? this.cuentaFiltro.id : this.cuentaDelLink;
+  }
+
+  private get distribuidoraId(): number {
+    return this.distribuidoraFiltro ? this.distribuidoraFiltro.id : this.distribuidoraDelLink;
+  }
+
+  private guardarEnUrl(): void {
+    this.urlEstado.escribir({
+      tipo: this.tipoFiltro,
+      cuenta: this.cuentaId,
+      distribuidora: this.distribuidoraId,
+      factura: this.facturaResaltada
+    });
+  }
+
+  /** Copia el link que lleva a esta factura: los mismos filtros, con su fila senalada. */
+  copiarLinkDe(factura: FacturaModel): void {
+    this.facturaResaltada = factura.id;
+    this.guardarEnUrl();
+    const url = new URL(window.location.href);
+    url.searchParams.set('factura', String(factura.id));
+    copiarLink(url.toString());
+  }
+
   cargar() {
+    this.guardarEnUrl();
     this.loading = true;
-    this.facturaService.buscar(
-      this.cuentaFiltro ? this.cuentaFiltro.id : null,
-      this.distribuidoraFiltro ? this.distribuidoraFiltro.id : null,
-      this.tipoFiltro
-    ).subscribe(
+    this.facturaService.buscar(this.cuentaId, this.distribuidoraId, this.tipoFiltro).subscribe(
       (facturas) => {
         this.facturas = facturas;
         this.loading = false;
         this.error = false;
+        if (this.facturaResaltada && facturas.some(f => f.id === this.facturaResaltada)) {
+          setTimeout(() => document.getElementById('factura-' + this.facturaResaltada)?.scrollIntoView({ block: 'center' }));
+        }
       },
       (err) => {
         this.loading = false;

@@ -11,6 +11,7 @@ import { FacturaService } from '../../providers/factura.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
 import { DistribuidoraService } from '../../providers/distribuidora.service';
 
+import { UrlEstadoService } from '../../services/url-estado.service';
 const CUENTAS = [{ id: 1, descripcion: 'SBS' }];
 const DISTRIBUIDORAS = [{ id: 5, descripcion: 'Luongo' }];
 const FACTURAS = [{ id: 10, tipo: 'CONSIGNACION', cuentaProveedor: { distribuidora: { descripcion: 'SBS' } }, numero: 'F-1', monto: 2000, pagada: false }];
@@ -19,8 +20,12 @@ describe('FacturasProveedorComponent', () => {
   let component: FacturasProveedorComponent;
   let fixture: ComponentFixture<FacturasProveedorComponent>;
   let facturaService: any;
+  let urlParams: any;
+  let urlEstado: any;
 
   beforeEach(waitForAsync(() => {
+    urlParams = {};
+    urlEstado = { leer: () => urlParams, escribir: jasmine.createSpy('escribir') };
     facturaService = {
       buscar: jasmine.createSpy('buscar').and.returnValue(of(FACTURAS)),
       crearFactura: jasmine.createSpy('crearFactura').and.returnValue(of({})),
@@ -44,6 +49,7 @@ describe('FacturasProveedorComponent', () => {
         { provide: DistribuidoraService, useValue: {
             getDistribuidoras: jasmine.createSpy('getDistribuidoras').and.returnValue(of(DISTRIBUIDORAS))
           } },
+        { provide: UrlEstadoService, useValue: urlEstado },
         DatePipe
       ]
     }).compileComponents();
@@ -519,6 +525,45 @@ describe('FacturasProveedorComponent', () => {
     it('always shows two decimals, never rounds them away', () => {
       expect(component.formatPrecio(1234.5)).toBe('$ 1.234,50');
       expect(component.formatPrecio(1000)).toBe('$ 1.000,00');
+    });
+  });
+  describe('link compartible', () => {
+    const crear = () => {
+      fixture = TestBed.createComponent(FacturasProveedorComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+    };
+
+    it('guarda los filtros en la URL', () => {
+      component.tipoFiltro = 'COMPRA';
+      component.cuentaFiltro = { id: 1 } as any;
+      component.distribuidoraFiltro = { id: 5 } as any;
+      component.cargar();
+      expect(urlEstado.escribir.calls.mostRecent().args[0]).toEqual(
+        { tipo: 'COMPRA', cuenta: 1, distribuidora: 5, factura: null });
+    });
+
+    it('abre con los filtros del link y los elige cuando llegan las listas', () => {
+      facturaService.buscar.calls.reset();
+      urlParams = { tipo: 'COMPRA', cuenta: '1', distribuidora: '5', factura: '10' };
+      crear();
+      expect(facturaService.buscar).toHaveBeenCalledWith(1, 5, 'COMPRA');
+      expect(component.cuentaFiltro.id).toBe(1);
+      expect(component.distribuidoraFiltro.id).toBe(5);
+      expect(component.facturaResaltada).toBe(10);
+    });
+
+    it('ignora un tipo que no existe', () => {
+      urlParams = { tipo: 'CUALQUIERA' };
+      crear();
+      expect(component.tipoFiltro).toBeNull();
+    });
+
+    it('copiar el link de una factura la senala', () => {
+      spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+      component.copiarLinkDe(FACTURAS[0] as any);
+      expect(component.facturaResaltada).toBe(10);
+      expect((navigator.clipboard.writeText as jasmine.Spy).calls.mostRecent().args[0]).toContain('factura=10');
     });
   });
 });

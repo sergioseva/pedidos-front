@@ -1,4 +1,5 @@
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { fakeAsync, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -11,6 +12,7 @@ import { VentasService } from '../../providers/ventas.service';
 import { RemitosService } from '../../providers/remitos.service';
 import { FacturaService } from '../../providers/factura.service';
 import { MovimientoSocioService } from '../../providers/movimiento-socio.service';
+import { UrlEstadoService } from '../../services/url-estado.service';
 import { ORIGEN_VENTA, ORIGEN_CONSIGNACION, ORIGEN_SOCIO, ORIGEN_MANUAL, ORIGEN_FACTURA, ORIGEN_GASTO } from '../../models/caja.model';
 import { mockBsModalService } from '../../testing/test-helpers';
 
@@ -48,8 +50,12 @@ describe('CajaComponent', () => {
   let facturaService: any;
   let movimientoSocioService: any;
   let modalService: any;
+  let urlParams: any;
+  let urlEstado: any;
 
   beforeEach(waitForAsync(() => {
+    urlParams = {};
+    urlEstado = { leer: () => urlParams, escribir: jasmine.createSpy('escribir') };
     cajaService = {
       resumen: jasmine.createSpy('resumen').and.returnValue(of(RESUMEN)),
       saldos: jasmine.createSpy('saldos').and.returnValue(of(SALDOS)),
@@ -86,6 +92,7 @@ describe('CajaComponent', () => {
         { provide: FacturaService, useValue: facturaService },
         { provide: MovimientoSocioService, useValue: movimientoSocioService },
         { provide: BsModalService, useValue: modalService },
+        { provide: UrlEstadoService, useValue: urlEstado },
         DatePipe
       ]
     }).compileComponents();
@@ -224,6 +231,43 @@ describe('CajaComponent', () => {
     it('labels a missing medio as Sin medio', () => {
       expect(component.etiquetaDeMedio(null)).toBe('Sin medio');
       expect(component.etiquetaDeMedio('EFECTIVO')).toBe('Efectivo');
+    });
+  });
+  describe('link compartible', () => {
+    const crear = () => {
+      fixture = TestBed.createComponent(CajaComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+    };
+
+    it('guarda el rango en la URL', () => {
+      component.dateFilter(7);
+      const escrito = urlEstado.escribir.calls.mostRecent().args[0];
+      expect(escrito.desde).toBe(component.fromDate);
+      expect(escrito.hasta).toBe(component.toDate);
+      expect(escrito.rango).toBe('7');
+      expect(escrito.detalle).toBeNull();
+    });
+
+    it('abre con el rango del link', () => {
+      cajaService.resumen.calls.reset();
+      urlParams = { desde: '2026-12-01', hasta: '2026-12-15' };
+      crear();
+      expect(cajaService.resumen).toHaveBeenCalledWith('2026-12-01', '2026-12-15');
+      expect(component.filtroActivo).toBeNull();
+    });
+
+    it('abre el detalle que pide el link', fakeAsync(() => {
+      urlParams = { desde: '2026-01-01', hasta: '2026-01-01', detalle: 'VENTA-1' };
+      crear();
+      tick();
+      expect(component.detalleAbierto.origenId).toBe(1);
+      expect(ventasService.getVenta).toHaveBeenCalledWith(1);
+    }));
+
+    it('al ver un detalle lo pone en el link', () => {
+      component.verDetalle(DETALLE[2] as any, null);
+      expect(urlEstado.escribir.calls.mostRecent().args[0].detalle).toBe(ORIGEN_FACTURA + '-3');
     });
   });
 });
