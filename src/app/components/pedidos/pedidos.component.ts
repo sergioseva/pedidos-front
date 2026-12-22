@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, TemplateRef } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, TemplateRef, ViewChild } from '@angular/core';
 import { PedidosService } from 'src/app/providers/pedidos.service';
 
 import { DatePipe } from '@angular/common';
@@ -6,6 +6,9 @@ import { PedidoModel } from '../../models/pedido.model';
 import { PrintPedidoService } from 'src/app/providers/print-pedido.service';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { etiquetaMedioPago } from '../../models/medio-pago.model';
+import { UrlEstadoService } from '../../services/url-estado.service';
+
+const PRESETS = [0, 1, 7, 30, 365];
 
 @Component({
   selector: 'app-pedidos',
@@ -14,7 +17,16 @@ import { etiquetaMedioPago } from '../../models/medio-pago.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class PedidosComponent implements OnInit {
+export class PedidosComponent implements OnInit, AfterViewInit {
+
+  @ViewChild('pedidoModal') pedidoModal: TemplateRef<any>;
+
+  /** Lo buscado, para el link. */
+  termino = '';
+  /** El pedido abierto en el detalle, para el link (?pedido=N). */
+  pedidoAbierto: number = null;
+  /** El pedido que pidio abrir el link: se abre cuando la vista ya tiene el dialogo. */
+  private pedidoDelLink: number = null;
 
   pedidos: any[];
   filteredPedidos: any[] = [];
@@ -34,11 +46,46 @@ export class PedidosComponent implements OnInit {
   pedidoDetalle: any = null;
   loadingPedido = false;
 
-  constructor(public printService: PrintPedidoService, private ps: PedidosService, private datePipe: DatePipe, private cdr: ChangeDetectorRef, private modalService: BsModalService) { }
+  constructor(public printService: PrintPedidoService, private ps: PedidosService, private datePipe: DatePipe,
+              private cdr: ChangeDetectorRef, private modalService: BsModalService,
+              private urlEstado: UrlEstadoService) { }
 
+  /**
+   * Un link copiado de esta pantalla trae las fechas, lo buscado y el pedido abierto. Las fechas
+   * van siempre explicitas, asi un "Hoy" abierto otro dia muestra lo mismo que se vio.
+   */
   ngOnInit() {
-      this.dateFilter(0);
-      this.buscarTermino('');
+    const p = this.urlEstado.leer();
+    this.pedidoDelLink = Number(p['pedido']) || null;
+    if (p['desde'] || p['hasta']) {
+      this.fromDate = p['desde'] || p['hasta'];
+      this.toDate = p['hasta'] || p['desde'];
+      const dias = Number(p['rango']);
+      const rango = PRESETS.includes(dias) && p['rango'] !== '' ? this.rangoDe(dias) : null;
+      this.filtroActivo = rango && rango.desde === this.fromDate && rango.hasta === this.toDate ? dias : null;
+      this.buscarTermino(p['q'] || '');
+      return;
+    }
+    this.dateFilter(0);
+  }
+
+  ngAfterViewInit() {
+    if (this.pedidoDelLink) {
+      const id = this.pedidoDelLink;
+      this.pedidoDelLink = null;
+      // Fuera del ciclo de deteccion en curso: abrir un dialogo aca lo cambia.
+      setTimeout(() => this.verPedido(id, this.pedidoModal));
+    }
+  }
+
+  private guardarEnUrl(): void {
+    this.urlEstado.escribir({
+      desde: this.fromDate,
+      hasta: this.toDate,
+      rango: this.filtroActivo == null ? null : String(this.filtroActivo),
+      q: this.termino ? this.termino.trim() : null,
+      pedido: this.pedidoAbierto
+    });
   }
 
   imprimir(pedido: PedidoModel) {
@@ -47,6 +94,8 @@ export class PedidosComponent implements OnInit {
 
 
   buscarTermino(termino:string){
+    this.termino = termino || '';
+    this.guardarEnUrl();
     this.loading = true;
     this.pedidos = new Array();
     console.log(this.loading);
@@ -114,6 +163,13 @@ export class PedidosComponent implements OnInit {
     this.pedidoDetalle = null;
     this.loadingPedido = true;
     this.modalRef = this.modalService.show(template, { class: 'modal-lg' });
+    this.pedidoAbierto = pedidoId;
+    this.guardarEnUrl();
+    // Cerrado como sea (boton, fondo, Esc), el link deja de apuntar al pedido.
+    this.modalRef?.onHidden?.subscribe(() => {
+      this.pedidoAbierto = null;
+      this.guardarEnUrl();
+    });
     this.ps.getPedidoProjection(pedidoId).subscribe((data: any) => {
       this.pedidoDetalle = data;
       this.pedidoDetalle.groupedItems = this.groupItems(data.pedidoItems);
@@ -142,15 +198,23 @@ export class PedidosComponent implements OnInit {
   }
 
   dateFilter(days:number){
-
     this.filtroActivo = days;
-    let past = new Date();
-    let today = new Date();
-    past.setDate(past.getDate()-days);
-    today.setDate(today.getDate() + 1);
-    this.fromDate = this.datePipe.transform(past, 'yyyy-MM-dd');
-    this.toDate = this.datePipe.transform(today, 'yyyy-MM-dd');
+    const rango = this.rangoDe(days);
+    this.fromDate = rango.desde;
+    this.toDate = rango.hasta;
     this.buscarTermino('');
+  }
+
+  /** Hasta es manana: asi lo pedia siempre esta pantalla para alcanzar los pedidos de hoy. */
+  private rangoDe(days: number): { desde: string, hasta: string } {
+    const past = new Date();
+    const today = new Date();
+    past.setDate(past.getDate() - days);
+    today.setDate(today.getDate() + 1);
+    return {
+      desde: this.datePipe.transform(past, 'yyyy-MM-dd'),
+      hasta: this.datePipe.transform(today, 'yyyy-MM-dd')
+    };
   }
 
   etiquetaMedio(medioPago: string): string {

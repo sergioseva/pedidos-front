@@ -130,6 +130,24 @@ Consulta de Ventas is open to every user. A non-admin gets only today's and yest
 
 The listing also shows **consignment sales** (a shop's `VENTA_CONSIGNACION` remitos, `GET /ventas/consignacion`) merged by date and marked "Consignación", with the shop where the customer goes. Their total is the cover price, so under it the row shows the **net** the shop pays (`neto`, total minus the frozen `comision`) — what actually enters Caja; read alone, the cover total looked like it had entered Caja whole. They are not counter sales: they never add to the totals above (the shop pays for them) and cannot be deleted here. Their rows are keyed `c<id>` vs `v<id>` because remito and venta ids collide. The admin edits their supplier through `PUT /remitoitems/{id}/proveedor` — the fix for a sale whose delivery had no supplier, which otherwise never reaches Pendientes de Facturar. A failing consignment query must not take down the counter list, so it degrades to empty. An expanded sale and its detail share one tint and an amber mark on the left, and the books sit indented in their own white card with a smaller table (not `.table`), so a book row never reads as another sale; backgrounds go on the cells because the global hover paints the row.
 
+## Shareable links
+
+A screen that someone may want to send keeps **what it is showing in the URL** (query params), so copying the address — or the "Copiar link" button (`app-copiar-link`) — gives the other person the same view. `UrlEstadoService` reads the params once in `ngOnInit` and rewrites them on every search, filter change or opened row, with `replaceUrl` so the history does not fill up with filters ("Atrás" still goes to the previous screen). The route is the same, so Angular reuses the component and writing never re-initialises it.
+
+Dates are always written **explicitly** (`desde`, `hasta`); the preset (`rango`) is written too, but on reading it is only highlighted if it still means the same dates — a link saying "Hoy" opened tomorrow must show what was seen, not today. Without params each screen opens as it always did.
+
+| Screen | Params |
+|---|---|
+| Consulta de ventas | `desde`, `hasta`, `rango`, `q`, `abierta` (rows opened, `v<id>` counter / `c<id>` consignment — ids collide), scrolled into view |
+| Consulta de pedidos | `desde`, `hasta`, `rango`, `q`, `pedido` (opens its detail dialog; closing it removes the param) |
+| Remitos (both kinds) | `desde`, `hasta`, `rango`, `q`, `tipo`, `negocio`, `impagos`, `sinpagar`, `remito` (row highlighted and scrolled to; each row has a button that copies its own link) |
+| Consignaciones actuales | `negocio`, `libro` — marks in progress are a half-done settlement and never travel |
+| Facturas | `tipo`, `cuenta`, `distribuidora`, `factura` (row highlighted; the number has a button that copies its own link) |
+| Caja | `desde`, `hasta`, `rango`, `detalle` (`ORIGEN-id`, e.g. `VENTA-33`: opens that movement's detail dialog) |
+| Gastos | `mes` (`yyyy-MM`); each gasto already had its own route, `/gasto/:id` |
+
+The link only shows what the opener may see: an employee opening an admin's link to last month's sales still gets today and yesterday, because the server clips it. Someone without a session goes through login and comes back to the full link: `AuthGuard`, `ContabilidadGuard` and `AdminGuard` all pass `state.url`, query included (the last two used to send a logged-out user to /home, which lost the link). Template refs named like a component property shadow it in the template (`#termino` vs `termino`), which is why those inputs became `#inputTermino`.
+
 ## Screen theme and side menu
 
 The menu is a collapsible sidebar (`NavbarComponent`, still `app-navbar`): groups open and close, and the whole menu shrinks to a 72px icon rail whose groups show on hover. Both choices persist in `localStorage` (`menuColapsado`, `menuGruposAbiertos`); with nothing saved it starts narrow below 1400px, which is also what keeps the remito grid from overflowing at 1280–1400 (rail 72px + content padding leaves ≥1140px). The group of the current route is opened and highlighted. It renders only with a session, so the login page is full width. Routes live in `GRUPOS_MENU`; a spec checks none of the old menu's routes was lost.

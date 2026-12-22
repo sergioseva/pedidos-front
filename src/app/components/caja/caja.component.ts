@@ -1,4 +1,4 @@
-import { Component, OnInit, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, TemplateRef, ChangeDetectionStrategy, ViewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import Swal from 'sweetalert2';
@@ -13,6 +13,9 @@ import { DetalleCajaModel, MovimientoCajaModel, ResumenCajaModel, TIPO_EGRESO, T
          etiquetaTipoMovimientoCaja, etiquetaOrigenCaja } from '../../models/caja.model';
 import { MEDIOS_PAGO, etiquetaMedioPago } from '../../models/medio-pago.model';
 import { SaldosCajaModel, etiquetaCuenta, etiquetaPuntoDePartida, fechaCorta } from '../../models/saldo-caja.model';
+import { UrlEstadoService } from '../../services/url-estado.service';
+
+const PRESETS = [0, 1, 7, 30];
 
 @Component({
   selector: 'app-caja',
@@ -22,6 +25,10 @@ import { SaldosCajaModel, etiquetaCuenta, etiquetaPuntoDePartida, fechaCorta } f
   standalone: false
 })
 export class CajaComponent implements OnInit {
+  @ViewChild('detalleModal') detalleModal: TemplateRef<any>;
+
+  /** El movimiento cuyo detalle pidio abrir el link (?detalle=VENTA-33), hasta que llegue el detalle. */
+  private detalleDelLink: string = null;
   resumen: ResumenCajaModel[] = [];
   /** El saldo de cada cuenta: lo que no cambia con el rango y sirve para controlar. */
   saldos: SaldosCajaModel = null;
@@ -62,19 +69,56 @@ export class CajaComponent implements OnInit {
               private facturaService: FacturaService,
               private movimientoSocioService: MovimientoSocioService,
               private modalService: BsModalService,
-              private datePipe: DatePipe) { }
+              private datePipe: DatePipe,
+              private urlEstado: UrlEstadoService) { }
 
+  /**
+   * Un link copiado de esta pantalla trae el rango y, si habia uno abierto, el detalle de un
+   * movimiento. Las fechas van explicitas: un "Hoy" abierto otro dia muestra lo que se vio.
+   */
   ngOnInit() {
+    const p = this.urlEstado.leer();
+    this.detalleDelLink = p['detalle'] || null;
+    if (p['desde'] || p['hasta']) {
+      this.fromDate = p['desde'] || p['hasta'];
+      this.toDate = p['hasta'] || p['desde'];
+      const dias = Number(p['rango']);
+      const rango = p['rango'] != null && p['rango'] !== '' && PRESETS.includes(dias) ? this.rangoDe(dias) : null;
+      this.filtroActivo = rango && rango.desde === this.fromDate && rango.hasta === this.toDate ? dias : null;
+      this.cargar();
+      return;
+    }
     this.dateFilter(0);
   }
 
   dateFilter(dias: number) {
     this.filtroActivo = dias;
+    const rango = this.rangoDe(dias);
+    this.fromDate = rango.desde;
+    this.toDate = rango.hasta;
+    this.cargar();
+  }
+
+  private rangoDe(dias: number): { desde: string, hasta: string } {
     const desde = new Date();
     desde.setDate(desde.getDate() - dias);
-    this.fromDate = this.datePipe.transform(desde, 'yyyy-MM-dd');
-    this.toDate = this.datePipe.transform(new Date(), 'yyyy-MM-dd');
-    this.cargar();
+    return {
+      desde: this.datePipe.transform(desde, 'yyyy-MM-dd'),
+      hasta: this.datePipe.transform(new Date(), 'yyyy-MM-dd')
+    };
+  }
+
+  private guardarEnUrl(detalle: string = null): void {
+    this.urlEstado.escribir({
+      desde: this.fromDate,
+      hasta: this.toDate,
+      rango: this.filtroActivo == null ? null : String(this.filtroActivo),
+      detalle
+    });
+  }
+
+  private claveDetalle(d: DetalleCajaModel): string {
+    return d.origen + '-' + d.origenId;
   }
 
   onFechaChange() {
@@ -83,6 +127,7 @@ export class CajaComponent implements OnInit {
   }
 
   cargar() {
+    this.guardarEnUrl();
     this.loading = true;
     this.cajaService.resumen(this.fromDate, this.toDate).subscribe(
       (resumen) => {
@@ -96,12 +141,28 @@ export class CajaComponent implements OnInit {
       (saldos) => this.saldos = saldos,
       () => this.saldos = null);
     this.cajaService.detalle(this.fromDate, this.toDate).subscribe(
-      (detalle) => this.detalle = detalle,
+      (detalle) => {
+        this.detalle = detalle;
+        this.abrirElDelLink();
+      },
       (err) => this.manejarError(err, 'Error al consultar el detalle de caja'));
 
     this.cajaService.buscar(this.fromDate, this.toDate).subscribe(
       (movimientos) => this.movimientos = movimientos,
       (err) => this.manejarError(err, 'Error al consultar los movimientos de caja'));
+  }
+
+  /** Abre (una sola vez) el detalle que pedia el link, si esta en el rango. */
+  private abrirElDelLink(): void {
+    if (!this.detalleDelLink) {
+      return;
+    }
+    const d = this.detalle.find(x => this.claveDetalle(x) === this.detalleDelLink);
+    this.detalleDelLink = null;
+    if (d) {
+      // Los movimientos manuales salen de la otra consulta: se espera un tick a que lleguen tambien.
+      setTimeout(() => this.verDetalle(d, this.detalleModal));
+    }
   }
 
   private manejarError(err: any, fallback: string) {
@@ -207,6 +268,9 @@ export class CajaComponent implements OnInit {
     this.movimientoManualDetalle = null;
     this.cargandoDetalle = true;
     this.modalRef = this.modalService.show(template, { class: 'modal-lg' });
+    this.guardarEnUrl(this.claveDetalle(d));
+    // Cerrado como sea (boton, fondo, Esc), el link vuelve a ser el de la caja sola.
+    this.modalRef?.onHidden?.subscribe(() => this.guardarEnUrl());
 
     const listo = () => this.cargandoDetalle = false;
     const fallo = () => {

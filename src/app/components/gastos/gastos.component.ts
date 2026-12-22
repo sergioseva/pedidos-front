@@ -4,6 +4,7 @@ import { GastoService } from '../../providers/gasto.service';
 import { GastoModel, CATEGORIAS_GASTO, etiquetaCategoria } from '../../models/gasto.model';
 import { etiquetaMedioPago } from '../../models/medio-pago.model';
 import Swal from 'sweetalert2';
+import { UrlEstadoService } from '../../services/url-estado.service';
 
 /** Una categoria con lo gastado este mes y el anterior, para poder compararlos de un vistazo. */
 interface FilaCategoria {
@@ -32,9 +33,16 @@ export class GastosComponent implements OnInit {
   errMessage: string;
 
   constructor(private gastoService: GastoService,
-              private datePipe: DatePipe) { }
+              private datePipe: DatePipe,
+              private urlEstado: UrlEstadoService) { }
 
+  /** Un link copiado de esta pantalla trae el mes (?mes=2026-11). */
   ngOnInit() {
+    const mes = String(this.urlEstado.leer()['mes'] || '');
+    const partes = /^(\d{4})-(\d{2})$/.exec(mes);
+    if (partes && Number(partes[2]) >= 1 && Number(partes[2]) <= 12) {
+      this.mesActual = new Date(Number(partes[1]), Number(partes[2]) - 1, 1);
+    }
     this.cargar();
   }
 
@@ -70,6 +78,7 @@ export class GastosComponent implements OnInit {
   }
 
   cargar() {
+    this.urlEstado.escribir({ mes: this.datePipe.transform(this.mesActual, 'yyyy-MM') });
     const desdeActual = this.formatoApi(this.mesActual);
     const hastaActual = this.formatoApi(this.ultimoDiaDelMes(this.mesActual));
     const mesAnterior = this.mesAnteriorA(this.mesActual);

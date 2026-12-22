@@ -7,3 +7,11 @@
   flex-wrap: wrap;
   width: calc(2 * 32px + 0.375rem);
 }
+
+/* La fila que senala un link (?factura=N). */
+.fila-resaltada > td {
+  background: #FEF3C7 !important;
+}
+.fila-resaltada > td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}

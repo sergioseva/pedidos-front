@@ -11,6 +11,7 @@ import { VentasComponent } from './ventas.component';
 import { VentasService } from '../../providers/ventas.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
 import { AuthService } from '../../services/auth.service';
+import { UrlEstadoService } from '../../services/url-estado.service';
 
 registerLocaleData(localeAr);
 
@@ -22,9 +23,16 @@ describe('VentasComponent', () => {
   let fixture: ComponentFixture<VentasComponent>;
   let ventasService: any;
   let esAdmin: boolean;
+  let urlParams: any;
+  let urlEstado: any;
 
   beforeEach(waitForAsync(() => {
     esAdmin = true;
+    urlParams = {};
+    urlEstado = {
+      leer: () => urlParams,
+      escribir: jasmine.createSpy('escribir')
+    };
     ventasService = {
       resumen: jasmine.createSpy('resumen').and.returnValue(of(RESUMEN)),
       ventasPorDia: jasmine.createSpy('ventasPorDia').and.returnValue(of(POR_DIA)),
@@ -47,6 +55,7 @@ describe('VentasComponent', () => {
             getCuentasProveedor: jasmine.createSpy('getCuentasProveedor').and.returnValue(of([]))
           } },
         { provide: AuthService, useValue: { isAdmin: () => esAdmin } },
+        { provide: UrlEstadoService, useValue: urlEstado },
         DatePipe
       ]
     }).compileComponents();
@@ -410,6 +419,62 @@ describe('VentasComponent', () => {
 
       component.toggleSort('total');
       expect(component.sortColumn).toBeNull();
+    });
+  });
+  describe('link compartible', () => {
+    const crear = () => {
+      fixture = TestBed.createComponent(VentasComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+    };
+
+    it('guarda las fechas, el periodo y la busqueda en la URL', () => {
+      component.termino = 'rayuela';
+      component.buscar();
+
+      const escrito = urlEstado.escribir.calls.mostRecent().args[0];
+      expect(escrito.desde).toBe(component.fromDate);
+      expect(escrito.hasta).toBe(component.toDate);
+      expect(escrito.rango).toBe('mes');
+      expect(escrito.q).toBe('rayuela');
+    });
+
+    it('abre con las fechas y la busqueda del link', () => {
+      urlParams = { desde: '2026-12-01', hasta: '2026-12-15', q: 'borges' };
+      ventasService.buscarVentas.calls.reset();
+      crear();
+
+      expect(component.fromDate).toBe('2026-12-01');
+      expect(component.toDate).toBe('2026-12-15');
+      expect(component.termino).toBe('borges');
+      expect(component.filtroActivo).toBeNull();
+      expect(ventasService.buscarVentas).toHaveBeenCalledWith('borges', '2026-12-01', '2026-12-15');
+    });
+
+    it('abre las ventas que pide el link, de mostrador y de consignacion', () => {
+      ventasService.buscarVentas.and.returnValue(of([{ id: 33, fecha: '2026-12-10', items: [] },
+        { id: 34, fecha: '2026-12-10', items: [] }]));
+      ventasService.buscarVentasConsignacion.and.returnValue(of([{ remitoId: 33, fecha: '2026-12-09', items: [] }]));
+      urlParams = { desde: '2026-12-01', hasta: '2026-12-15', abierta: 'v33,c33' };
+      crear();
+
+      const abiertas = component.ventas.filter(v => component.isExpandida(v)).map(v => component.claveDe(v));
+      expect(abiertas.sort()).toEqual(['c33', 'v33']);
+    });
+
+    it('al abrir una venta la agrega al link', () => {
+      const v = { id: 7, items: [] };
+      component.toggleExpandir(v);
+      expect(urlEstado.escribir.calls.mostRecent().args[0].abierta).toBe('v7');
+      component.toggleExpandir(v);
+      expect(urlEstado.escribir.calls.mostRecent().args[0].abierta).toBe('');
+    });
+
+    it('un preset de otro dia ya no se marca como activo', () => {
+      urlParams = { desde: '2020-01-01', hasta: '2020-01-01', rango: 'hoy' };
+      crear();
+      expect(component.filtroActivo).toBeNull();
+      expect(component.fromDate).toBe('2020-01-01');
     });
   });
 });

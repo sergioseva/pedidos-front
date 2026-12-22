@@ -12,7 +12,12 @@ export class ContabilidadGuard implements CanActivate {
               private router: Router) {}
 
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
-    if (this.auth.estaAutenticado() && this.auth.tieneAccesoContabilidad()) {
+    if (!this.auth.estaAutenticado()) {
+      // Sin sesion, al login y de vuelta a esta misma direccion: un link compartido no se pierde.
+      this.router.navigate(['/login'], { queryParams: { return: state.url } });
+      return false;
+    }
+    if (this.auth.tieneAccesoContabilidad()) {
       return true;
     }
     this.router.navigate(['/home']);
