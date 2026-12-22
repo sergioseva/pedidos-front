@@ -172,29 +172,38 @@
         </div>
         <div style="min-width: 220px;">
             <label class="text-hint">{{ venta.senia ? 'Medio de pago del resto' : 'Medio de pago' }} <span class="text-error">*</span></label>
-            <select class="form-control" [(ngModel)]="venta.medioPago">
-                <option [ngValue]="null" disabled>Seleccione...</option>
-                <option *ngFor="let m of mediosPago" [ngValue]="m.valor">{{ m.etiqueta }}</option>
-            </select>
-            <button class="btn btn-link btn-sm p-0" type="button" style="margin-top: 0.25rem;" (click)="togglePagoDividido()">
-                {{ pagoDividido ? 'Pagar todo con un solo medio' : 'Pagar una parte con otro medio' }}
+            <div style="display: flex; gap: 0.5rem;">
+                <select class="form-control" [(ngModel)]="venta.medioPago">
+                    <option [ngValue]="null" disabled>Seleccione...</option>
+                    <option *ngFor="let m of mediosPago" [ngValue]="m.valor" [disabled]="medioUsado(m.valor, null)">{{ m.etiqueta }}</option>
+                </select>
+                <input *ngIf="venta.otrosPagos.length" type="number" class="form-control" min="0" step="0.01" placeholder="$"
+                       style="max-width: 9rem;" aria-label="Cuánto se paga con el primer medio" [(ngModel)]="venta.montoPrincipal">
+            </div>
+            <!-- Los otros medios, los que hagan falta: cada uno con su monto, y tienen que sumar lo que se cobra. -->
+            <div *ngFor="let pago of venta.otrosPagos" style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                <select class="form-control" aria-label="Otro medio de pago" [(ngModel)]="pago.medioPago">
+                    <option [ngValue]="null" disabled>Seleccione...</option>
+                    <option *ngFor="let m of mediosPago" [ngValue]="m.valor" [disabled]="medioUsado(m.valor, pago)">{{ m.etiqueta }}</option>
+                </select>
+                <input type="number" class="form-control" min="0" step="0.01" placeholder="$" style="max-width: 9rem;"
+                       aria-label="Cuánto se paga con este medio" [(ngModel)]="pago.monto">
+                <button class="btn btn-icon btn-icon-danger" type="button" title="Quitar este medio" (click)="quitarPago(pago)">
+                    <i class="fa fa-trash"></i>
+                </button>
+            </div>
+            <button *ngIf="puedeAgregarPago" class="btn btn-link btn-sm p-0" type="button" style="margin-top: 0.25rem;" (click)="agregarPago()">
+                <i class="fa fa-plus"></i> Agregar otro medio de pago
             </button>
-            <div *ngIf="pagoDividido" style="margin-top: 0.5rem;">
-                <label class="text-hint">Otro medio y cuánto se paga con él</label>
-                <div style="display: flex; gap: 0.5rem;">
-                    <select class="form-control" [(ngModel)]="venta.segundoMedioPago">
-                        <option [ngValue]="null" disabled>Seleccione...</option>
-                        <option *ngFor="let m of mediosPago" [ngValue]="m.valor" [disabled]="m.valor === venta.medioPago">{{ m.etiqueta }}</option>
-                    </select>
-                    <input type="number" class="form-control" min="0" step="0.01" placeholder="$" style="max-width: 9rem;"
-                           [(ngModel)]="venta.montoSegundoMedio">
-                </div>
-                <div *ngIf="!errorPagoDividido && venta.medioPago" class="small" style="margin-top: 0.25rem;">
-                    {{ etiquetaMedio(venta.medioPago) }}: <b>$ {{ venta.montoMedioPrincipal | number:'1.0-2':'es-AR' }}</b>
-                    + {{ etiquetaMedio(venta.segundoMedioPago) }}: <b>$ {{ venta.montoSegundoMedio | number:'1.0-2':'es-AR' }}</b>
+            <ng-container *ngIf="venta.otrosPagos.length">
+                <div class="small" style="margin-top: 0.25rem;" [class.text-error]="venta.faltaPagar !== 0">
+                    A cobrar: <b>$ {{ venta.aCobrar | number:'1.0-2':'es-AR' }}</b>
+                    <ng-container *ngIf="venta.faltaPagar > 0"> · Falta: <b>$ {{ venta.faltaPagar | number:'1.0-2':'es-AR' }}</b></ng-container>
+                    <ng-container *ngIf="venta.faltaPagar < 0"> · Sobra: <b>$ {{ -venta.faltaPagar | number:'1.0-2':'es-AR' }}</b></ng-container>
+                    <ng-container *ngIf="venta.faltaPagar === 0"> · Completo</ng-container>
                 </div>
                 <div *ngIf="errorPagoDividido" class="small text-error" style="margin-top: 0.25rem;">{{ errorPagoDividido }}</div>
-            </div>
+            </ng-container>
         </div>
         <div style="margin-left: auto; text-align: right;">
             <div class="text-hint">Subtotal: $ {{ venta.subtotal | number:'1.0-2':'es-AR' }}</div>
