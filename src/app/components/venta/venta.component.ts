@@ -447,6 +447,21 @@ export class VentaComponent implements OnInit, AfterViewInit {
     return this.mediosPago.find(m => m.valor === medio)?.etiqueta ?? medio;
   }
 
+  /** Lo mismo que valida el servidor: el descuento no es negativo ni mayor que el ticket. */
+  get errorDescuento(): string {
+    const d = this.venta.descuento;
+    if (d == null || (d as any) === '') {
+      return null;
+    }
+    if (Number(d) < 0) {
+      return 'El descuento no puede ser negativo.';
+    }
+    if (Number(d) > this.venta.subtotal) {
+      return 'El descuento no puede ser mayor que la venta.';
+    }
+    return null;
+  }
+
   /** El servidor rechaza una seña mayor que el ticket; aca se avisa antes de intentar. */
   get seniaSuperaTotal(): boolean {
     return !!this.venta.senia && this.venta.senia > this.venta.total;
@@ -459,10 +474,15 @@ export class VentaComponent implements OnInit, AfterViewInit {
 
   finalizar(): void {
     if (!this.venta.items.length || !this.venta.medioPago || this.guardando || this.seniaSuperaTotal
-      || this.errorPagoDividido) {
+      || this.errorPagoDividido || this.errorDescuento) {
       return;
     }
     this.venta.cliente = this.clienteSeleccionado ?? null;
+    this.venta.calcularTotal();
+    const desc = Number(this.venta.descuento) || 0;
+    const conDescuento = desc > 0
+      ? `Subtotal: $${this.venta.subtotal.toLocaleString('es-AR')} - descuento: $${desc.toLocaleString('es-AR')}. `
+      : '';
 
     const texto = this.venta.senia
       ? `Total: $${this.venta.total.toLocaleString('es-AR')} - seña del pedido #${this.venta.pedidoId}: `
@@ -474,7 +494,7 @@ export class VentaComponent implements OnInit, AfterViewInit {
       : '';
     Swal.fire({
       title: 'Confirmar venta',
-      text: texto + pago,
+      text: conDescuento + texto + pago,
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Registrar',

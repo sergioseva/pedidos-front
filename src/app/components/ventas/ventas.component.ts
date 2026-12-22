@@ -177,6 +177,7 @@ export class VentasComponent implements OnInit {
       // Lo que paga el comercio (y entra a Caja): el total de tapa menos su comision.
       neto: c.neto ?? c.total,
       comision: c.comision || 0,
+      descuento: c.descuento || 0,
       items: (c.items ?? []).map((i: any) => ({ ...i, factura: i.facturado ? true : null }))
     };
   }

@@ -78,12 +78,16 @@ export class ReciboImpresoComponent implements OnInit {
   }
 
   get montoComision(): number {
-    return this.totalTapa - this.netoRemito;
+    return this.totalTapa * this.comision / 100;
   }
 
-  /** Lo que el comercio debe por todo el remito. */
+  get descuento(): number {
+    return this.remito && this.remito.re_descuento ? this.remito.re_descuento : 0;
+  }
+
+  /** Lo que el comercio debe por todo el remito: tapa menos comision menos descuento. */
   get netoRemito(): number {
-    return this.totalTapa * (100 - this.comision) / 100;
+    return Math.max(0, this.totalTapa * (100 - this.comision) / 100 - this.descuento);
   }
 
   /** El monto que vale es el del recibo: es el que se firmo. */

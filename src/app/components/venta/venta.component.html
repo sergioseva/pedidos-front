@@ -197,6 +197,15 @@
             </div>
         </div>
         <div style="margin-left: auto; text-align: right;">
+            <div class="text-hint">Subtotal: $ {{ venta.subtotal | number:'1.0-2':'es-AR' }}</div>
+            <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin: 0.25rem 0;">
+                <label class="text-hint" for="descuentoVenta" style="margin: 0;">Descuento $</label>
+                <input id="descuentoVenta" type="number" class="form-control form-control-sm" min="0" step="0.01"
+                       placeholder="0" style="max-width: 8rem; text-align: right;"
+                       [class.is-invalid]="errorDescuento"
+                       [(ngModel)]="venta.descuento" (ngModelChange)="recalcular()">
+            </div>
+            <div *ngIf="errorDescuento" class="small text-error">{{ errorDescuento }}</div>
             <div class="text-hint">Total</div>
             <div style="font-size: 1.75rem; font-weight: 700;" [style.font-size]="venta.senia ? '1.1rem' : null">
                 $ {{ venta.total | number:'1.0-2':'es-AR' }}
@@ -252,7 +261,7 @@
     </div>
 
     <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-        <button class="btn btn-action" [disabled]="!venta.items.length || !venta.medioPago || guardando || seniaSuperaTotal || !!errorPagoDividido" (click)="finalizar()">
+        <button class="btn btn-action" [disabled]="!venta.items.length || !venta.medioPago || guardando || seniaSuperaTotal || !!errorPagoDividido || !!errorDescuento" (click)="finalizar()">
             <i class="fa fa-check" style="margin-right: 0.375rem;"></i>Finalizar venta
         </button>
         <button class="btn btn-action-secondary" [disabled]="!venta.items.length || guardando" (click)="nuevaVenta()">

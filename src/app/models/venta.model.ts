@@ -8,7 +8,12 @@ import { ClienteModel } from './cliente.model';
 export class VentaModel {
     id: number;
     fecha: Date;
+    /** Lo vendido: la suma de las lineas menos el descuento. */
     total = 0;
+    /** La suma de las lineas, antes del descuento. Solo para mostrar. */
+    subtotal = 0;
+    /** Descuento en plata (no porcentaje) sobre el ticket. null: sin descuento. */
+    descuento: number = null;
     observaciones: string;
     cliente: ClienteModel;
     /** Uno de MEDIOS_PAGO. Obligatorio: el backend rechaza la venta sin esto. */
@@ -57,7 +62,9 @@ export class VentaModel {
     }
 
     calcularTotal() {
-        this.total = 0;
-        this.items.forEach(i => this.total += i.cantidad * i.precio);
+        this.subtotal = 0;
+        this.items.forEach(i => this.subtotal += i.cantidad * i.precio);
+        const descuento = Number(this.descuento) || 0;
+        this.total = descuento ? Math.max(0, Math.round((this.subtotal - descuento) * 100) / 100) : this.subtotal;
     }
 }
