@@ -298,6 +298,57 @@ describe('VentaComponent', () => {
       expect(component.venta.senia).toBeNull();
     });
 
+    it('resta un descuento en plata del total', () => {
+      component.venta.addItem(Object.assign(new VentaItemModel(), { isbn: '1', libro: 'X', cantidad: 2, precio: 1000 }));
+      component.venta.descuento = 150;
+      component.recalcular();
+
+      expect(component.venta.subtotal).toBe(2000);
+      expect(component.venta.total).toBe(1850);
+      expect(component.venta.aCobrar).toBe(1850);
+      expect(component.errorDescuento).toBeNull();
+    });
+
+    it('con seña, el descuento baja lo que queda por cobrar', () => {
+      component.venta.addItem(Object.assign(new VentaItemModel(), { isbn: '1', libro: 'X', cantidad: 1, precio: 27900 }));
+      component.venta.senia = 14000;
+      component.venta.descuento = 900;
+      component.recalcular();
+
+      expect(component.venta.total).toBe(27000);
+      expect(component.venta.aCobrar).toBe(13000);
+    });
+
+    it('no deja finalizar con un descuento mayor que la venta o negativo', () => {
+      component.venta.addItem(Object.assign(new VentaItemModel(), { isbn: '1', libro: 'X', cantidad: 1, precio: 1000 }));
+      component.venta.medioPago = 'EFECTIVO';
+      component.venta.descuento = 1000.5;
+      component.recalcular();
+      expect(component.errorDescuento).toContain('mayor');
+      component.finalizar();
+      component.venta.descuento = -1;
+      expect(component.errorDescuento).toContain('negativo');
+      component.finalizar();
+      expect(ventasService.crearVenta).not.toHaveBeenCalled();
+    });
+
+    it('manda el descuento y lo dice al confirmar', async () => {
+      spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
+      component.venta.addItem(Object.assign(new VentaItemModel(), { isbn: '1', libro: 'X', cantidad: 1, precio: 1000 }));
+      component.venta.medioPago = 'EFECTIVO';
+      component.venta.descuento = 200;
+      component.recalcular();
+
+      component.finalizar();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      const texto = (Swal.fire as jasmine.Spy).calls.first().args[0].text;
+      expect(texto).toContain('descuento');
+      expect(texto).toContain('Total: $800');
+      expect(ventasService.crearVenta.calls.mostRecent().args[0].descuento).toBe(200);
+    });
+
     it('no deja finalizar si la seña supera el total', () => {
       component.venta.addItem(Object.assign(new VentaItemModel(), { isbn: '1', libro: 'X', cantidad: 1, precio: 1000 }));
       component.venta.medioPago = 'EFECTIVO';
