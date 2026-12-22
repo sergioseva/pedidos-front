@@ -1,6 +1,12 @@
 import { VentaItemModel } from './venta.item';
 import { ClienteModel } from './cliente.model';
 
+/** La parte de una venta que se paga con un medio que no es el principal. */
+export interface VentaPagoModel {
+    medioPago: string;
+    monto: number;
+}
+
 /**
  * The ticket being built at the counter. calcularTotal() is for display only -- the server
  * recomputes the total when the sale is recorded, and its value is the one that counts.
@@ -19,11 +25,10 @@ export class VentaModel {
     /** Uno de MEDIOS_PAGO. Obligatorio: el backend rechaza la venta sin esto. */
     medioPago: string = null;
     /**
-     * Pago dividido: una parte por un segundo medio, por montoSegundoMedio; el principal se queda
-     * con el resto de lo cobrado. Los dos null si se paga con un solo medio.
+     * Los otros medios con los que se paga, cada uno con su parte; el principal se queda con el
+     * resto de lo cobrado. Vacio si se paga con un solo medio.
      */
-    segundoMedioPago: string = null;
-    montoSegundoMedio: number = null;
+    otrosPagos: VentaPagoModel[] = [];
     items: VentaItemModel[] = new Array();
     /** El pedido señado que el cliente retira con esta venta, si hay uno. */
     pedidoId: number = null;
@@ -56,9 +61,14 @@ export class VentaModel {
         return this.total - (this.senia || 0);
     }
 
-    /** Lo que entra por el medio principal: lo cobrado menos la parte del segundo medio. */
+    /** La suma de lo que se paga con los otros medios. */
+    get montoOtrosPagos(): number {
+        return Math.round(this.otrosPagos.reduce((suma, p) => suma + (Number(p.monto) || 0), 0) * 100) / 100;
+    }
+
+    /** Lo que entra por el medio principal: lo cobrado menos la parte de los otros medios. */
     get montoMedioPrincipal(): number {
-        return Math.round((this.aCobrar - (this.segundoMedioPago ? (this.montoSegundoMedio || 0) : 0)) * 100) / 100;
+        return Math.round((this.aCobrar - this.montoOtrosPagos) * 100) / 100;
     }
 
     calcularTotal() {

@@ -2,7 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, E
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import Swal from 'sweetalert2';
 
-import { VentaModel } from '../../models/venta.model';
+import { VentaModel, VentaPagoModel } from '../../models/venta.model';
 import { VentaItemModel } from '../../models/venta.item';
 import { ClienteModel } from '../../models/cliente.model';
 import { VentasService } from '../../providers/ventas.service';
@@ -51,8 +51,6 @@ export class VentaComponent implements OnInit, AfterViewInit {
   pedidoSeniado: PedidoSeniaModel & { label: string } = null;
   /** Los items que se cargaron solos al elegir el pedido: se sacan si se cambia de pedido. */
   private itemsDelPedido: VentaItemModel[] = [];
-  /** Si se cobra con dos medios (ver errorPagoDividido). */
-  pagoDividido = false;
 
   // Quick-add cliente, same inline panel the pedido screen uses.
   showNuevoCliente = false;
@@ -409,36 +407,50 @@ export class VentaComponent implements OnInit, AfterViewInit {
     this.cdr.markForCheck();
   }
 
-  /** Abre o cierra el pago con dos medios; al cerrarlo, se paga todo por el principal. */
-  togglePagoDividido(): void {
-    this.pagoDividido = !this.pagoDividido;
-    if (!this.pagoDividido) {
-      this.venta.segundoMedioPago = null;
-      this.venta.montoSegundoMedio = null;
-    }
+  /** Agrega otro medio de pago; se pueden sumar hasta usar todos los que hay. */
+  agregarPago(): void {
+    this.venta.otrosPagos.push({ medioPago: null, monto: null });
     this.cdr.markForCheck();
   }
 
+  quitarPago(pago: VentaPagoModel): void {
+    this.venta.otrosPagos = this.venta.otrosPagos.filter(p => p !== pago);
+    this.cdr.markForCheck();
+  }
+
+  /** Cada medio va una sola vez, asi que no hay mas para agregar que los que existen. */
+  get puedeAgregarPago(): boolean {
+    return this.venta.otrosPagos.length < this.mediosPago.length - 1;
+  }
+
+  /** Si ese medio ya esta elegido en otra fila (propio: la fila que pregunta; null, el principal). */
+  medioUsado(medio: string, propio: VentaPagoModel): boolean {
+    return (propio !== null && this.venta.medioPago === medio)
+      || this.venta.otrosPagos.some(p => p !== propio && p.medioPago === medio);
+  }
+
   /**
-   * Lo mismo que valida el servidor: dos medios distintos, y la parte del segundo mayor a cero y
-   * menor que lo cobrado (si fuera todo, se paga con ese medio solo). null si esta bien.
+   * Lo mismo que valida el servidor: medios distintos, cada parte mayor a cero, y entre todas menos
+   * que lo cobrado (si fuera todo, al principal no le queda nada). null si esta bien.
    */
   get errorPagoDividido(): string {
-    if (!this.pagoDividido) {
+    const pagos = this.venta.otrosPagos;
+    if (!pagos.length) {
       return null;
     }
-    if (!this.venta.segundoMedioPago) {
-      return 'Elegí el segundo medio de pago.';
+    if (pagos.some(p => !p.medioPago)) {
+      return 'Elegí el otro medio de pago, o quitalo.';
     }
-    if (this.venta.segundoMedioPago === this.venta.medioPago) {
-      return 'Los dos medios de pago tienen que ser distintos.';
+    const medios = [this.venta.medioPago, ...pagos.map(p => p.medioPago)];
+    if (new Set(medios).size < medios.length) {
+      return 'Los medios de pago tienen que ser distintos.';
     }
-    const monto = Number(this.venta.montoSegundoMedio);
-    if (!monto || monto <= 0) {
-      return 'Poné cuánto se paga con el segundo medio.';
+    const sinMonto = pagos.find(p => !(Number(p.monto) > 0));
+    if (sinMonto) {
+      return `Poné cuánto se paga con ${this.etiquetaMedio(sinMonto.medioPago)}.`;
     }
-    if (monto >= this.venta.aCobrar) {
-      return 'Tiene que ser menos que lo que se cobra: si es todo, elegí ese medio solo.';
+    if (this.venta.montoMedioPrincipal <= 0) {
+      return 'Los otros medios tienen que sumar menos que lo que se cobra: el resto va al primero.';
     }
     return null;
   }
@@ -488,9 +500,9 @@ export class VentaComponent implements OnInit, AfterViewInit {
       ? `Total: $${this.venta.total.toLocaleString('es-AR')} - seña del pedido #${this.venta.pedidoId}: `
         + `$${this.venta.senia.toLocaleString('es-AR')}. A cobrar: $${this.venta.aCobrar.toLocaleString('es-AR')}`
       : `Total: $${this.venta.total.toLocaleString('es-AR')}`;
-    const pago = this.pagoDividido
-      ? `. ${this.etiquetaMedio(this.venta.medioPago)}: $${this.venta.montoMedioPrincipal.toLocaleString('es-AR')}`
-        + ` + ${this.etiquetaMedio(this.venta.segundoMedioPago)}: $${Number(this.venta.montoSegundoMedio).toLocaleString('es-AR')}`
+    const pago = this.venta.otrosPagos.length
+      ? '. ' + [{ medioPago: this.venta.medioPago, monto: this.venta.montoMedioPrincipal }, ...this.venta.otrosPagos]
+        .map(p => `${this.etiquetaMedio(p.medioPago)}: $${Number(p.monto).toLocaleString('es-AR')}`).join(' + ')
       : '';
     Swal.fire({
       title: 'Confirmar venta',
@@ -541,7 +553,6 @@ export class VentaComponent implements OnInit, AfterViewInit {
     this.clienteSeleccionado = null;
     this.pedidoSeniado = null;
     this.itemsDelPedido = [];
-    this.pagoDividido = false;
     this.error = false;
     this.resetScan();
   }

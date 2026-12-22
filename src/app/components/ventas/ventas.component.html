@@ -136,7 +136,7 @@
                             <span *ngIf="v.consignacion" class="badge badge-info" title="La vendió un comercio en consignación">
                                 Consignación
                             </span>
-                            <ng-container *ngIf="!v.consignacion">{{ etiquetaMedioPago(v.medioPago) || '—' }}<ng-container *ngIf="v.segundoMedioPago"> + {{ etiquetaMedioPago(v.segundoMedioPago) }} <span class="small">($ {{ v.montoSegundoMedio | number:'1.0-2':'es-AR' }})</span></ng-container></ng-container>
+                            <ng-container *ngIf="!v.consignacion">{{ etiquetaMedioPago(v.medioPago) || '—' }}<ng-container *ngFor="let p of v.otrosPagos"> + {{ etiquetaMedioPago(p.medioPago) }} <span class="small">($ {{ p.monto | number:'1.0-2':'es-AR' }})</span></ng-container></ng-container>
                         </td>
                         <td class="text-right">{{ unidades(v) }}</td>
                         <td class="text-right">
