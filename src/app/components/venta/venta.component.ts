@@ -415,6 +415,9 @@ export class VentaComponent implements OnInit, AfterViewInit {
 
   quitarPago(pago: VentaPagoModel): void {
     this.venta.otrosPagos = this.venta.otrosPagos.filter(p => p !== pago);
+    if (!this.venta.otrosPagos.length) {
+      this.venta.montoPrincipal = null;
+    }
     this.cdr.markForCheck();
   }
 
@@ -430,8 +433,8 @@ export class VentaComponent implements OnInit, AfterViewInit {
   }
 
   /**
-   * Lo mismo que valida el servidor: medios distintos, cada parte mayor a cero, y entre todas menos
-   * que lo cobrado (si fuera todo, al principal no le queda nada). null si esta bien.
+   * Lo mismo que valida el servidor: medios distintos, cada uno con su monto, y que sumen exactamente
+   * lo que se cobra. La diferencia nunca se completa sola: hay que cargarla. null si esta bien.
    */
   get errorPagoDividido(): string {
     const pagos = this.venta.otrosPagos;
@@ -441,16 +444,16 @@ export class VentaComponent implements OnInit, AfterViewInit {
     if (pagos.some(p => !p.medioPago)) {
       return 'Elegí el otro medio de pago, o quitalo.';
     }
-    const medios = [this.venta.medioPago, ...pagos.map(p => p.medioPago)];
-    if (new Set(medios).size < medios.length) {
+    const todos = [{ medioPago: this.venta.medioPago, monto: this.venta.montoPrincipal }, ...pagos];
+    if (new Set(todos.map(p => p.medioPago)).size < todos.length) {
       return 'Los medios de pago tienen que ser distintos.';
     }
-    const sinMonto = pagos.find(p => !(Number(p.monto) > 0));
+    const sinMonto = todos.find(p => !(Number(p.monto) > 0));
     if (sinMonto) {
-      return `Poné cuánto se paga con ${this.etiquetaMedio(sinMonto.medioPago)}.`;
+      return `Poné cuánto se paga con ${this.etiquetaMedio(sinMonto.medioPago) ?? 'el primer medio'}.`;
     }
-    if (this.venta.montoMedioPrincipal <= 0) {
-      return 'Los otros medios tienen que sumar menos que lo que se cobra: el resto va al primero.';
+    if (this.venta.faltaPagar !== 0) {
+      return 'Los medios de pago tienen que sumar lo que se cobra.';
     }
     return null;
   }
@@ -501,7 +504,7 @@ export class VentaComponent implements OnInit, AfterViewInit {
         + `$${this.venta.senia.toLocaleString('es-AR')}. A cobrar: $${this.venta.aCobrar.toLocaleString('es-AR')}`
       : `Total: $${this.venta.total.toLocaleString('es-AR')}`;
     const pago = this.venta.otrosPagos.length
-      ? '. ' + [{ medioPago: this.venta.medioPago, monto: this.venta.montoMedioPrincipal }, ...this.venta.otrosPagos]
+      ? '. ' + [{ medioPago: this.venta.medioPago, monto: this.venta.montoPrincipal }, ...this.venta.otrosPagos]
         .map(p => `${this.etiquetaMedio(p.medioPago)}: $${Number(p.monto).toLocaleString('es-AR')}`).join(' + ')
       : '';
     Swal.fire({

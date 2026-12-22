@@ -407,20 +407,47 @@ describe('VentaComponent', () => {
       Object.assign(component.venta.otrosPagos[indice], { medioPago, monto });
     }
 
-    it('reparte lo cobrado: el principal se queda con el resto', () => {
+    it('no completa sola la diferencia: hay que cargar todo lo que se cobra', () => {
       pagar(0, 'TARJETA_DEBITO', 3900);
+      expect(component.venta.faltaPagar).toBe(10000);
+      expect(component.errorPagoDividido).toContain('Efectivo');
 
+      component.venta.montoPrincipal = 9000;
+      expect(component.venta.faltaPagar).toBe(1000);
+      expect(component.errorPagoDividido).toContain('sumar');
+      component.finalizar();
+      expect(ventasService.crearVenta).not.toHaveBeenCalled();
+
+      component.venta.montoPrincipal = 10001;
+      expect(component.venta.faltaPagar).toBe(-1);
+      expect(component.errorPagoDividido).toContain('sumar');
+
+      component.venta.montoPrincipal = 10000;
       expect(component.errorPagoDividido).toBeNull();
-      expect(component.venta.montoMedioPrincipal).toBe(10000);
+    });
+
+    it('con seña, los medios suman el resto y no el total', () => {
+      component.venta.senia = 4000;
+      component.venta.montoPrincipal = 6000;
+      pagar(0, 'TARJETA_DEBITO', 3900);
+      expect(component.errorPagoDividido).toBeNull();
+    });
+
+    it('si cambia el ticket despues de cargar los montos, vuelve a pedir que cierren', () => {
+      component.venta.montoPrincipal = 10000;
+      pagar(0, 'TARJETA_DEBITO', 3900);
+      component.venta.items[0].cantidad = 2;
+      component.recalcular();
+      expect(component.venta.faltaPagar).toBe(13900);
+      expect(component.errorPagoDividido).toContain('sumar');
     });
 
     it('acepta mas de dos medios, hasta usar todos', () => {
+      component.venta.montoPrincipal = 5000;
       pagar(0, 'TARJETA_DEBITO', 3900);
       component.agregarPago();
       pagar(1, 'TARJETA_CREDITO', 5000);
-
       expect(component.errorPagoDividido).toBeNull();
-      expect(component.venta.montoMedioPrincipal).toBe(5000);
 
       component.agregarPago();
       expect(component.puedeAgregarPago).toBeTrue();
@@ -441,16 +468,12 @@ describe('VentaComponent', () => {
       expect(component.medioUsado('EFECTIVO', null)).toBeFalse();
     });
 
-    it('pide medios distintos y partes que sumen menos que lo cobrado', () => {
+    it('pide medios distintos y un monto en cada uno', () => {
       expect(component.errorPagoDividido).toContain('Elegí');
       pagar(0, 'EFECTIVO', null);
       expect(component.errorPagoDividido).toContain('distintos');
       pagar(0, 'TARJETA_DEBITO', null);
       expect(component.errorPagoDividido).toContain('cuánto');
-      pagar(0, 'TARJETA_DEBITO', 10000);
-      component.agregarPago();
-      pagar(1, 'TARJETA_CREDITO', 3900);
-      expect(component.errorPagoDividido).toContain('menos');
     });
 
     it('no deja finalizar con el pago dividido incompleto', () => {
@@ -463,6 +486,7 @@ describe('VentaComponent', () => {
       pagar(0, 'TARJETA_DEBITO', 3900);
       component.agregarPago();
       pagar(1, 'TARJETA_CREDITO', 4000);
+      component.venta.montoPrincipal = 6000;
 
       component.finalizar();
       await Promise.resolve();
@@ -472,6 +496,7 @@ describe('VentaComponent', () => {
       expect(texto).toContain('3.900');
       expect(texto).toContain('4.000');
       const enviada = ventasService.crearVenta.calls.mostRecent().args[0];
+      expect(enviada.montoPrincipal).toBe(6000);
       expect(enviada.otrosPagos).toEqual([
         { medioPago: 'TARJETA_DEBITO', monto: 3900 },
         { medioPago: 'TARJETA_CREDITO', monto: 4000 }
@@ -479,12 +504,13 @@ describe('VentaComponent', () => {
     });
 
     it('quitar el otro medio deja todo en el principal', () => {
+      component.venta.montoPrincipal = 10000;
       pagar(0, 'TARJETA_DEBITO', 3900);
       component.quitarPago(component.venta.otrosPagos[0]);
 
       expect(component.venta.otrosPagos).toEqual([]);
       expect(component.errorPagoDividido).toBeNull();
-      expect(component.venta.montoMedioPrincipal).toBe(13900);
+      expect(component.venta.montoPrincipal).toBeNull();
     });
   });
 

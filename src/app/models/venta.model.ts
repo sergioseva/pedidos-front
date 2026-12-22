@@ -25,10 +25,12 @@ export class VentaModel {
     /** Uno de MEDIOS_PAGO. Obligatorio: el backend rechaza la venta sin esto. */
     medioPago: string = null;
     /**
-     * Los otros medios con los que se paga, cada uno con su parte; el principal se queda con el
-     * resto de lo cobrado. Vacio si se paga con un solo medio.
+     * Los otros medios con los que se paga, cada uno con su parte. Vacio si se paga con un solo
+     * medio.
      */
     otrosPagos: VentaPagoModel[] = [];
+    /** Cuanto se paga con medioPago cuando hay otros medios; con uno solo es todo y va en null. */
+    montoPrincipal: number = null;
     items: VentaItemModel[] = new Array();
     /** El pedido señado que el cliente retira con esta venta, si hay uno. */
     pedidoId: number = null;
@@ -61,14 +63,10 @@ export class VentaModel {
         return this.total - (this.senia || 0);
     }
 
-    /** La suma de lo que se paga con los otros medios. */
-    get montoOtrosPagos(): number {
-        return Math.round(this.otrosPagos.reduce((suma, p) => suma + (Number(p.monto) || 0), 0) * 100) / 100;
-    }
-
-    /** Lo que entra por el medio principal: lo cobrado menos la parte de los otros medios. */
-    get montoMedioPrincipal(): number {
-        return Math.round((this.aCobrar - this.montoOtrosPagos) * 100) / 100;
+    /** Lo que falta cargar para llegar a lo que se cobra, con varios medios. Negativo: se cargo de mas. */
+    get faltaPagar(): number {
+        const pagado = this.otrosPagos.reduce((suma, p) => suma + (Number(p.monto) || 0), Number(this.montoPrincipal) || 0);
+        return Math.round((this.aCobrar - pagado) * 100) / 100;
     }
 
     calcularTotal() {
