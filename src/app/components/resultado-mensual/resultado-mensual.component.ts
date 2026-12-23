@@ -1,7 +1,8 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { CierreCajaService } from '../../providers/cierre-caja.service';
-import { ResultadoMensualModel } from '../../models/resultado-mensual.model';
+import { PosicionModel, ResultadoMensualModel } from '../../models/resultado-mensual.model';
+import { etiquetaCuenta } from '../../models/saldo-caja.model';
 
 @Component({
   selector: 'app-resultado-mensual',
@@ -17,6 +18,7 @@ export class ResultadoMensualComponent implements OnInit {
   loading = false;
   error = false;
   errMessage: string;
+  etiquetaCuenta = etiquetaCuenta;
 
   constructor(private cierreCajaService: CierreCajaService,
               private datePipe: DatePipe) { }
@@ -58,6 +60,44 @@ export class ResultadoMensualComponent implements OnInit {
         this.error = true;
         this.errMessage = (err.error && err.error.message) || 'Error al calcular el resultado del mes';
       });
+  }
+
+  get posicion(): PosicionModel {
+    return this.resultado && this.resultado.posicion;
+  }
+
+  get esMesActual(): boolean {
+    return this.mesActual.getTime() === this.primerDiaDelMes(new Date()).getTime();
+  }
+
+  get ultimoDia(): Date {
+    return new Date(this.mesActual.getFullYear(), this.mesActual.getMonth() + 1, 0);
+  }
+
+  get cajaInicial(): number {
+    return this.posicion.cuentas.reduce((t, c) => t + c.saldoInicial, 0);
+  }
+
+  get movimientos(): number {
+    return this.posicion.cuentas.reduce((t, c) => t + c.movimientos, 0);
+  }
+
+  /** Lo facturado sin pagar mas lo vendido que falta que facturen: las dos cosas se deben. */
+  get pendienteDePago(): number {
+    return this.posicion.facturasPendientes + this.posicion.sinFacturar;
+  }
+
+  /** Lo que se debe va con el menos adelante. Puede dar al reves si hay mas notas de credito que facturas. */
+  formatDeuda(value: number): string {
+    return (value > 0 ? '− ' : '') + this.formatPrecio(Math.abs(value));
+  }
+
+  get gananciaConsignacion(): number {
+    return this.resultado.ingresoComercioConsignacion + this.resultado.margenProveedorConsignacion;
+  }
+
+  nombreSocio(socio: string): string {
+    return socio.charAt(0) + socio.slice(1).toLowerCase();
   }
 
   formatPrecio(value: number): string {

@@ -1,3 +1,10 @@
 .text-right {
     text-align: right;
 }
+
+/* Desglose de la fila de arriba: ya esta sumado en ella. */
+.subfila {
+    padding-left: 2rem;
+    font-size: 0.9rem;
+    color: #8C7A6A;
+}

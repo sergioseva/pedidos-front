@@ -184,6 +184,10 @@ ESLint with `@angular-eslint` and `@typescript-eslint`. Config in `eslint.config
 
 Multi-stage Dockerfile: Node 22 builder (`@angular/build:application`, esbuild) → Nginx Alpine. Output goes to `dist/libreria/`.
 
+## Resultado del Mes
+
+Two different things on one screen: `posicion` (Caja total and Ganancia total, a snapshot at the end of the month, today for the current one, opening balance included) and what happened in the month (sales, consignment, expenses). Partner balances arrive with the sign of their account, so they are shown negated: negative means they hold the shop's money and it adds to Caja total. The formulas live in the backend (`PosicionService`).
+
 ## Pendientes de Facturar
 
 With an invoice chosen and books ticked, the screen compares them: invoice amount, minus `montoAsignado` (what it already had), minus the selection → "Faltan" / "Sobran" / "Coincide". A user once left one book unticked and read the gap as the system miscalculating. Up to $10 counts as rounding, since the supplier's list price can differ by a peso from the one it was sold at. It warns and never blocks: an invoice can be assigned in several goes. It compares against `monto`, not `montoAPagar`, because credit notes lower the payment, not the books billed. Editing a row's margin recalculates its amount.
