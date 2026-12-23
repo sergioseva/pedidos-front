@@ -187,6 +187,65 @@ describe('FacturasPendientesComponent', () => {
     });
   });
 
+  describe('diferencia con la factura elegida', () => {
+    const aviso = () => {
+      fixture.detectChanges();
+      const el = fixture.nativeElement.querySelector('#diferencia-factura');
+      return el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
+    };
+    beforeEach(() => component.elegirCuenta(component.resumen[0]));
+
+    it('shows nothing until there is both a factura and a seleccion', () => {
+      expect(aviso()).toBeNull();
+      component.facturaElegida = 5;
+      expect(aviso()).toBeNull();
+    });
+
+    /** El caso real: quedo un libro sin tildar y nada en la pantalla lo decia. */
+    it('says how much is missing when a book was left out', () => {
+      component.facturaElegida = 5;
+      component.pendientes[0].seleccionado = true;
+      expect(component.diferencia).toBe(600);
+      expect(aviso()).toContain('Faltan: $ 600');
+    });
+
+    it('says how much is over', () => {
+      component.facturasDisponibles[0].monto = 1000;
+      component.facturaElegida = 5;
+      component.toggleTodos(true);
+      expect(aviso()).toContain('Sobran: $ 800');
+    });
+
+    it('matches exactly, and also with a difference of cents from rounded prices', () => {
+      component.facturaElegida = 5;
+      component.toggleTodos(true);
+      expect(aviso()).toMatch(/Coincide$/);
+
+      component.facturasDisponibles[0].monto = 1799.4;
+      expect(component.coincide).toBeTrue();
+      expect(aviso()).toContain('Coincide (diferencia de $ 0,6 por redondeo)');
+    });
+
+    it('counts what the factura already had assigned', () => {
+      component.facturasDisponibles[0].montoAsignado = 1200;
+      component.facturaElegida = 5;
+      component.pendientes[1].seleccionado = true;
+      expect(component.diferencia).toBe(0);
+      expect(aviso()).toContain('Ya asignado: $ 1.200');
+    });
+
+    it('follows a margen corrected by hand, and goes back when it is cleared', () => {
+      component.facturaElegida = 5;
+      component.toggleTodos(true);
+      component.cambiarMargen(component.pendientes[1], 50);
+      expect(component.pendientes[1].montoAFacturar).toBe(500);
+      expect(component.diferencia).toBe(100);
+
+      component.cambiarMargen(component.pendientes[1], null);
+      expect(component.diferencia).toBe(0);
+    });
+  });
+
   describe('error handling', () => {
     it('surfaces a backend error message when loading the resumen fails', () => {
       cuentaProveedorService.getPendienteDeFacturar.and.returnValue(throwError(() => ({ error: { message: 'Caido' } })));
