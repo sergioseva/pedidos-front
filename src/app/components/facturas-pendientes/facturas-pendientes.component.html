@@ -80,7 +80,7 @@
                 <td class="text-right">{{ formatPrecio(item.cantidad * item.precio) }}</td>
                 <td>
                     <input type="number" class="form-control form-control-sm" min="0" max="100" step="0.1"
-                           [(ngModel)]="item.margenPct">
+                           [ngModel]="item.margenPct" (ngModelChange)="cambiarMargen(item, $event)">
                 </td>
                 <td class="text-right">{{ formatPrecio(item.montoAFacturar) }}</td>
             </tr>
@@ -111,6 +111,17 @@
                     (click)="asignar()">
                 <i class="fa fa-check" style="margin-right: 0.375rem;"></i> Asignar
             </button>
+        </div>
+        <!-- Avisa y no bloquea: una factura puede asignarse en mas de una tanda. -->
+        <div *ngIf="factura && algunoSeleccionado" id="diferencia-factura" role="status"
+             class="alert" [class.alert-success]="coincide" [class.alert-warning]="!coincide"
+             style="margin: 1rem 0 0;">
+            Factura: <b>$ {{ factura.monto | number:'1.0-2':'es-AR' }}</b>
+            <ng-container *ngIf="factura.montoAsignado"> · Ya asignado: <b>$ {{ factura.montoAsignado | number:'1.0-2':'es-AR' }}</b></ng-container>
+            · Seleccionado: <b>$ {{ totalSeleccionado | number:'1.0-2':'es-AR' }}</b>
+            <ng-container *ngIf="coincide"> · Coincide<ng-container *ngIf="diferencia !== 0"> (diferencia de $ {{ (diferencia < 0 ? -diferencia : diferencia) | number:'1.0-2':'es-AR' }} por redondeo)</ng-container></ng-container>
+            <ng-container *ngIf="!coincide && diferencia > 0"> · Faltan: <b>$ {{ diferencia | number:'1.0-2':'es-AR' }}</b></ng-container>
+            <ng-container *ngIf="!coincide && diferencia < 0"> · Sobran: <b>$ {{ -diferencia | number:'1.0-2':'es-AR' }}</b></ng-container>
         </div>
         <div *ngIf="!facturasDisponibles.length" class="text-hint" style="margin-top: 0.5rem;">
             No hay facturas sin pagar cargadas para esta cuenta. Cargue la factura primero en "Facturas".

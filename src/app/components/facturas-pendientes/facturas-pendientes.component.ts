@@ -9,7 +9,15 @@ import { PrintRemitoService } from '../../providers/print-remito.service';
 
 interface PendienteFila extends PendienteFacturarModel {
   seleccionado: boolean;
+  /** El que calculo el servidor: vuelve a valer si se borra el margen, porque asi se asigna. */
+  montoOriginal: number;
 }
+
+/**
+ * Hasta aca la diferencia con la factura es redondeo de precios (se vendio a $ 29.700 y se
+ * facturo a $ 29.699) y no un libro de mas o de menos: ninguno vale tan poco.
+ */
+const TOLERANCIA_REDONDEO = 10;
 
 @Component({
   selector: 'app-facturas-pendientes',
@@ -57,7 +65,7 @@ export class FacturasPendientesComponent implements OnInit {
     this.loading = true;
     this.facturaService.pendientesDeFacturar(this.cuentaSeleccionada.id).subscribe(
       (items) => {
-        this.pendientes = items.map(i => ({ ...i, seleccionado: false }));
+        this.pendientes = items.map(i => ({ ...i, seleccionado: false, montoOriginal: i.montoAFacturar }));
         this.loading = false;
         this.error = false;
       },
@@ -101,6 +109,32 @@ export class FacturasPendientesComponent implements OnInit {
 
   get totalSeleccionado(): number {
     return this.pendientes.filter(p => p.seleccionado).reduce((acc, p) => acc + p.montoAFacturar, 0);
+  }
+
+  /** Con el margen corregido a mano cambia lo que se va a facturar: es lo que se compara con la factura. */
+  cambiarMargen(fila: PendienteFila, margenPct: number) {
+    fila.margenPct = margenPct;
+    fila.montoAFacturar = margenPct == null
+      ? fila.montoOriginal
+      : (fila.cantidad || 0) * (fila.precio || 0) * (100 - margenPct) / 100;
+  }
+
+  get factura(): FacturaModel {
+    return this.facturasDisponibles.find(f => f.id === this.facturaElegida) || null;
+  }
+
+  /**
+   * Lo que falta (positivo) o sobra (negativo) para llegar al monto de la factura, contando lo
+   * que ya se le asigno antes. Contra el monto entero y no contra lo que queda a pagar: las notas
+   * de credito bajan el pago, no los libros facturados.
+   */
+  get diferencia(): number {
+    const f = this.factura;
+    return f ? Math.round((f.monto - (f.montoAsignado || 0) - this.totalSeleccionado) * 100) / 100 : 0;
+  }
+
+  get coincide(): boolean {
+    return Math.abs(this.diferencia) <= TOLERANCIA_REDONDEO;
   }
 
   asignar() {

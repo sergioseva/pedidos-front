@@ -48,6 +48,8 @@ export class FacturaModel {
   descuentoNotasCredito = 0;
   /** En una factura: monto menos descuentoNotasCredito, lo que sale de Caja al pagarla. */
   montoAPagar: number;
+  /** En una factura: lo que suman los libros que ya tiene asignados. Lo arma el servidor. */
+  montoAsignado = 0;
   /** Con que se pago, elegido recien al pagar: descuenta de la Caja por ese medio. */
   medioPago: string;
 }
