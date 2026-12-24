@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Injectable } from '@angular/core';
 import { Params, Router } from '@angular/router';
 
@@ -12,7 +13,10 @@ import { Params, Router } from '@angular/router';
 @Injectable({ providedIn: 'root' })
 export class UrlEstadoService {
 
-  constructor(private router: Router) {}
+  /** El detalle abierto agrego una entrada al historial: al cerrarlo hay que sacarla. */
+  private apilado = false;
+
+  constructor(private router: Router, private location: Location) {}
 
   /** Los parametros de la URL actual. */
   leer(): Params {
@@ -21,6 +25,37 @@ export class UrlEstadoService {
 
   /** Reemplaza los parametros de la URL actual. Vacios, null y false no se escriben. */
   escribir(params: Params): void {
+    this.navegar(params, true);
+  }
+
+  /**
+   * Se abrio un detalle en un dialogo (`clave` es su parametro). Este si agrega una entrada al
+   * historial: "Atras" cierra el detalle en vez de irse de la pantalla. Si ya estaba en la URL lo
+   * abrio un link, y no hay nada que agregar.
+   */
+  abrirDetalle(params: Params, clave: string): void {
+    this.apilado = String(this.leer()[clave] ?? '') !== String(params[clave]);
+    this.navegar(params, !this.apilado);
+  }
+
+  /**
+   * Se cerro el detalle, como sea. Si el parametro ya no esta, lo cerro "Atras" (o se fue a otra
+   * pantalla) y la URL ya es la que corresponde: escribirla le pondria estos filtros a la otra.
+   */
+  cerrarDetalle(params: Params, clave: string): void {
+    const apilado = this.apilado;
+    this.apilado = false;
+    if (!(clave in this.leer()) || this.router.getCurrentNavigation()) {
+      return;
+    }
+    if (apilado) {
+      this.location.back();
+    } else {
+      this.escribir(params);
+    }
+  }
+
+  private navegar(params: Params, replaceUrl: boolean): void {
     const arbol = this.router.parseUrl(this.router.url);
     const limpios: Params = {};
     Object.keys(params).forEach(k => {
@@ -30,6 +65,6 @@ export class UrlEstadoService {
       }
     });
     arbol.queryParams = limpios;
-    this.router.navigateByUrl(arbol, { replaceUrl: true });
+    this.router.navigateByUrl(arbol, { replaceUrl });
   }
 }

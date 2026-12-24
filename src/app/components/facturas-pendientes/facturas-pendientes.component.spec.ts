@@ -3,7 +3,8 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { NgSelectModule } from '@ng-select/ng-select';
-import { of, throwError } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import { FacturasPendientesComponent } from './facturas-pendientes.component';
@@ -30,6 +31,8 @@ describe('FacturasPendientesComponent', () => {
   let facturaService: any;
   let cuentaProveedorService: any;
   let printService: any;
+  let router: any;
+  let queryParams: BehaviorSubject<any>;
 
   beforeEach(waitForAsync(() => {
     facturaService = {
@@ -46,6 +49,12 @@ describe('FacturasPendientesComponent', () => {
       imprimirPendientesFacturar: jasmine.createSpy('imprimirPendientesFacturar')
     };
 
+    // Como el Router de verdad: navegar cambia los parametros, y la pantalla reacciona a eso.
+    queryParams = new BehaviorSubject<any>({});
+    router = {
+      navigate: jasmine.createSpy('navigate').and.callFake((_: any[], extras: any) => queryParams.next(extras.queryParams))
+    };
+
     TestBed.configureTestingModule({
       declarations: [FacturasPendientesComponent],
       imports: [FormsModule, NgSelectModule],
@@ -54,6 +63,8 @@ describe('FacturasPendientesComponent', () => {
         { provide: FacturaService, useValue: facturaService },
         { provide: CuentaProveedorService, useValue: cuentaProveedorService },
         { provide: PrintRemitoService, useValue: printService },
+        { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { queryParams } },
         DatePipe
       ]
     }).compileComponents();
@@ -98,6 +109,37 @@ describe('FacturasPendientesComponent', () => {
       expect(component.pendientes.every(p => p.seleccionado === false)).toBeTrue();
       expect(facturaService.buscar).toHaveBeenCalledWith(1);
       expect(component.facturasDisponibles.length).toBe(1);
+    });
+
+    /** "Atras" del navegador saca el parametro: tiene que volver a la lista, no salir de la pantalla. */
+    it('puts the cuenta in the URL as a new history entry, and follows it back to the list', () => {
+      component.elegirCuenta(component.resumen[0]);
+      const extras = router.navigate.calls.mostRecent().args[1];
+      expect(extras.queryParams).toEqual({ cuenta: 1 });
+      expect(extras.replaceUrl).toBeFalsy();
+
+      queryParams.next({});
+      expect(component.cuentaSeleccionada).toBeNull();
+      expect(component.pendientes).toEqual([]);
+    });
+
+    it('volver goes back to the list', () => {
+      component.elegirCuenta(component.resumen[0]);
+      component.volver();
+      expect(component.cuentaSeleccionada).toBeNull();
+    });
+
+    it('opens the detail of a direct link once the cuentas arrive', () => {
+      queryParams.next({ cuenta: '1' });
+      const directo = TestBed.createComponent(FacturasPendientesComponent);
+      directo.detectChanges();
+      expect(directo.componentInstance.cuentaSeleccionada.id).toBe(1);
+      expect(directo.componentInstance.pendientes.length).toBe(2);
+    });
+
+    it('shows the list for a cuenta that does not exist', () => {
+      queryParams.next({ cuenta: '999' });
+      expect(component.cuentaSeleccionada).toBeNull();
     });
   });
 

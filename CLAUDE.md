@@ -144,9 +144,16 @@ Dates are always written **explicitly** (`desde`, `hasta`); the preset (`rango`)
 | Consignaciones actuales | `negocio`, `libro` — marks in progress are a half-done settlement and never travel |
 | Facturas | `tipo`, `cuenta`, `distribuidora`, `factura` (row highlighted; the number has a button that copies its own link) |
 | Caja | `desde`, `hasta`, `rango`, `detalle` (`ORIGEN-id`, e.g. `VENTA-33`: opens that movement's detail dialog) |
+| Pendientes de Facturar | `cuenta` (the account whose detail is open; adds a history entry, so Back returns to the list) |
 | Gastos | `mes` (`yyyy-MM`); each gasto already had its own route, `/gasto/:id` |
 
 The link only shows what the opener may see: an employee opening an admin's link to last month's sales still gets today and yesterday, because the server clips it. Someone without a session goes through login and comes back to the full link: `AuthGuard`, `ContabilidadGuard` and `AdminGuard` all pass `state.url`, query included (the last two used to send a logged-out user to /home, which lost the link). Template refs named like a component property shadow it in the template (`#termino` vs `termino`), which is why those inputs became `#inputTermino`.
+
+## Menu clicks and Back
+
+Clicking the menu item of the screen you are on **starts that screen over** (`MenuReuseStrategy`). Angular reuses the component for the same route, so the click used to do nothing and leaving a detail meant visiting another screen first. Menu links carry `[info]="desdeMenu"`, which is how the strategy tells them from a filter being written to the URL; it needs `onSameUrlNavigation: 'reload'`. Routes with `data.formulario` are never restarted, so a stray click cannot throw away a sale being loaded: **mark any new data-entry screen in the menu that way**. Consignaciones actuales asks first if there are marks not settled (`confirmarReinicioGuard`).
+
+A detail opened inside a screen must add a history entry so Back closes it: `UrlEstadoService.abrirDetalle` / `cerrarDetalle` for dialogs (Caja, Pedidos). `cerrarDetalle` writes nothing if the param is already gone, because the dialog also closes when leaving the screen and it used to write its filters on the next one. Printing does not touch the URL (`SIN_TOCAR_LA_URL`): it used to drop the params, and Back returned to the printed document.
 
 ## Screen theme and side menu
 

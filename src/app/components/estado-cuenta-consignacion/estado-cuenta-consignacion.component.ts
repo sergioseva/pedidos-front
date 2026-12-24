@@ -172,6 +172,21 @@ export class EstadoCuentaConsignacionComponent implements OnInit {
       });
   }
 
+  /** Al tocar "Consignaciones actuales" estando aca: con libros marcados se pregunta antes de descartarlos. */
+  confirmarReinicio(): boolean | Promise<boolean> {
+    if (!this.marcas.size) {
+      return true;
+    }
+    return Swal.fire({
+      title: '¿Empezar de nuevo?',
+      text: 'Hay libros marcados sin liquidar. Si seguís, se pierden las marcas.',
+      icon: 'question',
+      confirmButtonText: 'Empezar de nuevo',
+      cancelButtonText: 'Seguir con lo marcado',
+      showCancelButton: true
+    }).then(r => !!r.value);
+  }
+
   /** Reinicio explicito de la pantalla: a diferencia de re-buscar, aca si se descarta lo marcado. */
   limpiar() {
     this.urlEstado.escribir({});

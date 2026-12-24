@@ -1,4 +1,4 @@
-import { PrintRemitoService } from './print-remito.service';
+import { PrintRemitoService, SIN_TOCAR_LA_URL } from './print-remito.service';
 import { mockRouter } from '../testing/test-helpers';
 
 describe('PrintRemitoService', () => {
@@ -28,7 +28,7 @@ describe('PrintRemitoService', () => {
       service.imprimirRemito(42);
       expect(router.navigate).toHaveBeenCalledWith(['/', {
         outlets: { 'print': ['print', 'printremito', 42] }
-      }]);
+      }], SIN_TOCAR_LA_URL);
     });
   });
 
@@ -40,7 +40,7 @@ describe('PrintRemitoService', () => {
       expect(service.isPrinting).toBe(true);
       expect(router.navigate).toHaveBeenCalledWith(['/', {
         outlets: { 'print': ['print', 'printestadocuenta', 7] }
-      }]);
+      }], SIN_TOCAR_LA_URL);
     });
   });
 
@@ -56,7 +56,7 @@ describe('PrintRemitoService', () => {
       expect(service.pendientesFacturarSeleccionados).toBe(items);
       expect(router.navigate).toHaveBeenCalledWith(['/', {
         outlets: { 'print': ['print', 'printpendientesfacturar'] }
-      }]);
+      }], SIN_TOCAR_LA_URL);
     });
   });
 
@@ -90,7 +90,7 @@ describe('PrintRemitoService', () => {
         window.dispatchEvent(new Event('afterprint'));
 
         expect(service.isPrinting).toBe(false);
-        expect(router.navigate).toHaveBeenCalledWith([{ outlets: { print: null } }]);
+        expect(router.navigate).toHaveBeenCalledWith([{ outlets: { print: null } }], SIN_TOCAR_LA_URL);
         done();
       }, 50);
     });
@@ -113,7 +113,7 @@ describe('PrintRemitoService', () => {
     /** Con pagos parciales un remito tiene varios recibos: la ruta lleva cual imprimir. */
     it('routes to a given recibo of the remito', () => {
       service.imprimirRecibo(5, 9);
-      expect(router.navigate).toHaveBeenCalledWith(['/', { outlets: { print: ['print', 'printrecibo', 5, 9] } }]);
+      expect(router.navigate).toHaveBeenCalledWith(['/', { outlets: { print: ['print', 'printrecibo', 5, 9] } }], SIN_TOCAR_LA_URL);
     });
 
     /** Imprimir dos veces seguidas tiene que armar y desarmar cada una por su cuenta. */

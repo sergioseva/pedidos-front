@@ -1,6 +1,12 @@
 import { Injectable } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationExtras, Router } from '@angular/router';
 import { PendienteFacturarModel } from '../models/factura.model';
+
+/**
+ * Imprimir no es ir a otra pantalla: la URL queda como estaba. Antes se perdian los parametros (el
+ * detalle o los filtros abiertos) y "Atras" volvia al documento impreso.
+ */
+export const SIN_TOCAR_LA_URL: NavigationExtras = { queryParamsHandling: 'preserve', skipLocationChange: true };
 
 @Injectable({
   providedIn: 'root'
@@ -32,7 +38,7 @@ export class PrintRemitoService {
     this.router.navigate(['/',
     { outlets: {
       'print': ['print', 'printremito', remitoId]
-    }}]);
+    }}], SIN_TOCAR_LA_URL);
   }
 
   /**
@@ -48,7 +54,7 @@ export class PrintRemitoService {
     this.router.navigate(['/',
     { outlets: {
       'print': ruta
-    }}]);
+    }}], SIN_TOCAR_LA_URL);
   }
 
   /**
@@ -70,7 +76,7 @@ export class PrintRemitoService {
     this.router.navigate(['/',
     { outlets: {
       'print': ['print', 'printestadocuenta', comercioId]
-    }}]);
+    }}], SIN_TOCAR_LA_URL);
   }
 
   /** cuenta es la etiqueta para mostrar (distribuidora + titular), items ya filtrados por la pantalla. */
@@ -81,7 +87,7 @@ export class PrintRemitoService {
     this.router.navigate(['/',
     { outlets: {
       'print': ['print', 'printpendientesfacturar']
-    }}]);
+    }}], SIN_TOCAR_LA_URL);
   }
 
   onDataReady() {
@@ -94,7 +100,7 @@ export class PrintRemitoService {
         terminado = true;
         window.removeEventListener('afterprint', finalizar);
         this.isPrinting = false;
-        this.router.navigate([{ outlets: { print: null }}]);
+        this.router.navigate([{ outlets: { print: null }}], SIN_TOCAR_LA_URL);
       };
 
       window.addEventListener('afterprint', finalizar);

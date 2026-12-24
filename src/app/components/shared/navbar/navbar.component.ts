@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/
 import { NavigationEnd, Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { ConfiguracionService } from '../../../providers/configuracion.service';
+import { DESDE_MENU } from '../../../services/menu-reuse.strategy';
 import { Observable, Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 
@@ -109,6 +110,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
   hasLogo: boolean = false;
 
   grupos = GRUPOS_MENU;
+  /** Tocar la pantalla en la que ya se esta la abre de cero (MenuReuseStrategy). */
+  readonly desdeMenu = DESDE_MENU;
   colapsado = false;
   abiertos: { [grupo: string]: boolean } = {};
   /** Grupo que contiene la pantalla actual: se resalta y se abre al entrar. */

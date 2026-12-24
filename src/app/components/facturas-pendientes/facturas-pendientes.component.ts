@@ -1,5 +1,7 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { FacturaService } from '../../providers/factura.service';
 import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service';
@@ -26,7 +28,7 @@ const TOLERANCIA_REDONDEO = 10;
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class FacturasPendientesComponent implements OnInit {
+export class FacturasPendientesComponent implements OnInit, OnDestroy {
   resumen: (ResumenCuentaProveedorModel & { descripcion: string })[] = [];
   cuentaSeleccionada: (ResumenCuentaProveedorModel & { descripcion: string }) = null;
   pendientes: PendienteFila[] = [];
@@ -36,29 +38,54 @@ export class FacturasPendientesComponent implements OnInit {
   asignando = false;
   error = false;
   errMessage: string;
+  /** La cuenta que pide la URL (?cuenta=15): manda ella, asi "Atras" del navegador vuelve a la lista. */
+  private cuentaEnUrl: number = null;
+  private subs = new Subscription();
 
   constructor(private facturaService: FacturaService,
               private cuentaProveedorService: CuentaProveedorService,
               public printService: PrintRemitoService,
-              private datePipe: DatePipe) { }
+              private datePipe: DatePipe,
+              private router: Router,
+              private route: ActivatedRoute) { }
 
   ngOnInit() {
+    this.subs.add(this.route.queryParams.subscribe(p => {
+      this.cuentaEnUrl = Number(p['cuenta']) || null;
+      this.mostrarLoDeLaUrl();
+    }));
     this.cargarResumen();
+  }
+
+  ngOnDestroy() {
+    this.subs.unsubscribe();
+  }
+
+  /** Se llama tambien al llegar el resumen: con un link directo, la URL se lee antes que las cuentas. */
+  private mostrarLoDeLaUrl() {
+    if (this.cuentaEnUrl === (this.cuentaSeleccionada ? this.cuentaSeleccionada.id : null)) {
+      return;
+    }
+    this.pendientes = [];
+    this.facturaElegida = null;
+    this.cuentaSeleccionada = this.resumen.find(c => c.id === this.cuentaEnUrl) || null;
+    if (this.cuentaSeleccionada) {
+      this.cargarPendientes();
+      this.cargarFacturasDisponibles();
+    }
   }
 
   cargarResumen() {
     this.cuentaProveedorService.getPendienteDeFacturar().subscribe(
       (resumen) => {
         this.resumen = resumen.map(c => ({ ...c, descripcion: etiquetaResumenCuentaProveedor(c) }));
+        this.mostrarLoDeLaUrl();
       },
       (err) => this.manejarError(err, 'Error al consultar el resumen de cuentas de proveedor'));
   }
 
   elegirCuenta(cuenta: ResumenCuentaProveedorModel & { descripcion: string }) {
-    this.cuentaSeleccionada = cuenta;
-    this.facturaElegida = null;
-    this.cargarPendientes();
-    this.cargarFacturasDisponibles();
+    this.router.navigate([], { relativeTo: this.route, queryParams: { cuenta: cuenta.id } });
   }
 
   private cargarPendientes() {
@@ -95,8 +122,7 @@ export class FacturasPendientesComponent implements OnInit {
   }
 
   volver() {
-    this.cuentaSeleccionada = null;
-    this.pendientes = [];
+    this.router.navigate([], { relativeTo: this.route, queryParams: {} });
   }
 
   toggleTodos(checked: boolean) {

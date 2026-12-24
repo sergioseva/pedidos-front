@@ -43,14 +43,14 @@
                 </button>
 
                 <div class="grupo-items" *ngIf="!colapsado && abiertos[grupo.nombre]">
-                    <a *ngFor="let item of grupo.items" class="menu-item" [routerLink]="[item.ruta]"
+                    <a *ngFor="let item of grupo.items" class="menu-item" [routerLink]="[item.ruta]" [info]="desdeMenu"
                        routerLinkActive="activo">{{ item.nombre }}</a>
                 </div>
 
                 <!-- Menu angosto: el grupo aparece al pasar el mouse (o al llegar con Tab). -->
                 <div class="grupo-flotante" *ngIf="colapsado">
                     <span class="flotante-titulo">{{ grupo.nombre }}</span>
-                    <a *ngFor="let item of grupo.items" class="menu-item" [routerLink]="[item.ruta]"
+                    <a *ngFor="let item of grupo.items" class="menu-item" [routerLink]="[item.ruta]" [info]="desdeMenu"
                        routerLinkActive="activo" (click)="cerrarFlotante(grupo, $event)">{{ item.nombre }}</a>
                 </div>
             </div>

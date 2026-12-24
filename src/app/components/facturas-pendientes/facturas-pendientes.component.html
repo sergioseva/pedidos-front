@@ -50,11 +50,11 @@
 
 <!-- Detalle de una cuenta: items pendientes + asignar a factura -->
 <div *ngIf="cuentaSeleccionada">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-        <div style="font-weight: 600; font-size: 1.1rem;">{{ cuentaSeleccionada.descripcion }}</div>
+    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
         <button class="btn btn-action-secondary btn-sm" (click)="volver()">
-            <i class="fa fa-arrow-left" style="margin-right: 0.25rem;"></i> Volver
+            <i class="fa fa-arrow-left" style="margin-right: 0.25rem;"></i> Volver a todas las cuentas
         </button>
+        <div style="font-weight: 600; font-size: 1.1rem;">{{ cuentaSeleccionada.descripcion }}</div>
     </div>
 
     <table class="table">

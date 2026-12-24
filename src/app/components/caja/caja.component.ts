@@ -108,13 +108,13 @@ export class CajaComponent implements OnInit {
     };
   }
 
-  private guardarEnUrl(detalle: string = null): void {
-    this.urlEstado.escribir({
+  private paraUrl(detalle: string = null) {
+    return {
       desde: this.fromDate,
       hasta: this.toDate,
       rango: this.filtroActivo == null ? null : String(this.filtroActivo),
       detalle
-    });
+    };
   }
 
   private claveDetalle(d: DetalleCajaModel): string {
@@ -127,7 +127,7 @@ export class CajaComponent implements OnInit {
   }
 
   cargar() {
-    this.guardarEnUrl();
+    this.urlEstado.escribir(this.paraUrl());
     this.loading = true;
     this.cajaService.resumen(this.fromDate, this.toDate).subscribe(
       (resumen) => {
@@ -268,9 +268,9 @@ export class CajaComponent implements OnInit {
     this.movimientoManualDetalle = null;
     this.cargandoDetalle = true;
     this.modalRef = this.modalService.show(template, { class: 'modal-lg' });
-    this.guardarEnUrl(this.claveDetalle(d));
+    this.urlEstado.abrirDetalle(this.paraUrl(this.claveDetalle(d)), 'detalle');
     // Cerrado como sea (boton, fondo, Esc), el link vuelve a ser el de la caja sola.
-    this.modalRef?.onHidden?.subscribe(() => this.guardarEnUrl());
+    this.modalRef?.onHidden?.subscribe(() => this.urlEstado.cerrarDetalle(this.paraUrl(), 'detalle'));
 
     const listo = () => this.cargandoDetalle = false;
     const fallo = () => {
