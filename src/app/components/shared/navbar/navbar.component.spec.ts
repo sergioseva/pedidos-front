@@ -66,6 +66,9 @@ describe('NavbarComponent', () => {
   });
 
   describe('menu lateral', () => {
+    // La ventana de Karma puede ser mas angosta que un celular segun la maquina: se fija aca.
+    beforeEach(() => component.esMovil = false);
+
     afterEach(() => {
       localStorage.removeItem('menuColapsado');
       localStorage.removeItem('menuGruposAbiertos');
@@ -119,6 +122,28 @@ describe('NavbarComponent', () => {
       localStorage.setItem('menuColapsado', String(!angosta));
       (component as any).leerPreferencias();
       expect(component.colapsado).toBe(!angosta);
+    });
+
+    it('en un celular ignora la preferencia de menu achicado', () => {
+      component.colapsado = true;
+      component.esMovil = false;
+      expect(component.angosto).toBeTrue();
+      component.esMovil = true;
+      expect(component.angosto).toBeFalse();
+    });
+
+    it('el cajon del celular se abre con el boton y se cierra con Escape o tocando afuera', () => {
+      const abrir = fixture.nativeElement.querySelector('.abrir-cajon');
+      abrir.click();
+      expect(component.cajonAbierto).toBeTrue();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(component.cajonAbierto).toBeFalse();
+
+      abrir.click();
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('.cajon-fondo').click();
+      expect(component.cajonAbierto).toBeFalse();
     });
 
     it('hides Contabilidad from employees and Configuracion from non-admins', () => {

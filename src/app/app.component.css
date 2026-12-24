@@ -22,7 +22,9 @@
 }
 
 @media screen and (max-width: 767px) {
-    .app-content { padding: 16px 12px 32px; }
+    .app-shell { flex-direction: column; }
+    .app-main { width: 100%; }
+    .app-content { padding: 12px 12px 32px; }
 }
 
 @media print {

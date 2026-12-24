@@ -1492,6 +1492,217 @@ a.dashboard-card:active {
   }
 }
 
+/* ============================================================
+   Celular
+   ============================================================
+ * El corte (767px) es el mismo de navbar.component.css, app.component.css y PANTALLA_CHICA. Los
+ * !important son contra estilos en linea de los templates y anchos de columna de cada pantalla.
+ */
+@media screen and (max-width: 767px) {
+  /* Varias pantallas traen su propio .container adentro del de la aplicacion: doble margen. */
+  body .app-content .container, body .app-content .container-fluid {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  body .section-title {
+    font-size: 1.3rem;
+    margin-top: 0.25rem !important;
+    margin-bottom: 1rem;
+  }
+
+  body .section-title .btn, body app-copiar-link .btn { white-space: nowrap; }
+
+  /* Las filas de Bootstrap sobresalen 15px de cada lado, mas que el margen de la pantalla. */
+  body .app-content .row { margin-left: -8px; margin-right: -8px; }
+  body .app-content .row > [class*="col"] { padding-left: 8px; padding-right: 8px; }
+
+  body .alert-info { font-size: 0.8125rem; }
+
+  /* Con menos de 16px, el iPhone agranda la pantalla entera al tocar un campo. */
+  body .form-control, body .form-control-sm, body .ng-select .ng-select-container,
+  body .ng-select .ng-input > input, body .ng-dropdown-panel .ng-option {
+    font-size: 16px !important;
+  }
+
+  body .form-control { min-height: 42px; }
+  body .btn { min-height: 40px; }
+  body .btn-link { min-height: 0; }
+  body .btn-icon { width: 40px; height: 40px; }
+
+  body input[type="checkbox"]:not(.custom-control-input), body input[type="radio"]:not(.custom-control-input) {
+    width: 22px;
+    height: 22px;
+  }
+
+  body .search-row { padding: 0.875rem; }
+  body .search-row .row, body .search-row .form-row, body .search-row.row { row-gap: 0.5rem; }
+  body .search-row .row > [class*="col"]:has(input:not([type="date"]):not([type="checkbox"]), select, ng-select) {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+  body .search-row .row > [class*="col"]:has(input[type="date"]) { flex: 0 0 50%; max-width: 50%; }
+  body .search-row select.form-control { width: 100% !important; max-width: none !important; }
+  body .search-row input[type="date"] { padding-left: 0.5rem; padding-right: 0.25rem; }
+  body .search-row[style*="flex"] { flex-wrap: wrap; }
+
+  /* Los campos de una barra de busqueda van a lo ancho; las fechas, de a dos. */
+  body .search-row[style*="flex"] > div {
+    flex: 1 1 100% !important;
+    max-width: none !important;
+  }
+
+  body .search-row[style*="flex"] > div:has(> input[type="date"]) { flex: 1 1 40% !important; }
+  body .search-row[style*="flex"] > .btn { flex: 1 1 auto; }
+
+  /* La tarjeta que envolvia a la tabla sobra: cada fila ya es una. */
+  body .card:has(> .tabla-tarjetas) { border: 0; background: transparent; box-shadow: none; }
+
+  body .card-header, body .card-header > div, body .card-icon-header { flex-wrap: wrap; }
+
+  body .modal-dialog { margin: 0.5rem; }
+  body .modal-body { padding: 0.875rem; }
+
+  /* --- Tablas anchas como tarjetas (TablaMovilDirective pone las clases) --- */
+  body .tabla-tarjetas {
+    display: block;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  body .tabla-tarjetas > thead, body .tabla-tarjetas > tbody, body .tabla-tarjetas > tfoot { display: block; }
+
+  body .tabla-tarjetas > thead > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  body .tabla-tarjetas > thead > tr:has(> .th-ordena, > .th-filtra, > .th-tilda) { margin-bottom: 0.75rem; }
+  body .tabla-tarjetas > thead > tr > th { display: none; }
+
+  body .tabla-tarjetas > thead > tr:has(> .th-ordena)::before {
+    content: "Ordenar por";
+    font-size: 0.8125rem;
+    color: var(--text-hint);
+  }
+
+  body .tabla-tarjetas > thead > tr > .th-ordena {
+    display: block;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0.45rem 0.75rem;
+    background: var(--surface) !important;
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius-pill);
+  }
+
+  body .tabla-tarjetas > thead > tr > .th-filtra {
+    display: block;
+    flex: 1 1 45%;
+    padding: 0;
+    background: transparent !important;
+    border: 0;
+  }
+
+  body .tabla-tarjetas > thead > tr > .th-tilda {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 0 100%;
+    order: 1;
+    width: auto !important;
+    padding: 0.375rem 0;
+    background: transparent !important;
+    border: 0;
+  }
+
+  body .tabla-tarjetas > thead > tr > .th-tilda::after { content: "Elegir todos"; }
+
+  body .tabla-tarjetas > tbody > tr, body .tabla-tarjetas > tfoot > tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.625rem 0.875rem;
+    margin-bottom: 0.625rem;
+    padding: 0.875rem;
+    background: var(--surface);
+    border: 1px solid var(--table-border);
+    border-radius: var(--radius-lg);
+  }
+
+  body .tabla-tarjetas > tbody > tr:nth-child(even) { background-color: var(--surface); }
+
+  body .tabla-tarjetas > tbody > tr > *, body .tabla-tarjetas > tfoot > tr > * {
+    display: block;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    border: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+
+  body .tabla-tarjetas > tbody > tr > *:empty, body .tabla-tarjetas > tfoot > tr > *:empty { display: none; }
+
+  body .tabla-tarjetas > tbody > tr > [data-label]::before, body .tabla-tarjetas > tfoot > tr > [data-label]::before,
+  body .tabla-tarjetas > thead > tr > .th-filtra::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-hint);
+  }
+
+  /* De que se trata la fila: primero, a lo ancho y sin rotulo. */
+  body .tabla-tarjetas > tbody > tr > .celda-principal {
+    order: -1;
+    grid-column: 1 / -1;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  body .tabla-tarjetas > tbody > tr > .celda-principal::before { content: none; }
+
+  /* Botones y celdas que ocupan varias columnas: a lo ancho. */
+  body .tabla-tarjetas > tbody > tr > :not([data-label]), body .tabla-tarjetas > tfoot > tr > :not([data-label]) {
+    grid-column: 1 / -1;
+  }
+
+  body .tabla-tarjetas > tbody > tr > :not([data-label]):not(.celda-tilde) { order: 1; }
+
+  /* Los libros de un pedido o un remito: a lo ancho, no apretados en media tarjeta. */
+  body .tabla-tarjetas > tbody > tr > *:has(ul) { grid-column: 1 / -1; }
+  body .tabla-tarjetas ul { padding-left: 1.1rem; margin-bottom: 0; }
+
+  body .tabla-tarjetas .table-actions { flex-flow: row wrap; width: auto; }
+  body .tabla-tarjetas .badge { white-space: normal; text-align: left; }
+
+  body .tabla-tarjetas > tbody > tr > .celda-tilde {
+    position: absolute;
+    top: 0.875rem;
+    right: 0.875rem;
+  }
+
+  body .tabla-tarjetas > tbody > tr:has(> .celda-tilde) > .celda-principal { padding-right: 2.25rem !important; }
+
+  /* Las que quedan como tabla (hasta 4 columnas) */
+  body .table:not(.tabla-tarjetas) td, body .table:not(.tabla-tarjetas) th {
+    padding: 0.6rem 0.4rem;
+    white-space: normal;
+    font-size: 0.8125rem;
+  }
+
+  /* Los importes no se parten en dos renglones. */
+  body .table:not(.tabla-tarjetas) td.text-right { white-space: nowrap; }
+}
+
 /* --- Print Styles ------------------------------------------ */
 @page {
   margin: 0;

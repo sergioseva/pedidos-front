@@ -83,3 +83,10 @@
 }
 
 .detalle-items tbody tr:first-child td { border-top: none; }
+
+/* Celular: el detalle sigue siendo un bloque pegado a su venta, sin la sangria. */
+@media screen and (max-width: 767px) {
+    .fila-detalle > td { padding: 0 !important; }
+    .detalle { background: transparent; border: 0; border-radius: 0; }
+    .fila-abierta { border-color: var(--primary) !important; }
+}

@@ -306,6 +306,76 @@
     outline-offset: -2px;
 }
 
+/* --- Celular: barra arriba + cajon ------------------------------- */
+.barra-movil,
+.cerrar-cajon { display: none; }
+
+@media screen and (max-width: 767px) {
+    :host { height: auto; }
+
+    .barra-movil {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 56px;
+        padding: 0 12px 0 6px;
+        background: var(--sidebar-bg);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .barra-movil .marca-nombre {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .abrir-cajon,
+    .cerrar-cajon {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text);
+    }
+
+    .menu-alternar { display: none; }
+
+    .cajon-fondo {
+        position: fixed;
+        inset: 0;
+        background: rgba(44, 24, 16, 0.45);
+    }
+
+    .menu {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: min(300px, 86vw);
+        height: auto;
+        transform: translateX(-100%);
+        /* cerrado no se puede llegar con Tab ni con el lector de pantalla */
+        visibility: hidden;
+        transition: transform .2s ease, visibility .2s;
+    }
+
+    .menu.abierto {
+        transform: none;
+        visibility: visible;
+        box-shadow: var(--shadow-lg);
+    }
+
+    .menu-nav { overscroll-behavior: contain; }
+    .menu-grupo { height: 46px; font-size: 15px; }
+    .menu-item { padding: 11px 10px; font-size: 15px; }
+    .salir { height: 44px; min-width: 44px; }
+}
+
 @media print {
     :host { display: none !important; }
 }
