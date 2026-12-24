@@ -164,7 +164,9 @@ export class FacturasPendientesComponent implements OnInit {
   }
 
   formatPrecio(value: number): string {
-    return '$ ' + Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(value || 0);
+    // Negativo cuando las notas de credito superan lo que se debe: el signo va antes del $.
+    const n = Math.round(value || 0);
+    return (n < 0 ? '− ' : '') + '$ ' + Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(Math.abs(n));
   }
 
   esConsignacion(fila: PendienteFacturarModel): boolean {

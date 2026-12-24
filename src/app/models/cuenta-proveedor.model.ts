@@ -56,6 +56,10 @@ export interface ResumenCuentaProveedorModel {
     totalPendiente: number;
     /** Lo que se le va a facturar: el total de tapa menos el margen que se queda la libreria. */
     montoPendiente: number;
+    /** Facturas pendientes de pago menos notas de credito, como "Deuda total" en Facturas. Puede ser negativo. */
+    facturasSinPagar: number;
+    /** facturasSinPagar + montoPendiente: todo lo que se le debe a la cuenta. */
+    deudaTotal: number;
     descripcion?: string;
 }
 
