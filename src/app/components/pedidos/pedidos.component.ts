@@ -78,14 +78,14 @@ export class PedidosComponent implements OnInit, AfterViewInit {
     }
   }
 
-  private guardarEnUrl(): void {
-    this.urlEstado.escribir({
+  private paraUrl() {
+    return {
       desde: this.fromDate,
       hasta: this.toDate,
       rango: this.filtroActivo == null ? null : String(this.filtroActivo),
       q: this.termino ? this.termino.trim() : null,
       pedido: this.pedidoAbierto
-    });
+    };
   }
 
   imprimir(pedido: PedidoModel) {
@@ -95,7 +95,7 @@ export class PedidosComponent implements OnInit, AfterViewInit {
 
   buscarTermino(termino:string){
     this.termino = termino || '';
-    this.guardarEnUrl();
+    this.urlEstado.escribir(this.paraUrl());
     this.loading = true;
     this.pedidos = new Array();
     console.log(this.loading);
@@ -164,11 +164,11 @@ export class PedidosComponent implements OnInit, AfterViewInit {
     this.loadingPedido = true;
     this.modalRef = this.modalService.show(template, { class: 'modal-lg' });
     this.pedidoAbierto = pedidoId;
-    this.guardarEnUrl();
+    this.urlEstado.abrirDetalle(this.paraUrl(), 'pedido');
     // Cerrado como sea (boton, fondo, Esc), el link deja de apuntar al pedido.
     this.modalRef?.onHidden?.subscribe(() => {
       this.pedidoAbierto = null;
-      this.guardarEnUrl();
+      this.urlEstado.cerrarDetalle(this.paraUrl(), 'pedido');
     });
     this.ps.getPedidoProjection(pedidoId).subscribe((data: any) => {
       this.pedidoDetalle = data;

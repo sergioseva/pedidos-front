@@ -22,7 +22,8 @@ describe('PedidosComponent', () => {
 
   beforeEach(waitForAsync(() => {
     urlParams = {};
-    urlEstado = { leer: () => urlParams, escribir: jasmine.createSpy('escribir') };
+    urlEstado = { leer: () => urlParams, escribir: jasmine.createSpy('escribir'),
+                  abrirDetalle: jasmine.createSpy('abrirDetalle'), cerrarDetalle: jasmine.createSpy('cerrarDetalle') };
     cerrado = new Subject<any>();
     modalService = { show: jasmine.createSpy('show').and.returnValue({ hide: () => {}, onHidden: cerrado }),
                      hide: jasmine.createSpy('hide') };
@@ -153,10 +154,9 @@ describe('PedidosComponent', () => {
 
     it('al ver un pedido lo pone en el link, y al cerrarlo lo saca', () => {
       component.verPedido(5, null);
-      const escritos = urlEstado.escribir.calls.all().map((c: any) => c.args[0].pedido);
-      expect(escritos).toContain(5);
+      expect(urlEstado.abrirDetalle).toHaveBeenCalledWith(jasmine.objectContaining({ pedido: 5 }), 'pedido');
       cerrado.next(null);
-      expect(urlEstado.escribir.calls.mostRecent().args[0].pedido).toBeNull();
+      expect(urlEstado.cerrarDetalle).toHaveBeenCalledWith(jasmine.objectContaining({ pedido: null }), 'pedido');
     });
   });
 });

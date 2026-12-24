@@ -1,4 +1,5 @@
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import Swal from 'sweetalert2';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
@@ -292,6 +293,20 @@ describe('EstadoCuentaConsignacionComponent', () => {
       component.buscar();
 
       expect(principito().vendidos).toBe(2);
+    });
+
+    /** Tocar el menu estando aca reinicia la pantalla: con una liquidacion a medio hacer se pregunta. */
+    it('confirmarReinicio only asks when there are marks', async () => {
+      const fire = spyOn(Swal, 'fire').and.resolveTo({ value: undefined } as any);
+      expect(component.confirmarReinicio()).toBeTrue();
+      expect(fire).not.toHaveBeenCalled();
+
+      principito().vendidos = 2;
+      component.onCantidadChange(principito());
+      expect(await component.confirmarReinicio()).toBeFalse();
+
+      fire.and.resolveTo({ value: true } as any);
+      expect(await component.confirmarReinicio()).toBeTrue();
     });
 
     it('limpiar should discard marks made so far', () => {

@@ -55,7 +55,8 @@ describe('CajaComponent', () => {
 
   beforeEach(waitForAsync(() => {
     urlParams = {};
-    urlEstado = { leer: () => urlParams, escribir: jasmine.createSpy('escribir') };
+    urlEstado = { leer: () => urlParams, escribir: jasmine.createSpy('escribir'),
+                  abrirDetalle: jasmine.createSpy('abrirDetalle'), cerrarDetalle: jasmine.createSpy('cerrarDetalle') };
     cajaService = {
       resumen: jasmine.createSpy('resumen').and.returnValue(of(RESUMEN)),
       saldos: jasmine.createSpy('saldos').and.returnValue(of(SALDOS)),
@@ -267,7 +268,7 @@ describe('CajaComponent', () => {
 
     it('al ver un detalle lo pone en el link', () => {
       component.verDetalle(DETALLE[2] as any, null);
-      expect(urlEstado.escribir.calls.mostRecent().args[0].detalle).toBe(ORIGEN_FACTURA + '-3');
+      expect(urlEstado.abrirDetalle.calls.mostRecent().args[0].detalle).toBe(ORIGEN_FACTURA + '-3');
     });
   });
 });

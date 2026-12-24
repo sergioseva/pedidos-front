@@ -10,7 +10,8 @@ import { HomeComponent } from './components/home/home.component';
 
 
 //routes
-import { RouterModule } from '@angular/router';
+import { RouterModule, RouteReuseStrategy } from '@angular/router';
+import { MenuReuseStrategy } from './services/menu-reuse.strategy';
 import { ROUTES } from './app.routes';
 
 import { HttpClient, provideHttpClient, withInterceptorsFromDi, withJsonpSupport, withXhr } from '@angular/common/http';
@@ -161,7 +162,7 @@ export function load(http: HttpClient, config: ConfigService): (() => Promise<bo
 
   imports: [
     BrowserModule,
-    RouterModule.forRoot(ROUTES),
+    RouterModule.forRoot(ROUTES, { onSameUrlNavigation: 'reload' }),
     PaginationModule,
     ModalModule,
     FormsModule,
@@ -170,6 +171,7 @@ export function load(http: HttpClient, config: ConfigService): (() => Promise<bo
   ],
 
   providers: [DatePipe,
+    { provide: RouteReuseStrategy, useExisting: MenuReuseStrategy },
     // Reemplaza a HttpClientModule/HttpClientJsonpModule (deprecados en Angular 18), con el mismo
     // comportamiento: interceptores registrados por DI y soporte JSONP.
     provideHttpClient(withXhr(), withInterceptorsFromDi(), withJsonpSupport()),

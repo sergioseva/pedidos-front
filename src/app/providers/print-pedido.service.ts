@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { PedidoComponent } from '../components/pedido/pedido.component';
+import { SIN_TOCAR_LA_URL } from './print-remito.service';
 
 @Injectable({
   providedIn: 'root'
@@ -14,7 +14,7 @@ export class PrintPedidoService {
     this.router.navigate(['/',
     { outlets: {
       'print': ['print', 'printpedido', pedidoId]
-    }}]);
+    }}], SIN_TOCAR_LA_URL);
   }
 
   /**
@@ -40,7 +40,7 @@ export class PrintPedidoService {
         terminado = true;
         window.removeEventListener('afterprint', finalizar);
         this.isPrinting = false;
-        this.router.navigate([{ outlets: { print: null }}]);
+        this.router.navigate([{ outlets: { print: null }}], SIN_TOCAR_LA_URL);
       };
 
       window.addEventListener('afterprint', finalizar);

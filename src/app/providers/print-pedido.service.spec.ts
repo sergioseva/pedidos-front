@@ -1,4 +1,5 @@
 import { PrintPedidoService } from './print-pedido.service';
+import { SIN_TOCAR_LA_URL } from './print-remito.service';
 import { mockRouter } from '../testing/test-helpers';
 
 describe('PrintPedidoService', () => {
@@ -30,7 +31,7 @@ describe('PrintPedidoService', () => {
 
       expect(router.navigate).toHaveBeenCalledWith(['/', {
         outlets: { 'print': ['print', 'printpedido', 42] }
-      }]);
+      }], SIN_TOCAR_LA_URL);
     });
   });
 
@@ -50,7 +51,7 @@ describe('PrintPedidoService', () => {
         window.dispatchEvent(new Event('afterprint'));
 
         expect(service.isPrinting).toBe(false);
-        expect(router.navigate).toHaveBeenCalledWith([{ outlets: { print: null } }]);
+        expect(router.navigate).toHaveBeenCalledWith([{ outlets: { print: null } }], SIN_TOCAR_LA_URL);
         done();
       }, 50);
     });

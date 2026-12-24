@@ -45,9 +45,11 @@ import { CierreCajaComponent } from './components/cierre-caja/cierre-caja.compon
 import { FacturasProveedorComponent } from './components/facturas-proveedor/facturas-proveedor.component';
 import { FacturasPendientesComponent } from './components/facturas-pendientes/facturas-pendientes.component';
 import { CajaComponent } from './components/caja/caja.component';
+import { confirmarReinicioGuard } from './services/menu-reuse.strategy';
 import { TIPO_CONSIGNACION, TIPO_DEVOLUCION } from './models/remito.model';
 
 
+// `formulario`: tocar su propio menu no la reinicia, para no perder lo que se esta cargando.
 export const ROUTES: Routes = [
     { path: 'home', component: HomeComponent, canActivate: [AuthGuard] },
     { path: 'libros', component: LibrosComponent, canActivate: [AuthGuard] },
@@ -55,20 +57,22 @@ export const ROUTES: Routes = [
     { path: 'cliente/:id', component: ClienteComponent, canActivate: [AuthGuard] },
     { path: 'clientes/:page', component: ClientesComponent, canActivate: [AuthGuard] },
     { path: 'pedidos', component: PedidosComponent, canActivate: [AuthGuard] },
-    { path: 'pedidosdistribuidora', component: PedidoDistribuidoraComponent, canActivate: [AuthGuard] },
+    { path: 'pedidosdistribuidora', component: PedidoDistribuidoraComponent, canActivate: [AuthGuard], data: { formulario: true } },
     { path: 'consultapedidosdistribuidora', component: ConsultaPedidosDistribuidoraComponent, canActivate: [AuthGuard] },
-    { path: 'importarcatalogo', component: ImportarCatalogoComponent, canActivate: [AuthGuard] },
-    { path: 'pedido', component: PedidoComponent, canActivate: [AuthGuard] },
+    { path: 'importarcatalogo', component: ImportarCatalogoComponent, canActivate: [AuthGuard], data: { formulario: true } },
+    { path: 'pedido', component: PedidoComponent, canActivate: [AuthGuard], data: { formulario: true } },
     // Anyone at the counter can ring up a sale; only admins may read the money back.
-    { path: 'venta', component: VentaComponent, canActivate: [AuthGuard] },
+    { path: 'venta', component: VentaComponent, canActivate: [AuthGuard], data: { formulario: true } },
     // Cualquier usuario: un empleado consulta el historial (solo lectura, sin totales ni datos contables).
     { path: 'ventas', component: VentasComponent, canActivate: [AuthGuard] },
     // Los dos tipos de remito comparten componente; `data.tipo` decide destinatario, textos e impresion.
-    { path: 'remito', component: RemitoComponent, canActivate: [AuthGuard], data: { tipo: TIPO_DEVOLUCION } },
+    { path: 'remito', component: RemitoComponent, canActivate: [AuthGuard], data: { tipo: TIPO_DEVOLUCION, formulario: true } },
     { path: 'remitos', component: RemitosComponent, canActivate: [AuthGuard], data: { tipo: TIPO_DEVOLUCION } },
-    { path: 'remito-consignacion', component: RemitoComponent, canActivate: [AuthGuard], data: { tipo: TIPO_CONSIGNACION } },
+    { path: 'remito-consignacion', component: RemitoComponent, canActivate: [AuthGuard], data: { tipo: TIPO_CONSIGNACION, formulario: true } },
     { path: 'remitos-consignacion', component: RemitosComponent, canActivate: [AuthGuard], data: { tipo: TIPO_CONSIGNACION } },
-    { path: 'consignaciones-actuales', component: EstadoCuentaConsignacionComponent, canActivate: [AuthGuard] },
+    // 'always': sin esto Angular no consulta el guard cuando solo cambian los parametros de la URL.
+    { path: 'consignaciones-actuales', component: EstadoCuentaConsignacionComponent, canActivate: [AuthGuard],
+      canDeactivate: [confirmarReinicioGuard], runGuardsAndResolvers: 'always' },
     // Menu de Contabilidad: un admin o un contable, via ContabilidadGuard (no AdminGuard).
     { path: 'caja', component: CajaComponent, canActivate: [ContabilidadGuard] },
     // Gastos reales del negocio: mismo nivel de sensibilidad que los reportes de ventas.
@@ -77,7 +81,7 @@ export const ROUTES: Routes = [
     { path: 'socios', component: SociosComponent, canActivate: [ContabilidadGuard] },
     { path: 'movimiento-socio', component: MovimientoSocioComponent, canActivate: [ContabilidadGuard] },
     { path: 'resultado-mensual', component: ResultadoMensualComponent, canActivate: [ContabilidadGuard] },
-    { path: 'cierre-caja', component: CierreCajaComponent, canActivate: [ContabilidadGuard] },
+    { path: 'cierre-caja', component: CierreCajaComponent, canActivate: [ContabilidadGuard], data: { formulario: true } },
     // Facturas y Pendientes de Facturar quedan afuera de ContabilidadGuard a proposito: cargar una
     // factura y asignarle lo pendiente es parte del trabajo normal de cualquier usuario, no solo
     // de un admin o un contable.
@@ -90,8 +94,8 @@ export const ROUTES: Routes = [
     { path: 'comercio/:id', component: ComercioComponent, canActivate: [AdminGuard] },
     { path: 'cuentas-proveedor', component: CuentasProveedorComponent, canActivate: [AdminGuard] },
     { path: 'cuenta-proveedor/:id', component: CuentaProveedorComponent, canActivate: [AdminGuard] },
-    { path: 'configuracion-remito', component: ConfiguracionRemitoComponent, canActivate: [AuthGuard] },
-    { path: 'configuracion', component: ConfiguracionComponent, canActivate: [AdminGuard] },
+    { path: 'configuracion-remito', component: ConfiguracionRemitoComponent, canActivate: [AuthGuard], data: { formulario: true } },
+    { path: 'configuracion', component: ConfiguracionComponent, canActivate: [AdminGuard], data: { formulario: true } },
     { path: 'usuarios', component: UsuariosComponent, canActivate: [AdminGuard] },
     { path: 'usuario/:id', component: UsuarioComponent, canActivate: [AdminGuard] },
     { path: 'registro', component: RegistroComponent },
