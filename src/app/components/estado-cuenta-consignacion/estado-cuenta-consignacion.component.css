@@ -130,3 +130,8 @@
     padding-left: 0.25rem;
     padding-right: 0.25rem;
 }
+
+/* Celular: la fila es una tarjeta y su fondo le gana al resaltado. */
+@media screen and (max-width: 767px) {
+    .fila-marcada { background: #FEF3C7 !important; }
+}

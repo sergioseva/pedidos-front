@@ -62,7 +62,7 @@
 <nav aria-label="Page navigation">
     <div class="row">
         <div class="col-xs-12 col-12">
-            <pagination [boundaryLinks]="true" [(ngModel)]="currentPage" [itemsPerPage]="20" [totalItems]="total" (pageChanged)="pageChanged($event)" previousText="&lsaquo;" nextText="&rsaquo;" firstText="&laquo;" lastText="&raquo;"></pagination>
+            <pagination [boundaryLinks]="true" [(ngModel)]="currentPage" [itemsPerPage]="20" [maxSize]="5" [totalItems]="total" (pageChanged)="pageChanged($event)" previousText="&lsaquo;" nextText="&rsaquo;" firstText="&laquo;" lastText="&raquo;"></pagination>
         </div>
     </div>
 </nav>

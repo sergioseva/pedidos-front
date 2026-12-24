@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, HostListener } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { ConfiguracionService } from '../../../providers/configuracion.service';
@@ -24,6 +24,8 @@ export interface GrupoMenu {
 
 /** Ancho de ventana por debajo del cual el menu arranca angosto si nunca se eligio otra cosa. */
 export const ANCHO_MENU_ANGOSTO = 1400;
+/** El mismo corte que styles.css y app.component.css. */
+export const PANTALLA_CHICA = 'screen and (max-width: 767px)';
 const CLAVE_COLAPSADO = 'menuColapsado';
 const CLAVE_GRUPOS = 'menuGruposAbiertos';
 
@@ -113,6 +115,9 @@ export class NavbarComponent implements OnInit, OnDestroy {
   /** Tocar la pantalla en la que ya se esta la abre de cero (MenuReuseStrategy). */
   readonly desdeMenu = DESDE_MENU;
   colapsado = false;
+  /** En un celular el menu es un cajon que se abre entero: la preferencia de achicarlo no aplica. */
+  esMovil = false;
+  cajonAbierto = false;
   abiertos: { [grupo: string]: boolean } = {};
   /** Grupo que contiene la pantalla actual: se resalta y se abre al entrar. */
   grupoActivo: string | null = null;
@@ -131,11 +136,15 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.tieneAccesoContabilidad$ = this.auth.tieneAccesoContabilidad$;
     this.userName$ = this.auth.userName$;
     this.leerPreferencias();
+    this.seguirTamanio();
     this.marcarGrupoActivo(this.router.url);
     if (this.router.events) {
       this.subs.add(this.router.events
         .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-        .subscribe(e => this.marcarGrupoActivo(e.urlAfterRedirects)));
+        .subscribe(e => {
+          this.marcarGrupoActivo(e.urlAfterRedirects);
+          this.cajonAbierto = false;
+        }));
     }
     this.configuracionService.getConfiguracion().subscribe(
       config => {
@@ -154,6 +163,26 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.subs.unsubscribe();
   }
 
+  get angosto(): boolean {
+    return this.colapsado && !this.esMovil;
+  }
+
+  @HostListener('document:keydown.escape')
+  cerrarCajon() {
+    this.cajonAbierto = false;
+  }
+
+  private seguirTamanio() {
+    const consulta = window.matchMedia(PANTALLA_CHICA);
+    const actualizar = () => {
+      this.esMovil = consulta.matches;
+      this.cajonAbierto = false;
+    };
+    actualizar();
+    consulta.addEventListener('change', actualizar);
+    this.subs.add(() => consulta.removeEventListener('change', actualizar));
+  }
+
   get iniciales(): string {
     return (this.nombre || '').split(/\s+/).filter(p => p).slice(0, 2).map(p => p[0].toUpperCase()).join('');
   }
@@ -169,7 +198,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   /** Con el menu angosto, tocar un grupo lo agranda con ese grupo abierto: es lo que se buscaba. */
   alternarGrupo(grupo: GrupoMenu) {
-    if (this.colapsado) {
+    if (this.angosto) {
       this.colapsado = false;
       this.guardar(CLAVE_COLAPSADO, false);
       this.abiertos[grupo.nombre] = true;

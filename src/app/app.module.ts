@@ -40,6 +40,7 @@ import { catchError, map } from 'rxjs/operators';
 import { PedidoItemComponent } from './components/pedido-item/pedido-item.component';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { DisableControlDirective } from './directives/disable-control.directive';
+import { TablaMovilDirective } from './directives/tabla-movil.directive';
 import { PrintLayoutComponent } from './components/impresiones/print-layout/print-layout.component';
 import { PedidoImpresoComponent } from './components/impresiones/pedido-impreso/pedido-impreso.component';
 import { PedidoDistribuidoraComponent } from './components/pedido-distribuidora/pedido-distribuidora.component';
@@ -126,6 +127,7 @@ export function load(http: HttpClient, config: ConfigService): (() => Promise<bo
     VentasComponent,
     PedidoItemComponent,
     DisableControlDirective,
+    TablaMovilDirective,
     PrintLayoutComponent,
     PedidoImpresoComponent,
     PedidoDistribuidoraComponent,
