@@ -12,7 +12,8 @@ import { CuentaProveedorService } from '../../providers/cuenta-proveedor.service
 import { PrintRemitoService } from '../../providers/print-remito.service';
 import { ORIGEN_CONSIGNACION, ORIGEN_VENTA } from '../../models/factura.model';
 
-const RESUMEN = [{ id: 1, distribuidora: 'Luongo', titular: null, margen: 40, totalPendiente: 2000, montoPendiente: 1200 }];
+const RESUMEN = [{ id: 1, distribuidora: 'Luongo', titular: null, margen: 40, totalPendiente: 2000, montoPendiente: 1200,
+  facturasSinPagar: 203715, deudaTotal: 204915 }];
 const PENDIENTES = [
   { origen: ORIGEN_VENTA, itemId: 10, comercio: null, fechaVenta: new Date('2026-01-01'),
     libro: 'Libro Mostrador', isbn: '111', cantidad: 2, precio: 1000, margenPct: 40, montoAFacturar: 1200 },
@@ -69,6 +70,23 @@ describe('FacturasPendientesComponent', () => {
     expect(cuentaProveedorService.getPendienteDeFacturar).toHaveBeenCalled();
     expect(component.resumen.length).toBe(1);
     expect(component.resumen[0].descripcion).toBe('Luongo');
+  });
+
+  describe('lo que se debe por cuenta', () => {
+    const celdas = () => {
+      fixture.detectChanges();
+      return Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('tbody tr:first-child td'))
+        .map(td => td.textContent.trim());
+    };
+
+    it('shows the unpaid facturas and the total next to what is still to be billed', () => {
+      expect(celdas().slice(2, 6)).toEqual(['$ 2.000', '$ 1.200', '$ 203.715', '$ 204.915']);
+    });
+
+    it('puts the sign before the $ when credit notes are more than what is owed', () => {
+      component.resumen[0].facturasSinPagar = -17485;
+      expect(celdas()[4]).toBe('− $ 17.485');
+    });
   });
 
   describe('elegirCuenta', () => {

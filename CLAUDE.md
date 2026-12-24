@@ -190,6 +190,8 @@ Two different things on one screen: `posicion` (Caja total and Ganancia total, a
 
 ## Pendientes de Facturar
 
+The list of accounts shows everything owed to each: books sold and not billed yet (`montoPendiente`), unpaid invoices net of credit notes (`facturasSinPagar`, the same figure as "Deuda total" in Facturas) and their sum (`deudaTotal`, computed by the backend). Before, the debt was split over two screens and the user could not match it with her own sheet.
+
 With an invoice chosen and books ticked, the screen compares them: invoice amount, minus `montoAsignado` (what it already had), minus the selection → "Faltan" / "Sobran" / "Coincide". A user once left one book unticked and read the gap as the system miscalculating. Up to $10 counts as rounding, since the supplier's list price can differ by a peso from the one it was sold at. It warns and never blocks: an invoice can be assigned in several goes. It compares against `monto`, not `montoAPagar`, because credit notes lower the payment, not the books billed. Editing a row's margin recalculates its amount.
 
 ## Facturas and credit notes
