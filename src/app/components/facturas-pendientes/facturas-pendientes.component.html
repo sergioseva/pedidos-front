@@ -1,12 +1,18 @@
 <div [class.isPrinting]="printService?.isPrinting">
 <div class="section-title" style="margin-top: 1rem;">
-    <i class="fa fa-list-alt"></i> Pendientes de Facturar
+    <i class="fa fa-list-alt"></i> {{ cuentaSeleccionada ? 'Pendientes de Facturación' : 'Resumen de Cuenta por Distribuidor' }}
 </div>
 
 <div class="alert alert-info" style="margin-bottom: 1rem;">
     <i class="fa fa-info-circle" style="margin-right: 0.375rem;"></i>
-    Libros ya vendidos de una cuenta de proveedor que todavia no tienen factura asignada. Cuando llega la factura,
-    se carga en "Facturas" y despues se le asignan aca los libros que corresponden.
+    <ng-container *ngIf="cuentaSeleccionada">
+        Libros ya vendidos de esta cuenta que todavía no tienen factura asignada. Cuando llega la factura,
+        se carga en "Facturas" y después se le asignan acá los libros que corresponden.
+    </ng-container>
+    <ng-container *ngIf="!cuentaSeleccionada">
+        Lo que se le debe a cada distribuidor: los libros ya vendidos que todavía no facturó, más las facturas sin pagar.
+        Para ver esos libros y asignarlos a una factura, entrá en "Pendientes de facturación".
+    </ng-container>
     <div *ngIf="!cuentaSeleccionada" style="margin-top: 0.375rem;">
         "Facturas sin pagar" ya descuenta las notas de crédito. Si una factura está cargada pero sus libros todavía
         no se asignaron, esos libros cuentan dos veces en "Se le debe en total" hasta asignarlos.
@@ -20,7 +26,6 @@
             <tr>
                 <th scope="col">Distribuidora</th>
                 <th scope="col">Titular</th>
-                <th scope="col" class="text-right">Total</th>
                 <th scope="col" class="text-right">Pendiente de facturar</th>
                 <th scope="col" class="text-right">Facturas sin pagar</th>
                 <th scope="col" class="text-right">Se le debe en total</th>
@@ -31,13 +36,12 @@
             <tr *ngFor="let cuenta of resumen">
                 <td>{{ cuenta.distribuidora }}</td>
                 <td>{{ cuenta.titular || '-' }}</td>
-                <td class="text-right">{{ formatPrecio(cuenta.totalPendiente) }}</td>
                 <td class="text-right">{{ formatPrecio(cuenta.montoPendiente) }}</td>
                 <td class="text-right">{{ formatPrecio(cuenta.facturasSinPagar) }}</td>
                 <td class="text-right" style="font-weight: 600;">{{ formatPrecio(cuenta.deudaTotal) }}</td>
                 <td>
-                    <button class="btn btn-action-secondary btn-sm" (click)="elegirCuenta(cuenta)">
-                        Ver detalle
+                    <button class="btn btn-action-secondary btn-sm" style="white-space: nowrap;" (click)="elegirCuenta(cuenta)">
+                        Pendientes de facturación
                     </button>
                 </td>
             </tr>

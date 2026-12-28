@@ -76,6 +76,26 @@ describe('FacturasPendientesComponent', () => {
     fixture.detectChanges();
   });
 
+  it('el resumen muestra lo que se debe, sin el total a precio de venta al publico', () => {
+    const textos = (sel: string) => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll(sel)).map(e => e.textContent.trim());
+    expect(textos('thead th')).toEqual(
+      ['Distribuidora', 'Titular', 'Pendiente de facturar', 'Facturas sin pagar', 'Se le debe en total', '']);
+    expect(textos('tbody tr td').length).toBe(6);
+    expect(textos('tbody tr td')).not.toContain(component.formatPrecio(2000));
+  });
+
+  it('se llama resumen de cuenta en la lista y pendientes de facturacion adentro de una cuenta', () => {
+    const titulo = () => fixture.nativeElement.querySelector('.section-title').textContent.trim();
+    const boton = fixture.nativeElement.querySelector('tbody button');
+    expect(titulo()).toBe('Resumen de Cuenta por Distribuidor');
+    expect(boton.textContent.trim()).toBe('Pendientes de facturación');
+
+    boton.click();
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(titulo()).toBe('Pendientes de Facturación');
+  });
+
   it('should create and load the resumen on init', () => {
     expect(component).toBeTruthy();
     expect(cuentaProveedorService.getPendienteDeFacturar).toHaveBeenCalled();
@@ -91,12 +111,12 @@ describe('FacturasPendientesComponent', () => {
     };
 
     it('shows the unpaid facturas and the total next to what is still to be billed', () => {
-      expect(celdas().slice(2, 6)).toEqual(['$ 2.000', '$ 1.200', '$ 203.715', '$ 204.915']);
+      expect(celdas().slice(2, 5)).toEqual(['$ 1.200', '$ 203.715', '$ 204.915']);
     });
 
     it('puts the sign before the $ when credit notes are more than what is owed', () => {
       component.resumen[0].facturasSinPagar = -17485;
-      expect(celdas()[4]).toBe('− $ 17.485');
+      expect(celdas()[3]).toBe('− $ 17.485');
     });
   });
 

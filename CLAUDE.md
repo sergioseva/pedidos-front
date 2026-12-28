@@ -144,7 +144,7 @@ Dates are always written **explicitly** (`desde`, `hasta`); the preset (`rango`)
 | Consignaciones actuales | `negocio`, `libro` — marks in progress are a half-done settlement and never travel |
 | Facturas | `tipo`, `cuenta`, `distribuidora`, `factura` (row highlighted; the number has a button that copies its own link) |
 | Caja | `desde`, `hasta`, `rango`, `detalle` (`ORIGEN-id`, e.g. `VENTA-33`: opens that movement's detail dialog) |
-| Pendientes de Facturar | `cuenta` (the account whose detail is open; adds a history entry, so Back returns to the list) |
+| Resumen de Cuenta por Distribuidor (`/facturas-pendientes`) | `cuenta` (the account whose detail is open; adds a history entry, so Back returns to the list) |
 | Gastos | `mes` (`yyyy-MM`); each gasto already had its own route, `/gasto/:id` |
 
 The link only shows what the opener may see: an employee opening an admin's link to last month's sales still gets today and yesterday, because the server clips it. Someone without a session goes through login and comes back to the full link: `AuthGuard`, `ContabilidadGuard` and `AdminGuard` all pass `state.url`, query included (the last two used to send a logged-out user to /home, which lost the link). Template refs named like a component property shadow it in the template (`#termino` vs `termino`), which is why those inputs became `#inputTermino`.
@@ -205,7 +205,9 @@ Two different things on one screen: `posicion` (Caja total and Ganancia total, a
 
 ## Pendientes de Facturar
 
-The list of accounts shows everything owed to each: books sold and not billed yet (`montoPendiente`), unpaid invoices net of credit notes (`facturasSinPagar`, the same figure as "Deuda total" in Facturas) and their sum (`deudaTotal`, computed by the backend). Before, the debt was split over two screens and the user could not match it with her own sheet.
+On screen the list is called "Resumen de Cuenta por Distribuidor" (menu and title) and the detail of one account "Pendientes de Facturación"; the route is still `/facturas-pendientes`, so old links keep working.
+
+The list of accounts shows everything owed to each: books sold and not billed yet (`montoPendiente`), unpaid invoices net of credit notes (`facturasSinPagar`, the same figure as "Deuda total" in Facturas) and their sum (`deudaTotal`, computed by the backend). Before, the debt was split over two screens and the user could not match it with her own sheet. The backend also sends `totalPendiente`, the same books at retail price; it is left out of the list on purpose, since next to the amounts owed it was read as another debt.
 
 With an invoice chosen and books ticked, the screen compares them: invoice amount, minus `montoAsignado` (what it already had), minus the selection → "Faltan" / "Sobran" / "Coincide". A user once left one book unticked and read the gap as the system miscalculating. Up to $10 counts as rounding, since the supplier's list price can differ by a peso from the one it was sold at. It warns and never blocks: an invoice can be assigned in several goes. It compares against `monto`, not `montoAPagar`, because credit notes lower the payment, not the books billed. Editing a row's margin recalculates its amount.
 
