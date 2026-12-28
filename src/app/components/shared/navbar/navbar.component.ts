@@ -35,7 +35,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
     items: [
       { nombre: 'Registrar venta', ruta: 'venta' },
       { nombre: 'Consulta de ventas', ruta: 'ventas' },
-      { nombre: 'Pendientes de facturar', ruta: 'facturas-pendientes' },
+      { nombre: 'Resumen de cuenta por distribuidor', ruta: 'facturas-pendientes' },
       { nombre: 'Facturas', ruta: 'facturas-proveedor' }
     ]
   },
